@@ -1243,3 +1243,25 @@ test('the collapsed score names the session that earned it in JSON too', () => {
   // absent rather than echoing the row's own uid back at the caller.
   for (const row of rows) expect(row.matchedUid).toBeUndefined()
 })
+
+test('successful picker refresh keeps diagnostics off the shell while index retains details', async () => {
+  const db = IndexDb.open(':memory:')
+  const warning = { level: 'warn' as const, client: 'claude', path: '/private/session', message: 'malformed JSONL row' }
+  const set = { adapters: [], diagnostics: [warning, warning] }
+  const lines: string[] = []
+  const notices: string[] = []
+  const spy = spyOn(console, 'error').mockImplementation((line: string) => { lines.push(line) })
+  try {
+    const opts = { picker: true, onNotice: (notice: string) => { notices.push(notice) } }
+    expect(await reindexWith(db, DEFAULT_CONFIG, set, opts)).toBe(0)
+    expect(await reindexWith(db, DEFAULT_CONFIG, { adapters: [], diagnostics: [] }, opts)).toBe(0)
+    expect(lines).toEqual([])
+    expect(notices).toEqual(['2 index warnings · Run nek index for details'])
+    expect(await reindexWith(db, DEFAULT_CONFIG, set)).toBe(0)
+    expect(lines[0]).toContain('/private/session')
+    expect(lines.at(-1)).toContain('sessions,')
+  } finally {
+    spy.mockRestore()
+    db.close()
+  }
+})

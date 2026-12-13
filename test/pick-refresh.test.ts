@@ -181,3 +181,15 @@ test('startup refresh exception preserves the last verified index age and expose
     expect(fixture.snapshots[0]?.indexedAt).toBe(100)
   } finally { fixture.cleanup() }
 })
+
+test('startup and manual indexing each show their own notice in the picker', async () => {
+  const fixture = setup()
+  try {
+    fixture.deps.indexedAt = () => -4_000_000
+    let count = 0
+    fixture.deps.ensureIndex = async notify => { notify('notice ' + ++count); return 0 }
+    expect(await runPick(fixture.deps)).toBe(0)
+    expect(fixture.snapshots.map(props => props.initialNotice)).toEqual(['notice 1', 'notice 2'])
+    expect(fixture.messages).toEqual([])
+  } finally { fixture.cleanup() }
+})
