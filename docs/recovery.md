@@ -59,6 +59,15 @@ If `nek index` reports a malformed JSONL row, **stop the client writing that fil
 nek repair "/path/to/session.jsonl"
 ```
 
+For example, a preview might show the following report.
+
+```text
+Valid rows: 24 · Malformed rows: 2
+Malformed lines: 7-8
+```
+
+The numbers refer to lines in the original file, starting at 1. In this example, applying the repair would discard lines 7 and 8 and keep all 24 readable objects. If the file contains the only copy of important work, check the affected lines locally first.
+
 If the preview looks right, apply the repair and refresh the index.
 
 ```bash
