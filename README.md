@@ -2,9 +2,9 @@
 
 # Nekyia
 
-**Recover a crashed session. Find the thread. Keep working.**
+**Search across coding agents. Resume a session, hand it off, or recover after a crash.**
 
-**[Documentation](https://araneadev.github.io/Nekyia/)** · [Install](https://araneadev.github.io/Nekyia/installation) · [Recover a session](https://araneadev.github.io/Nekyia/recovery) · [The picker](https://araneadev.github.io/Nekyia/search) · [Commands](https://araneadev.github.io/Nekyia/commands)
+**[Documentation](https://araneadev.github.io/Nekyia/)** · [Install](https://araneadev.github.io/Nekyia/installation) · [Search](https://araneadev.github.io/Nekyia/search) · [Resume or hand off](https://araneadev.github.io/Nekyia/resume) · [Crash recovery](https://araneadev.github.io/Nekyia/recovery) · [Commands](https://araneadev.github.io/Nekyia/commands)
 
 [![Release](https://img.shields.io/github/v/release/AraneaDev/Nekyia?label=release)](https://github.com/AraneaDev/Nekyia/releases)
 [![Tool page](https://img.shields.io/badge/tool%20page-aranea.dev-0b7285)](https://aranea.dev/tools/nekyia)
@@ -25,18 +25,20 @@ bun install -g nekyia
 
 Needs [Bun](https://bun.sh/) 1.4 or newer. Then run `nek`.
 
-## Recover a crashed session
+## Pick up where you left off
 
-Lost a coding session from your client’s resume list? Nekyia searches local
-transcripts across agent CLIs and can reopen a session by its saved ID.
+Remember the bug but forget whether you worked on it in Claude Code, Codex or Cursor?
+Run `nek` and search your local conversations across all supported agents at once.
 
-1. Open `nek` and type a few words you remember. **Tab** searches across projects. **Ctrl+R** picks up recently saved transcripts.
-2. Press **Ctrl+O** to check the last request, reply and touched files. Check `git status` for changes the agent made before it stopped.
-3. If Enter says **Resume**, try the stored session ID. If the client refuses it, use **Ctrl+T** to start a fresh session with the recovered context.
+| What you want to do | How to do it |
+| --- | --- |
+| [Find a session](https://araneadev.github.io/Nekyia/search) | Type a phrase from a prompt or reply. **Tab** widens the search to all projects. |
+| [Resume the original session](https://araneadev.github.io/Nekyia/resume#resume-in-the-original-client) | Check the conversation with **Ctrl+O**. When Enter says **Resume**, press it to reopen the saved ID in the original client. |
+| [Hand work to another agent](https://araneadev.github.io/Nekyia/resume#start-a-fresh-session-with-context) | Press **Ctrl+T** to choose a target and review the context for a fresh session. |
+| [Recover after a crash](https://araneadev.github.io/Nekyia/recovery) | Press **Ctrl+R** to find recently saved transcripts. If the session disappeared from the client’s list, try its stored ID or continue from the indexed copy. |
 
-You can install Nekyia after a crash if the transcript survived. An earlier index
-can also hold a readable copy after the source disappears. Recovery is limited
-to saved material. [Read the recovery guide](https://araneadev.github.io/Nekyia/recovery).
+You can install Nekyia after a crash if the transcript survived. Check `git status`
+before repeating interrupted work. Recovery is limited to saved material.
 
 > **Nekyia** (Νέκυια) is the rite in the _Odyssey_ through which Odysseus calls up
 > the dead and asks them what they know. This tool does something less dramatic
@@ -50,10 +52,10 @@ them. Everything stays local, with no model-written summaries or tool-output ind
 
 ## Features
 
-- **Crash recovery**: find a session missing from the client’s recent list, try its stored ID, or recover the saved context for a fresh session
 - **One Search Surface**: query Claude Code, Codex, Cursor, GitHub Copilot CLI, opencode, Kilo Code, Codebuff, Freebuff, goose, and Antigravity histories together, including compressed `.jsonl.zst` transcripts
 - **Verified Resume**: attach to the selected session by ID only where that exact command was tested
 - **Deterministic Handovers**: start search-tier clients with every indexed user prompt, each message kept whole and in order, touched files, branch context, bounded assistant prose, and a note of whatever had to be left out
+- **Crash recovery**: find a session missing from the client’s recent list, try its stored ID, or recover the saved context for a fresh session
 - **Two-Phase Indexing**: discover cheap fingerprints first, then hydrate only sessions that changed
 - **Fast Local Search**: SQLite FTS5 ranks the best-matching passage of each conversation, blends in recency, and supports quoted phrases, while typing stays responsive on large indexes
 - **Exact File History**: ask which sessions touched one file, resolved against each session's own directory

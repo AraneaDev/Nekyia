@@ -20,7 +20,7 @@ const origin = 'https://araneadev.github.io'
 
 export default defineConfig({
   title: 'Nekyia',
-  description: 'Recover crashed coding agent sessions, search local transcripts and continue work from your terminal.',
+  description: 'Search across coding agents, resume sessions, hand work to another agent and recover saved context after a crash.',
   lang: 'en-US', base, cleanUrls: true, appearance: 'dark',
   srcDir: '../docs',
   srcExclude: SCRATCH_DIRECTORIES.map(dir => dir + '/**'),

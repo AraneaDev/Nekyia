@@ -4,15 +4,15 @@ title: Nekyia documentation
 titleTemplate: false
 hero:
   name: Nekyia
-  text: Recover a crashed session.
-  tagline: Search local agent histories, even when a session vanishes from the resume list. Reopen it by ID or carry the saved context into a fresh session.
+  text: Search across coding agents.
+  tagline: Resume a session in the original client, hand work to another agent, or recover saved context after a crash.
   actions:
     - theme: brand
       text: Install
       link: /installation
     - theme: alt
-      text: Recovery guide
-      link: /recovery
+      text: Find a session
+      link: /search
 ---
 
 <script setup>
@@ -29,32 +29,32 @@ import demo from './media/demo.gif'
 
 ## Pick up where you left off
 
-Run `nek` and type a phrase from the interrupted conversation. Press **Ctrl+O** to check the last saved turn and the files involved. If the original client refuses the ID, **Ctrl+T** lets you start fresh with the retained context. [Follow the recovery steps](./recovery.md).
+Remember the problem but forget which agent you asked? Run `nek` and type a few words. One search covers Claude Code, Codex, Cursor and [other supported clients](./clients.md).
 
 <div class="kn-tiles">
 <div class="kn-tile">
-<div class="kn-tile-title"><span class="glyph">⌕</span>Find a passage</div>
+<div class="kn-tile-title"><span class="glyph">⌕</span>Search across agents</div>
 <img loading="lazy" src="./media/passage.svg" alt="A quoted search for delivery id highlights a reply">
-<p>Search a phrase you remember, even if it never appeared in the session title.</p>
+<p>Find a phrase in a prompt or reply, even if it never appeared in the title. Narrow the results by project, client, file or date.</p>
 <a class="kn-more" href="./search">Search and filter →</a>
 </div>
 <div class="kn-tile">
-<div class="kn-tile-title"><span class="glyph">↳</span>Read the history</div>
+<div class="kn-tile-title"><span class="glyph">↳</span>Resume a session</div>
 <img loading="lazy" src="./media/inspect.svg" alt="A retained request and reply in the conversation reader">
-<p>Check the previous request, see the reply and choose where to continue.</p>
-<a class="kn-more" href="./resume">Resume or hand off →</a>
+<p>Check the conversation with Ctrl+O. When Enter says Resume, reopen the exact session by ID in the original client.</p>
+<a class="kn-more" href="./resume#resume-in-the-original-client">Resume in the original client →</a>
 </div>
 <div class="kn-tile">
-<div class="kn-tile-title"><span class="glyph">憶</span>Build a local index</div>
-<img loading="lazy" src="./media/indexing.svg" alt="Example progress display with an estimate of 15 seconds remaining">
-<p>Review the local sources before indexing. Follow the session count and estimated time remaining.</p>
-<a class="kn-more" href="./installation">First launch →</a>
+<div class="kn-tile-title"><span class="glyph">↔</span>Hand work to another agent</div>
+<img loading="lazy" src="./media/scoped.svg" alt="Project sessions and the selected conversation’s request, reply and touched files">
+<p>Started in Claude Code and want Codex to review the changes? Press Ctrl+T to choose a target and review the brief before starting a fresh session.</p>
+<a class="kn-more" href="./resume#start-a-fresh-session-with-context">Prepare a handoff →</a>
 </div>
 <div class="kn-tile">
-<div class="kn-tile-title"><span class="glyph">↔</span>Work in a narrow terminal</div>
-<img loading="lazy" src="./media/narrow.svg" alt="The session preview below the list at 80 columns">
-<p>Switch preview layouts, bookmark a session or change the search scope from the keyboard.</p>
-<a class="kn-more" href="./keys">Keyboard shortcuts →</a>
+<div class="kn-tile-title"><span class="glyph">憶</span>Recover after a crash</div>
+<img loading="lazy" src="./media/search.svg" alt="Searching local session histories for a remembered phrase">
+<p>A session missing from the client’s list may still be on disk. Try the saved ID or use the indexed conversation to continue in a fresh session.</p>
+<a class="kn-more" href="./recovery">Recover a crashed session →</a>
 </div>
 </div>
 
