@@ -1,3 +1,4 @@
+import { accent } from './theme'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Box, Text, useApp, useInput, useStdin, type Key } from 'ink'
 import { configDir, saveLauncherChoice, type Config } from '../config'
@@ -69,11 +70,11 @@ function EmptyState({ searching, narrowed, timeFiltered, indexedEmpty = true }: 
       <Text>{timeFiltered ? 'No sessions match this time range.' : searching ? 'Nothing came up.' : indexedEmpty ? 'No sessions indexed yet.' : 'No sessions match these filters.'}</Text>
       <Text dimColor wrap="truncate-end">
         {timeFiltered
-          ? <>Press <Text color="cyan">ctrl+u</Text> to clear time, or <Text color="cyan">ctrl+d</Text> to change it.</>
+          ? <>Press <Text color={accent}>ctrl+u</Text> to clear time, or <Text color={accent}>ctrl+d</Text> to change it.</>
           : searching
-          ? <>Try fewer words{narrowed ? <>, or press <Text color="cyan">tab</Text> to search everywhere</> : null}.</>
+          ? <>Try fewer words{narrowed ? <>, or press <Text color={accent}>tab</Text> to search everywhere</> : null}.</>
           : !indexedEmpty ? <>Press ctrl+g to reset filters, or use the suggested Actions.</>
-          : <>Run <Text color="cyan">nekyia index</Text> to read the histories your agent CLIs already keep.</>}
+          : <>Run <Text color={accent}>nekyia index</Text> to read the histories your agent CLIs already keep.</>}
       </Text>
     </Box>
   )
@@ -488,7 +489,9 @@ export function App({
   )
   const [statsVisible, setStatsVisible] = useState(initialState?.statsVisible ?? true)
   const statsAvailable = terminalWidth >= 140 && terminalHeight >= 18
-  const layout=paneLayout(terminalWidth,terminalHeight,4,statsVisible)
+  const [stacked, setStacked] = useState(initialState?.stacked ?? false)
+  const layout = paneLayout(terminalWidth, terminalHeight, 4, statsVisible, stacked)
+  const split = layout.mode === 'split'
   const stats = useMemo(() => resultStats(sessions.rows, now), [sessions.rows, now])
   const reading=mode==='history'&&readerAllowed
   // Launch checks plan the session and, for a search-tier client, build its
@@ -532,15 +535,20 @@ export function App({
     return {selectedAdapter,resolved,native,launchReason,contextReason}
   },[reading,selectedRow,adapters,liveCfg,pathCheck,checkResumePlan,db])
   const {selectedAdapter,resolved,native,launchReason,contextReason}=launchState
-  const detailLines = layout.mode === 'compact' ? 1 : previewLines(terminalHeight)
-  const listHeight = Math.max(1, layout.bodyRows - detailLines)
+  const detailLines = split ? layout.bodyRows : layout.mode === 'compact' ? 1 : previewLines(terminalHeight)
+  const listHeight = split ? layout.bodyRows : Math.max(1, layout.bodyRows - detailLines)
   const summaryRows = layout.mode === 'compact' ? 1 : Math.max(1, detailLines - 1)
   const availabilityCache=useRef(new Map<string,string|null>())
   const [confirm, setConfirm] = useState<Confirmation | null>(null)
   const [handoff, setHandoff] = useState<HandoffPicker | null>(null)
   /** null outside note-entry; a string, possibly empty, while typing a custom framing for the highlighted target. */
   const [handoffNote, setHandoffNote] = useState<string | null>(null)
-  const [note, setNote] = useState(initialNotice??savedBookmarks.warning??'')
+  const refreshWarning = initialNotice?.startsWith('Refresh failed') ? 'Refresh failed · Ctrl+R retry'
+    : initialNotice?.startsWith('Indexing completed with errors') ? 'Index errors · Ctrl+R retry' : ''
+  const noticeDetail = refreshWarning
+    ? initialNotice?.replace(/^Refresh failed[: ]*|^Indexing completed with errors · Ctrl\+R to retry/u, '')
+    : initialNotice
+  const [note, setNote] = useState(noticeDetail || savedBookmarks.warning || '')
   const executing = useRef(false)
   const mounted = useRef(true)
   // The clipboard write still running, if any. Held so the launch can settle it
@@ -568,18 +576,24 @@ export function App({
   // included. Until it has, the reader cannot know which turn to open at.
   const evidenceSettled=!sessions.backgroundSearch||!matchingUid||!expression||Boolean(suppliedEvidence)
     ||(backgroundEvidence?.uid===matchingUid&&backgroundEvidence.expression===expression)
+  const examples = useMemo(() => {
+    if (!split || !rich?.fileCount) return []
+    try { return db.filePathsForUid(rich.uid, 3).paths } catch { return [] }
+  }, [db, rich, split])
   const detail = useMemo(() => buildSummaryLines(selectedRow, rich, evidence, {
     columns: layout.previewWidth,
     maxLines: summaryRows,
-  }), [selectedRow, rich, evidence, layout.previewWidth, summaryRows])
+    examples: split ? examples : undefined,
+  }), [selectedRow, rich, evidence, layout.previewWidth, summaryRows, split, examples])
   const suggestions=useMemo(()=>!sessions.pending&&!sessions.searchError&&!sessions.rows.length
     ?(sessions.backgroundSearch&&sessions.queryText?sessions.suggestions:emptySuggestions({text:sessions.queryText,filters:sessions.filters},sessions.countMatches)):[],
     [sessions.pending,sessions.searchError,sessions.rows.length,sessions.backgroundSearch,sessions.queryText,sessions.suggestions,sessions.filters,sessions.countMatches])
   useEffect(()=>{
     onStateChange?.({text:sessions.text,filters:sessions.filters,selectedUid:selectedRow?.uid??null,selectedIndex:sessions.selected,
-      listTop:listWindow(sessions.rows,sessions.selected,listHeight,layout.listWidth,layout.mode!=='compact',bookmarkUids)[0],reader:reading?readerState:null,
+      listTop:listWindow(sessions.rows,sessions.selected,listHeight,layout.listWidth,layout.mode!=='compact',bookmarkUids,split)[0],reader:reading?readerState:null,
+      ...(stacked ? { stacked: true } : {}),
       ...(!statsVisible ? { statsVisible: false } : {})})
-  },[sessions.text,sessions.filters,selectedRow?.uid,sessions.selected,sessions.rows,listHeight,layout.listWidth,layout.mode,bookmarkUids,statsVisible,reading,readerState,onStateChange])
+  },[sessions.text,sessions.filters,selectedRow?.uid,sessions.selected,sessions.rows,listHeight,layout.listWidth,layout.mode,bookmarkUids,statsVisible,stacked,split,reading,readerState,onStateChange])
   const clipboardApi = useMemo(
     () => clipboard === undefined ? clipboardFactory() : clipboard,
     [clipboard, clipboardFactory],
@@ -903,7 +917,8 @@ export function App({
   function requestRefresh():void {
     if(!onReindex)return
     onStateChange?.({text:sessions.text,filters:sessions.filters,selectedUid:selectedRow?.uid??null,selectedIndex:sessions.selected,
-      listTop:listWindow(sessions.rows,sessions.selected,listHeight,layout.listWidth,layout.mode!=='compact',bookmarkUids)[0],reader:reading?readerState:null,
+      listTop:listWindow(sessions.rows,sessions.selected,listHeight,layout.listWidth,layout.mode!=='compact',bookmarkUids,split)[0],reader:reading?readerState:null,
+      ...(stacked ? { stacked: true } : {}),
       ...(!statsVisible ? { statsVisible: false } : {})})
     executing.current=true;onReindex();exit()
   }
@@ -942,6 +957,7 @@ export function App({
     else if(id==='filters')setMode('filters')
     else if(id==='clear-search')sessions.setText('',true)
     else if(id==='refresh')requestRefresh()
+    else if(id==='layout')setStacked(current=>!current)
     else if(id==='stats'){
       if(statsAvailable)setStatsVisible(current=>!current)
       else announce('Stats need 140 columns and 18 rows')
@@ -1060,7 +1076,7 @@ export function App({
   if(reading&&readerUid){
     const ref=sessions.snapshot.find(item=>item.uid===readerUid)
     const subtitle=ref?[ref.cwd?projectName(ref.cwd):'',ref.title??''].filter(Boolean).join(' · '):undefined
-    return <History {...helpProps} key={readerUid} detail={readSessionDetail(db,readerUid)} evidence={evidence?.uid===readerUid?evidence:null} subtitle={subtitle}
+    return <History {...helpProps} key={readerUid} refreshWarning={refreshWarning} detail={readSessionDetail(db,readerUid)} evidence={evidence?.uid===readerUid?evidence:null} subtitle={subtitle}
       initial={readerState} extraLines={readerExtras} rows={terminalHeight} columns={terminalWidth} onPosition={setReaderState} onClose={close} onRefresh={requestRefresh}/>
   }
   if(helpOpen&&(launcherAsk||confirm||handoff))return <Menu title="Launch help" items={[
@@ -1105,7 +1121,7 @@ export function App({
         <Text bold color="yellow" wrap="truncate-end">Hand off to another client</Text>
         <Text dimColor wrap="truncate-end">Start fresh with the last indexed context.</Text>
         {handoff.adapters.slice(start, start + visible).map((adapter, offset) => (
-          <Text key={adapter.id} color={start + offset === handoff.index ? 'cyan' : undefined} wrap="truncate-end">
+          <Text key={adapter.id} color={start + offset === handoff.index ? accent : undefined} wrap="truncate-end">
             {start + offset === handoff.index ? '▸ ' : '  '}{boundedDisplayText(`${handoffTargetName(adapter)}${targetAvailability(adapter)?` — ${targetAvailability(adapter)}`:''}`, Math.max(1, terminalWidth - 6))}
           </Text>
         ))}
@@ -1117,7 +1133,7 @@ export function App({
 
   const actionItems=actionsFor({hasSelection:Boolean(selectedRow),canResume:Boolean(selectedRow&&(native||resolved?.kind==='ask')&&!launchReason),resumeReason:launchReason??(!native&&resolved?.kind!=='ask'?'Use Start fresh with context':null),
     canHandoff:Boolean(selectedRow&&(contextReason===null||handoffTargets.length)),handoffReason:contextReason,hasMatch:Boolean(evidence),hasPrompt:Boolean(rich?.latestUser),hasCommand:native&&!launchReason,
-    bookmarked:Boolean(selectedRow&&bookmarkUids.has(selectedRow.uid)),hasQuery:Boolean(sessions.text),refreshing:!onReindex,statsVisible,statsAvailable}).map(item=>item.id==='resume'&&resolved?.kind==='ask'?{...item,label:'Choose launcher'}:item)
+    bookmarked:Boolean(selectedRow&&bookmarkUids.has(selectedRow.uid)),hasQuery:Boolean(sessions.text),refreshing:!onReindex,stacked,statsVisible,statsAvailable}).map(item=>item.id==='resume'&&resolved?.kind==='ask'?{...item,label:'Choose launcher'}:item)
 
   if(mode==='actions'&&suggestions.length)return <Menu title="Actions — widen search" {...helpProps} items={[...suggestions.map((item,index)=>({id:`suggestion:${index}`,label:item.label})),...actionItems]} rows={terminalHeight} columns={terminalWidth} onClose={close} onSelect={id=>{
     if(id.startsWith('suggestion:')){const item=suggestions[Number(id.split(':')[1])];if(item){sessions.setText(item.text);sessions.applyFilters(item.filters);close()}}
@@ -1177,16 +1193,17 @@ export function App({
   const indexAge=indexedAt!==undefined&&Number.isFinite(indexedAt)?freshlyIndexed(indexedAt,now):''
   const badge=rich?qualityBadge(rich.reasons):''
   const status:{text:string;color?:string;dim?:boolean}[]=[
-    {text:found},
-    ...(filterLabel?[{text:filterLabel,color:'cyan'}]:[]),
+    ...(refreshWarning ? [{text:refreshWarning,color:'yellow'}] : []),
+    ...(note ? [{text:note,color:'yellow'}] : []),
+    ...(!split ? [{text:found}] : []),
+    ...(filterLabel?[{text:filterLabel,color:accent}]:[]),
     ...(badge?[{text:badge,color:'yellow'}]:[]),
     {text:sessions.scope?projectName(sessions.scope):'everywhere',dim:!sessions.scope},
     ...(sessions.client?[{text:sessions.client,color:clientColor(sessions.client)}]:[]),
     ...(sessions.pending?[{text:'Searching…',dim:true}]:[]),
     ...(sessions.searchError?[{text:sessions.searchError,color:'red'}]:[]),
-    ...(note?[{text:note,color:'yellow'}]:[]),
     ...(indexAge&&indexedAt!==undefined?[{text:indexAge,color:SEVERITY_COLOR[indexAgeSeverity(now-indexedAt)],dim:indexAgeSeverity(now-indexedAt)==='fresh'}]:[]),
-  ].map(part=>({...part,text:boundedDisplayText(part.text,terminalWidth)}))
+  ].filter(part=>part.text).map(part=>({...part,text:boundedDisplayText(part.text,terminalWidth)}))
   const primary=actionItems.find(item=>item.id===(resolved?.kind==='resolved'&&resolved.tier==='search'?'handoff':'resume'))
   // The primary action leads, because enter is the key most people press next;
   // when it cannot run its name stays, dimmed, rather than becoming a bare
@@ -1195,7 +1212,7 @@ export function App({
   // displaced and Filters still fits beside it at eighty columns.
   const primaryLabel=primary?.label==='Resume session'?'Resume':primary?.label==='Start fresh with context'?'Start fresh':primary?.label
   const keys:[string,string][]=[...(primaryLabel&&selectedRow?[['enter',primaryLabel]] as [string,string][]:[]),['ctrl+k','Actions'],['ctrl+g','Filters'],['F1','Help'],['ctrl+o','History'],...(statsAvailable?[['ctrl+s','Stats']] as [string,string][]:[]),['esc','quit']]
-  const list=<List rows={sessions.rows} selected={sessions.selected} height={listHeight} now={now} columns={layout.listWidth} query={sessions.queryText} bookmarks={bookmarkUids} wrapSelected={layout.mode!=='compact'}/>
+  const list=<List split={split} rows={sessions.rows} selected={sessions.selected} height={listHeight} now={now} columns={layout.listWidth} query={sessions.queryText} bookmarks={bookmarkUids} wrapSelected={layout.mode!=='compact'}/>
   const quick=<Preview lines={detail} maxLines={summaryRows}/>
   const availabilityText = resolved?.kind === 'ask' ? 'Choose launcher'
     : resolved?.kind === 'resolved' && resolved.tier === 'search'
@@ -1204,13 +1221,21 @@ export function App({
   const availabilityProblem = resolved?.kind === 'resolved' && resolved.tier === 'search'
     ? !handoffTargets.length && Boolean(contextReason)
     : resolved?.kind !== 'ask' && Boolean(launchReason)
+  const preview = <Box width={layout.previewWidth} height={detailLines} flexDirection="column" overflow="hidden">
+    <Box flexGrow={1} flexDirection="column" overflow="hidden">{quick}</Box>
+    {layout.mode !== 'compact' && <Text dimColor={!availabilityProblem} color={availabilityProblem ? 'yellow' : undefined} wrap="truncate-end">{boundedDisplayText(availabilityText, layout.previewWidth)}</Text>}
+  </Box>
+  const divider = <Box width={2} flexShrink={0}><Text dimColor>{'│\n'.repeat(listHeight).trimEnd()}</Text></Box>
   return <Box flexDirection="column" height={terminalHeight} width={terminalWidth} overflow="hidden">
-    <Text wrap="truncate-end"><Text bold color="cyan">nekyia</Text>{status.map((part,index)=><React.Fragment key={index}>
+    <Text wrap="truncate-end"><Text bold color={accent}>{split ? '◈ ' : ''}nekyia</Text>{status.map((part,index)=><React.Fragment key={index}>
       <Text dimColor>{' · '}</Text><Text color={part.color} dimColor={part.dim}>{part.text}</Text>
     </React.Fragment>)}</Text>
+    <Box justifyContent="space-between">
     {sessions.text
-      ? <Text wrap="truncate-end"><Text color="cyan" bold>{'▸ '}</Text>{boundedPathTail(sessions.text,Math.max(1,terminalWidth-2))}</Text>
-      : <Text wrap="truncate-end"><Text color="cyan" bold>{'▸ '}</Text><Text dimColor>type to search</Text></Text>}
+      ? <Text wrap="truncate-end"><Text color={accent} bold>{'▸ '}</Text>{boundedPathTail(sessions.text,Math.max(1,terminalWidth-2-(split ? found.length+2 : 0)))}</Text>
+      : <Text wrap="truncate-end"><Text color={accent} bold>{'▸ '}</Text><Text dimColor>type to search</Text></Text>}
+    {split && <Text color={accent}>{found}</Text>}
+    </Box>
     {!sessions.rows.length?<Box flexDirection="column" flexGrow={1} overflow="hidden">
       {sessions.pending?<Text dimColor>Searching…</Text>:sessions.searchError?<Text color="red">Search unavailable; restart the picker.</Text>:<EmptyState indexedEmpty={sessions.snapshot.length===0} searching={Boolean(sessions.text)} narrowed={sessions.scope!==null} timeFiltered={timeFiltered}/>}
       {suggestions.map((item,index)=><Text key={item.label} wrap="truncate-end">{`${index+1}. ${item.label} (Actions)`}</Text>)}
@@ -1218,19 +1243,18 @@ export function App({
     </Box>:<Box flexDirection="column" flexGrow={1} overflow="hidden">
       <Box height={listHeight} overflow="hidden">
         <Box width={layout.listWidth} flexShrink={0}>{list}</Box>
+        {split && <>{divider}{preview}</>}
         {layout.statsWidth>0&&<>
-          <Box width={2} flexShrink={0}><Text dimColor>{'│\n'.repeat(listHeight).trimEnd()}</Text></Box>
+          {divider}
           <StatsPanel stats={stats} columns={layout.statsWidth} rows={listHeight} overflowed={sessions.overflowed}/>
         </>}
       </Box>
-      {layout.mode!=='compact'&&<Text dimColor>{'─'.repeat(Math.min(MAX_DISPLAY_COLUMNS,terminalWidth))}</Text>}
-      <Box height={detailLines} flexDirection="column" overflow="hidden">
-        {quick}
-        {layout.mode !== 'compact' && <Text dimColor={!availabilityProblem} color={availabilityProblem ? 'yellow' : undefined} wrap="truncate-end">{boundedDisplayText(availabilityText, layout.previewWidth)}</Text>}
-      </Box>
+      {layout.mode==='stack'&&<Text dimColor>{'─'.repeat(Math.min(MAX_DISPLAY_COLUMNS,terminalWidth))}</Text>}
+      {!split && preview}
     </Box>}
+    {split && <Text dimColor>{'─'.repeat(Math.min(MAX_DISPLAY_COLUMNS,terminalWidth))}</Text>}
     <Text wrap="truncate-end">{fitKeys(keys,terminalWidth).map(([key,label],index)=><React.Fragment key={key}>
-      {index?'   ':''}<Text color="cyan">{key}</Text> <Text dimColor={key!=='enter'||!primary?.enabled}>{label}</Text>
+      {index?'   ':''}<Text color={accent}>{key}</Text> <Text dimColor={key!=='enter'||!primary?.enabled}>{label}</Text>
     </React.Fragment>)}</Text>
   </Box>
 }

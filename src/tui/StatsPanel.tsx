@@ -1,3 +1,4 @@
+import { accent } from './theme'
 import React from 'react'
 import { Box, Text } from 'ink'
 import { clientColor } from './List'
@@ -11,11 +12,11 @@ export interface StatsPanelProps { stats: ResultStats; columns: number; rows: nu
 export function StatsPanel({ stats, columns, rows, overflowed }: StatsPanelProps) {
   const recent = stats.days.reduce((sum, day) => sum + day.count, 0)
   const heading = [
-    { text: 'Current results', bold: true },
+    { text: 'Current results', bold: true, color: accent },
     { text: `${stats.total} session${stats.total === 1 ? '' : 's'} · ${stats.projects} proj` },
     ...(overflowed ? [{ text: 'Shown results only · capped', dim: true }] : []),
     { text: `Last 7 days · ${recent}`, dim: true },
-    { text: activitySparkline(stats.days), color: 'cyan' },
+    { text: activitySparkline(stats.days), color: accent },
     { text: stats.days.map(day => day.label).join(' '), dim: true },
     { text: 'Clients', dim: true },
   ]

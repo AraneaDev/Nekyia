@@ -194,3 +194,25 @@ test('launch checks run once per selection, not on every keypress in a dialog',a
  expect(checks).toBe(before)
  view.unmount();db.close()
 })
+
+test('failed refresh is visible immediately in the restored reader', async () => {
+  const { db } = setup()
+  const view = mount(db, { initialState: restore(), initialNotice: 'Refresh failed (exit 1)' })
+  await tick()
+  expect(view.lastFrame()).toContain('History · claude:a')
+  expect(view.lastFrame()).toContain('Refresh failed')
+  expect(view.lastFrame()).toContain('Ctrl+R')
+  view.unmount()
+  db.close()
+})
+
+test('refresh warning survives a missing selection announcement', async () => {
+  const { db } = setup()
+  const initialState = { ...restore(), reader: null, selectedUid: 'claude:removed' }
+  const view = mount(db, { initialState, columns: 140, initialNotice: 'Refresh failed (exit 1)' })
+  await tick()
+  expect(view.lastFrame()).toContain('nearest result selected')
+  expect(view.lastFrame()).toContain('Ctrl+R')
+  view.unmount()
+  db.close()
+})

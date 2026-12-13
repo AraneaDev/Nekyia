@@ -2,14 +2,16 @@ import { existsSync, realpathSync } from 'node:fs'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { buildAdapter, buildAdapters, originFor, type Adapter } from '../core/adapter'
 import { IndexDb } from '../core/db'
-import { extractionFingerprint, scan } from '../core/discover'
+import { extractionFingerprint, scan, type Scan } from '../core/discover'
 import { hydrateAll } from '../core/hydrate'
 import { indexPath, loadConfigChecked, type Config } from '../config'
 import { loadManifests } from '../manifests/load'
 import type { Diagnostic, SessionRef } from '../types'
+import { IndexProgress } from './index-progress'
 
 /** Controls an index refresh, including whether to discard and rebuild. */
 export interface ReindexOptions {
+  picker?: boolean
   rebuild?: boolean
   quiet?: boolean
   yes?: boolean
@@ -107,36 +109,33 @@ export async function reindexWith(
     showDiagnostics(adapterSet.diagnostics, quiet)
     return 1
   }
-  const discovered = await scan(db, cfg, adapterSet.adapters)
+  const progress = new IndexProgress(opts)
+  let discovered: Scan
+  let changed: SessionRef[]
+  let hydrationDiagnostics: Diagnostic[]
+  try {
+    progress.scan()
+    discovered = await scan(db, cfg, adapterSet.adapters)
+
+    // An exclusion is a retention decision, so it hard-deletes: the row, its
+    // stored text and its search entries go before anything else touches the
+    // database. scan keeps the two lists disjoint, so nothing is deleted here
+    // and then marked below, or the reverse.
+    db.deleteSessions(discovered.excluded)
+    // Missing is reversible state. Rebuild never hard-deletes old rows: each
+    // successfully hydrated replacement commits atomically, while a failure
+    // leaves the previous fingerprint and searchable document available.
+    db.markMissing(discovered.missing)
+    changed = opts.rebuild ? discovered.refs : discovered.changed
+
+    progress.start(changed.length)
+    hydrationDiagnostics = await hydrateAll(
+      db, cfg, adapterSet.adapters, changed, (report) => progress.progress(report),
+    )
+  } finally {
+    progress.close()
+  }
   const discoveryDiagnostics = [...adapterSet.diagnostics, ...discovered.diagnostics]
-
-  // An exclusion is a retention decision, so it hard-deletes: the row, its
-  // stored text and its search entries go before anything else touches the
-  // database. scan keeps the two lists disjoint, so nothing is deleted here
-  // and then marked below, or the reverse.
-  db.deleteSessions(discovered.excluded)
-  // Missing is reversible state. Rebuild never hard-deletes old rows: each
-  // successfully hydrated replacement commits atomically, while a failure
-  // leaves the previous fingerprint and searchable document available.
-  db.markMissing(discovered.missing)
-  const changed: SessionRef[] = opts.rebuild ? discovered.refs : discovered.changed
-
-  let lastPercent = -1
-  const hydrationDiagnostics = await hydrateAll(
-    db,
-    cfg,
-    adapterSet.adapters,
-    changed,
-    (progress) => {
-      if (quiet) return
-      const percent = Math.floor((progress.done / progress.total) * 100)
-      if (percent === lastPercent) return
-      lastPercent = percent
-      process.stderr.write(
-        `\rindexing ${progress.done}/${progress.total} (${percent}%)`,
-      )
-    },
-  )
 
   // Recorded only now, and only for a client that got everything it asked for.
   // The value claims the stored documents were produced by this policy, so a
@@ -150,7 +149,6 @@ export async function reindexWith(
     db.setExtraction(adapter.id, extractionFingerprint(adapter.manifest, cfg))
   }
 
-  if (!quiet && changed.length > 0) process.stderr.write('\n')
   showDiagnostics([...discoveryDiagnostics, ...hydrationDiagnostics], quiet)
   if (!quiet) {
     // `changed` is what was attempted. A hydration that failed leaves the

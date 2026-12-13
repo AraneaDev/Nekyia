@@ -16,11 +16,11 @@ test('custom bounds resolve UTC and reject inverted intervals', () => {
   expect(clearedFilters().scope).toBeNull()
 })
 test('responsive sizes have correct thresholds and bounded geometry', () => {
-  expect(paneLayout(120,18,3).mode).toBe('stack')
-  expect(paneLayout(119,18,3).mode).toBe('stack')
+  expect(paneLayout(120,18,3,true,true).mode).toBe('stack')
+  expect(paneLayout(119,18,3,true,true).mode).toBe('stack')
   expect(paneLayout(160,8,3).mode).toBe('compact')
   for (const columns of [40,60,80,120,160]) for (const rows of [8,12,16,24,40]) {
-    const layout = paneLayout(columns,rows,3)
+    const layout = paneLayout(columns,rows,3,true,true)
     expect(layout.bodyRows).toBe(rows-3)
     expect(layout.listWidth+(layout.statsWidth?layout.statsWidth+2:0)).toBe(columns)
     expect(layout.previewWidth).toBe(columns)

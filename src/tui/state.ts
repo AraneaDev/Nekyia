@@ -39,6 +39,7 @@ export interface PickerRestore {
   listTop: number
   /** Only the current refresh run retains this presentation preference. */
   statsVisible?: boolean
+  stacked?: boolean
   reader: null | { anchor: ReaderAnchor; findText: string; hitIndex: number }
 }
 

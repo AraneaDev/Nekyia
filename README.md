@@ -215,7 +215,7 @@ capture a new reference time when selected or refreshed. `ctrl+u` clears only th
 filter, including when no sessions match, keeping your search text, project,
 and client. Changing the range resets the cursor and closes the history.
 
-![The Nekyia picker: a list of sessions from several agent CLIs, and beneath it the selected session's directory, branch, prompts and touched files](https://raw.githubusercontent.com/AraneaDev/Nekyia/main/docs/media/picker.svg)
+![The Nekyia picker: a list of sessions from several agent CLIs, and beside it the selected session's directory, branch, prompts and touched files](https://raw.githubusercontent.com/AraneaDev/Nekyia/main/docs/media/picker.svg)
 
 Typing filters as you go. The search runs once you pause for a moment, so the field
 keeps up however fast you type. The unfinished last word matches prefixes once it has
@@ -313,7 +313,18 @@ shows the error. On startup, the picker automatically refreshes an index that
 is at least one hour old. Set `autoReindexAfterHours` in config to change that
 threshold; `0` refreshes on every open with a known index age.
 
-The preview spans the full terminal width below the session list. At 140+
+During indexing, the progress bar shows how many queued sessions have been
+processed. After at least five sessions and two seconds, an estimate appears.
+It can increase as larger sessions are read. The estimate excludes scanning time.
+If progress pauses for ten seconds, elapsed time replaces the estimate.
+
+At 112+ columns and 18+ rows, the preview appears beside the results. Smaller
+terminals put it below the list. For full-width previews at any size, open
+Actions with `ctrl+k` and choose **Use full-width preview**. Choose **Use side
+preview when space allows** to switch back. The choice lasts through refreshes
+until you quit.
+
+At 140+
 columns and 18+ rows, a compact stats panel shows counts, seven local days of
 activity, and client distribution for the current filtered results. When the
 result window is capped, charts explicitly describe shown results only.

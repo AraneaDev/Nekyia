@@ -164,3 +164,20 @@ test('reordered selected UID restores identity and removed UID falls back to nea
     } finally { fixture.cleanup() }
   }
 })
+
+test('startup refresh exception preserves the last verified index age and exposes failure', async () => {
+  const fixture = setup()
+  try {
+    fixture.deps.now = () => 10_000_000
+    let age = 100
+    fixture.deps.indexedAt = () => age
+    fixture.deps.ensureIndex = async () => { age = 9000; throw new Error('disk full') }
+    fixture.deps.mount = props => {
+      fixture.snapshots.push(props)
+      return { waitUntilExit: async () => {}, unmount: () => {} }
+    }
+    expect(await runPick(fixture.deps)).toBe(0)
+    expect(fixture.snapshots[0]?.initialNotice).toContain('Refresh failed')
+    expect(fixture.snapshots[0]?.indexedAt).toBe(100)
+  } finally { fixture.cleanup() }
+})

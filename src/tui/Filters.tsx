@@ -1,3 +1,4 @@
+import { accent } from './theme'
 import React, { useState } from 'react'
 import { Box, Text, useApp, useInput } from 'ink'
 import { Menu } from './ActionMenu'
@@ -183,7 +184,7 @@ export function Filters({ value, now, clock, cwd, clients, branches, rows, colum
     ]} help="esc back to your draft" />
 
   return <Box flexDirection="column" width={columns} height={rows} overflow="hidden">
-    <Text wrap="truncate-end"><Text bold>Filters</Text><Text dimColor> · edit draft, then Apply</Text></Text>
+    <Text wrap="truncate-end"><Text bold color={accent}>Filters</Text><Text dimColor> · edit draft, then Apply</Text></Text>
     <Box flexDirection="column" flexGrow={1} overflow="hidden">
       {fields.slice(start, start + visibleHeight).map(field => {
         const active = field.id === focus
@@ -191,8 +192,8 @@ export function Filters({ value, now, clock, cwd, clients, branches, rows, colum
         const value = boundedDisplayText(field.value ?? '', Math.max(0, columns - Bun.stringWidth(head)))
         const note = error?.field === field.id ? ` · Error: ${error.text}` : active && field.changed ? ' · ctrl+r reset' : ''
         return <Text key={field.id} wrap="truncate-end">
-          <Text color={active ? 'cyan' : undefined} bold={active}>{head}</Text>
-          <Text color={field.changed ? 'cyan' : undefined} dimColor={!field.changed && !active}>{value}</Text>
+          <Text color={active ? accent : undefined} bold={active}>{head}</Text>
+          <Text color={field.changed ? accent : undefined} dimColor={!field.changed && !active}>{value}</Text>
           <Text color={error?.field === field.id ? 'red' : undefined} dimColor={error?.field !== field.id}>{boundedDisplayText(note, Math.max(0, columns - Bun.stringWidth(head + value)))}</Text>
         </Text>
       })}

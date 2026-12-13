@@ -48,11 +48,11 @@ test('panel explicitly labels capped results and stays within its geometry', asy
   }
 })
 
-test('stats never take preview width and can be collapsed', () => {
+test('stacked stats never take preview width and can be collapsed', () => {
   expect(paneLayout(139,24,4).statsWidth).toBe(0)
-  expect(paneLayout(140,24,4).listWidth).toBe(112)
-  expect(paneLayout(160,24,4).statsWidth).toBe(26)
-  expect(paneLayout(160,24,4).previewWidth).toBe(160)
-  expect(paneLayout(160,24,4,false).listWidth).toBe(160)
+  expect(paneLayout(140,24,4,true,true).listWidth).toBe(112)
+  expect(paneLayout(160,24,4,true,true).statsWidth).toBe(26)
+  expect(paneLayout(160,24,4,true,true).previewWidth).toBe(160)
+  expect(paneLayout(160,24,4,false,true).listWidth).toBe(160)
   expect(paneLayout(160,17,4).statsWidth).toBe(0)
 })

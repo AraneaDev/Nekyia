@@ -1,3 +1,4 @@
+import { accent, secondary } from './theme'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Box, Text, useApp, useInput, useStdin } from 'ink'
 import type { SessionDetail } from '../core/session-detail'
@@ -10,7 +11,7 @@ import { Menu } from './ActionMenu'
 const NO_EXTRA_LINES: readonly string[] = []
 /** Columns the role gutter takes before each line of text. */
 const GUTTER = 2
-const ROLE_COLOR = { user: 'cyan', assistant: 'magenta' } as const
+const ROLE_COLOR = { user: accent, assistant: secondary } as const
 
 /** Lights every literal occurrence of the find text inside one rendered row. */
 function litMatches(text: string, find: string): React.ReactNode {
@@ -49,10 +50,11 @@ export interface HistoryProps {
   extraLines?: readonly string[]
   /** What the session was about, shown beside its id so the reader knows where it is. */
   subtitle?: string
+  refreshWarning?: string
 }
 
 /** Full-screen retained conversation reader with semantic position and literal find. */
-export function History({ detail, evidence, rows, columns, initial, onPosition, onClose, onRefresh, helpOpen = false, onHelpClose, extraLines = NO_EXTRA_LINES, subtitle }: HistoryProps) {
+export function History({ detail, evidence, rows, columns, initial, onPosition, onClose, onRefresh, helpOpen = false, onHelpClose, extraLines = NO_EXTRA_LINES, subtitle, refreshWarning }: HistoryProps) {
   const { exit } = useApp()
   const { stdin } = useStdin()
   const width = Math.max(1, Math.min(512, columns))
@@ -89,6 +91,7 @@ export function History({ detail, evidence, rows, columns, initial, onPosition, 
   const [fallbackMatch] = useState(Boolean(initial?.findText))
   const unlocated = !hits.length && (fallbackMatch || Boolean(evidence && !evidence.anchor))
   const notices = [
+    ...(refreshWarning ? [refreshWarning] : []),
     ...(unlocated ? ['Match location unavailable in retained history'] : []),
     ...(detail.reasons.includes('reader-cap') ? ['retained history capped'] : []),
   ].flatMap(text => wrappedDisplayLines(text, width)).slice(0, Math.max(0, height - 3))
@@ -192,7 +195,7 @@ export function History({ detail, evidence, rows, columns, initial, onPosition, 
   const header = boundedDisplayText(`History · ${detail.uid}`, width)
   const headerRest = subtitle ? boundedDisplayText(` · ${subtitle}`, Math.max(0, width - Bun.stringWidth(header))) : ''
   return <Box flexDirection="column" width={width}>
-    {height >= 4 ? <Text wrap="truncate-end"><Text bold>{header}</Text><Text dimColor>{headerRest}</Text></Text> : null}
+    {height >= 4 ? <Text wrap="truncate-end"><Text bold color={accent}>{header}</Text><Text dimColor>{headerRest}</Text></Text> : null}
     {height >= 4 ? notices.map((notice, index) => <Text key={`notice:${index}`} color="yellow">{boundedDisplayText(notice, width)}</Text>) : null}
     {lines.slice(top, top + room).map((line, index) => {
       const hue = line.role ? ROLE_COLOR[line.role] : undefined

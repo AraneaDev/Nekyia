@@ -197,6 +197,7 @@ test('askConsent reports to stderr, --yes bypasses input, and empty plans work',
   })).toBe(true)
   expect(reads).toBe(0)
   expect(output.join('')).toContain('0 sessions total')
+  expect(output.join('')).not.toContain('under a minute')
   expect(output.join('')).toContain('indexing does not make network calls')
   expect(output.join('')).toContain('Nothing leaves this machine')
   expect(output.join('')).toContain('no API key')
@@ -478,8 +479,11 @@ test('the bare picker continues when first-run indexing produced a partial index
       return 1
     },
     openDb: () => db,
-    mount: () => ({
-      waitUntilExit: async () => { events.push('pick') },
+    mount: ({ initialNotice }) => ({
+      waitUntilExit: async () => {
+        expect(initialNotice).toMatch(/errors.*Ctrl\+R/)
+        events.push('pick')
+      },
       unmount: () => { events.push('unmount') },
     }),
     error: (message) => { messages.push(message) },
