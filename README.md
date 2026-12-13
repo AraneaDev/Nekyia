@@ -374,6 +374,7 @@ retain the prior durable state; no query or conversation text is persisted.
 | `nek timeline [--dir <path>]` | What happened to files in a directory, in the order it happened |
 | `nek last` | Launch the newest visible session in this directory |
 | `nek index [--rebuild]` | Refresh fingerprints and changed session content |
+| `nek repair <file.jsonl> [--apply]` | Preview malformed rows or back up the transcript and remove those rows |
 | `nek show <uid>` | Print a deterministic handover as Markdown |
 | `nek handoff <uid> --to <client>` | Start a fresh target client with the source session's indexed context |
 | `nek doctor [--sniff]` | Report clients, paths, size caps, unreadable transcripts, and unsupported stores |

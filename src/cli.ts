@@ -23,6 +23,7 @@ usage:
   nekyia blame <path>           list recent sessions that touched this file
   nekyia timeline [--dir <p>]   what happened to files in a directory, in order
   nekyia last                   resume or re-brief the latest session here
+  nekyia repair <file.jsonl> [--apply]  preview malformed rows or back up and remove them
   nekyia index [--rebuild]      refresh the index
   nekyia show <uid>             print a deterministic handover as markdown or JSON
   nekyia handoff <uid> --to <client>  start a fresh client with indexed context
@@ -98,7 +99,7 @@ const OPTIONS = {
 } as const
 
 /** Every subcommand the CLI answers to; anything else is an unknown command. */
-const COMMANDS = ['index', 'search', 'blame', 'timeline', 'last', 'show', 'handoff', 'doctor', 'forget', 'prune', 'exclude']
+const COMMANDS = ['repair', 'index', 'search', 'blame', 'timeline', 'last', 'show', 'handoff', 'doctor', 'forget', 'prune', 'exclude']
 
 /** Parses CLI arguments into typed options and positional arguments. */
 function parse(args: string[]) {
@@ -156,6 +157,7 @@ export type CliPlan =
   | { kind: 'exclude'; glob?: string }
   | { kind: 'prune'; options: PruneOptions }
   | { kind: 'doctor'; options: DoctorOptions }
+  | { kind: 'repair'; path: string; apply: boolean }
   | { kind: 'index'; options: ReindexOptions }
   | { kind: 'show'; options: ShowOptions }
   | { kind: 'handoff'; options: HandoffOptions }
@@ -177,6 +179,20 @@ export function planCli(argv: string[], cwd: string = process.cwd(), now: number
   }
   if (!subcommand) return { kind: 'pick' }
   if (!COMMANDS.includes(subcommand)) return { kind: 'unknown', command: subcommand }
+
+  if (subcommand === 'repair') {
+    let args
+    try {
+      args = parseArgs({ args: argv.slice(1), allowPositionals: true, options: { apply: { type: 'boolean' } } })
+    } catch {
+      throw new CliError('usage: nek repair <file.jsonl> [--apply]')
+    }
+    const [file] = args.positionals
+    if (args.positionals.length !== 1 || !file || !file.endsWith('.jsonl') || UNSAFE_UID_TEXT.test(file)) {
+      throw new CliError('repair requires one .jsonl transcript path')
+    }
+    return { kind: 'repair', path: resolve(cwd, file), apply: args.values.apply === true }
+  }
 
   const { values, positionals } = parse(argv.slice(1))
   const ALL = Object.keys(OPTIONS)
@@ -469,6 +485,10 @@ async function dispatch(argv: string[]): Promise<number> {
     case 'doctor': {
       const { runDoctor } = await import('./commands/doctor')
       return runDoctor(plan.options)
+    }
+    case 'repair': {
+      const { runRepair } = await import('./commands/repair')
+      return runRepair(plan.path, plan.apply)
     }
     case 'index':
       return runReindex(plan.options)
