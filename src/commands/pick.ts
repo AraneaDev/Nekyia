@@ -111,7 +111,7 @@ const defaults: PickDependencies = {
   checkPlan,
   runPlan,
   /** Builds or refreshes the index if required before picking. */
-  ensureIndex: () => runReindex({ yes: false }),
+  ensureIndex: () => runReindex({ yes: false, picker: true }),
   /** Outputs an error message to stderr. */
   error: (message) => { console.error(message) },
   /** Reads the last modification time of the index file. */
@@ -134,6 +134,7 @@ export async function runPick(overrides: Partial<PickDependencies> = {}): Promis
 
   const path = deps.indexPath()
   let requiresSetup: boolean
+  let staleIndexAt: number | undefined
   try {
     requiresSetup = deps.needsConsent() || !deps.indexExists(path)
     // Config defaults to a one-hour refresh threshold. An unreadable age is
@@ -143,6 +144,7 @@ export async function runPick(overrides: Partial<PickDependencies> = {}): Promis
       const indexedAt = threshold === undefined ? undefined : deps.indexedAt(path)
       if (threshold !== undefined && indexedAt !== undefined
         && deps.now() - indexedAt >= threshold * 3_600_000) {
+        staleIndexAt = indexedAt
         requiresSetup = true
       }
     }
@@ -155,6 +157,7 @@ export async function runPick(overrides: Partial<PickDependencies> = {}): Promis
   // requested refresh actually completes is what "how old is this" means from
   // here on, not whatever `indexedAt` still reads off a file that had nothing
   // new to write.
+  let initialNotice: string | undefined
   let refreshedAt: number | undefined
   if (requiresSetup) {
     let code: number
@@ -163,7 +166,9 @@ export async function runPick(overrides: Partial<PickDependencies> = {}): Promis
       if (code === 0) refreshedAt = deps.now()
     } catch (error) {
       deps.error(`could not build the session index: ${message(error)}`)
-      return 1
+      if (staleIndexAt === undefined) return 1
+      code = 1
+      initialNotice = `Refresh failed: ${message(error)}`
     }
     if (code !== 0) {
       // A run that indexed some clients and failed on others still leaves a
@@ -180,6 +185,7 @@ export async function runPick(overrides: Partial<PickDependencies> = {}): Promis
         deps.error('no session index found; first-run indexing did not complete')
         return code
       }
+      initialNotice ??= 'Indexing completed with errors · Ctrl+R to retry'
       deps.error('indexing completed with errors; continuing with the available sessions')
     }
     try {
@@ -206,7 +212,6 @@ export async function runPick(overrides: Partial<PickDependencies> = {}): Promis
   let pendingCopy: Promise<void> | null = null
   let lifecycleError: unknown
   let lastState: PickerRestore | undefined
-  let initialNotice: string | undefined
   let knownIndexedAt = refreshedAt
   let capturedAge = false
   /** Capture an immutable transient snapshot; no picker state is written to disk. */
@@ -220,7 +225,7 @@ export async function runPick(overrides: Partial<PickDependencies> = {}): Promis
     let reindexRequested = false
     try {
       if (!capturedAge) {
-        knownIndexedAt = refreshedAt ?? deps.indexedAt(path)
+        knownIndexedAt = refreshedAt ?? staleIndexAt ?? deps.indexedAt(path)
         capturedAge = true
       }
       const cfg = deps.loadConfig()

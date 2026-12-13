@@ -1,4 +1,5 @@
 import React from 'react'
+import { accent, secondary, selection, selectedText } from './theme'
 import { Box, Text } from 'ink'
 import type { Row } from '../core/query'
 import { projectName, relTime } from '../render'
@@ -126,6 +127,7 @@ export interface ListRowProps {
   /** Whether this row falls inside the part of the list currently on screen. */
   onThumb: boolean
   /** Selected rows may use one continuation line; other rows remain compact. */
+  split?: boolean
   titleLines?: number
 }
 
@@ -167,9 +169,9 @@ export function titleColumns(columns: number): number {
 }
 
 /** Bounds selected-title wrapping before scanning untrusted transcript text. */
-function rowTitleLines(row: Row, columns: number, maximum: number, bookmarked?: boolean): string[] {
+function rowTitleLines(row: Row, columns: number, maximum: number, bookmarked?: boolean, split = false): string[] {
   const suffix = `${bookmarked ? ' ★' : ''}${row.collapsed ? `  +${row.collapsed}` : ''}`
-  const width = Math.max(1, titleColumns(columns) - Bun.stringWidth(suffix))
+  const width = Math.max(1, (split ? columns - 4 : titleColumns(columns)) - Bun.stringWidth(suffix))
   if (maximum <= 1) return [ellipsizedDisplayText(row.title ?? '(no title)', width)]
   // Read a little past two rows, so a break that falls back to an earlier space
   // still has the words to fill the second row.
@@ -181,19 +183,21 @@ function rowTitleLines(row: Row, columns: number, maximum: number, bookmarked?: 
 
 /** Reserves the selected continuation row before computing the virtual window. */
 export function listWindow(rows: readonly Row[], selected: number, height: number, columns: number,
-  wrapSelected: boolean, bookmarks?: ReadonlySet<string>): [number, number] {
+  wrapSelected: boolean, bookmarks?: ReadonlySet<string>, split = false): [number, number] {
   const row = rows[boundedSelection(selected, rows.length)]
-  const extra = wrapSelected && height > 1 && row ? rowTitleLines(row, columns, 2, bookmarks?.has(row.uid)).length - 1 : 0
-  return visibleWindow(selected, rows.length, Math.max(0, height - extra))
+  const stride = split ? 2 : 1
+  const extra = wrapSelected && height > stride && row
+    ? rowTitleLines(row, columns, 2, bookmarks?.has(row.uid), split).length - 1 : 0
+  return visibleWindow(selected, rows.length, Math.max(0, Math.floor((height - extra) / stride)))
 }
 
 /**
  * The standard renderer for a single session row in the picker list, displaying client, project, title, and age.
  */
-function DefaultListRow({ row, active, now, columns, query, onThumb, bookmarked, titleLines = 1 }: ListRowProps) {
+function DefaultListRow({ row, active, now, columns, query, onThumb, bookmarked, split, titleLines = 1 }: ListRowProps) {
   const client = boundedDisplayText(row.clientLabel ?? row.client, 9) || '?'
   const project = boundedProjectName(row.cwd)
-  const titles = rowTitleLines(row, columns, active ? titleLines : 1, bookmarked)
+  const titles = rowTitleLines(row, columns, active ? titleLines : 1, bookmarked, split)
   const title = titles[0] ?? ''
   const hue = clientColor(client)
   // A client that cannot resume is dimmed rather than given its own glyph: the
@@ -202,6 +206,28 @@ function DefaultListRow({ row, active, now, columns, query, onThumb, bookmarked,
   const live = row.tier === 'resume'
   const age = ageEmphasis(row.endedAt, now)
   const [before, hit, after] = matchSpans(title, query)
+  if (split) {
+    const suffix = `${bookmarked ? ' ★' : ''}${row.collapsed ? `  +${row.collapsed}` : ''}`
+    return <Box flexDirection="column" width={columns}>
+      {titles.map((line, index) => {
+        const [prefix, match, rest] = matchSpans(line, query)
+        const tail = index === 0 ? suffix : ''
+        return <Text key={index} wrap="truncate-end" bold={active}
+          color={active ? selectedText : undefined} backgroundColor={active ? selection : undefined}>
+          <Text color={active ? accent : undefined} dimColor={!active && !onThumb}>{active ? RAIL : TRACK}</Text>
+          {active && !index ? '› ' : '  '}{prefix}
+          {match && <Text color="black" backgroundColor={accent}>{match}</Text>}
+          {rest}<Text color={accent}>{tail}</Text>{' '.repeat(Math.max(0, columns - 4 - Bun.stringWidth(line + tail)))}
+        </Text>
+      })}
+      <Text wrap="truncate-end">
+        <Text dimColor={!onThumb}>{TRACK}</Text>{'  '}
+        <Text color={hue} dimColor={!live}>{client}</Text>
+        <Text color={secondary}>{' · '}</Text><Text color={projectColor(project)}>{project}</Text>
+        <Text dimColor={age.dim} bold={age.bold}>{' · '}{relTime(row.endedAt, now)}</Text>
+      </Text>
+    </Box>
+  }
   return (
     <Box flexDirection="column">
     <Text wrap="truncate-end">
@@ -214,7 +240,7 @@ function DefaultListRow({ row, active, now, columns, query, onThumb, bookmarked,
         {padColumns(project, 14)}
       </Text>{' '}
       <Text bold={active}>{before}</Text>
-      {hit ? <Text color="black" backgroundColor="yellow">{hit}</Text> : null}
+      {hit ? <Text color="black" backgroundColor={accent}>{hit}</Text> : null}
       <Text bold={active}>{after}</Text>
       {bookmarked ? <Text> ★</Text> : null}
       {row.collapsed ? <Text dimColor>{`  +${row.collapsed}`}</Text> : null}
@@ -223,7 +249,7 @@ function DefaultListRow({ row, active, now, columns, query, onThumb, bookmarked,
       const [before, hit, after] = matchSpans(line, query)
       return <Text key={index} wrap="truncate-end">
         <Text color={hue}>{RAIL}</Text>{' '.repeat(ROW_FIXED_COLUMNS - 1)}
-        <Text bold>{before}</Text>{hit ? <Text color="black" backgroundColor="yellow">{hit}</Text> : null}<Text bold>{after}</Text>
+        <Text bold>{before}</Text>{hit ? <Text color="black" backgroundColor={accent}>{hit}</Text> : null}<Text bold>{after}</Text>
       </Text>
     })}
     </Box>
@@ -240,9 +266,10 @@ function DefaultListRow({ row, active, now, columns, query, onThumb, bookmarked,
  */
 export const List = React.memo(function List({
   rows, selected, height, now, columns = 92, query = '',
-  rowComponent: RowComponent = DefaultListRow, bookmarks, wrapSelected = false,
+  rowComponent: RowComponent = DefaultListRow, bookmarks, wrapSelected = false, split = false,
 }: {
   bookmarks?: ReadonlySet<string>
+  split?: boolean
   wrapSelected?: boolean
   rows: Row[]
   selected: number
@@ -257,7 +284,7 @@ export const List = React.memo(function List({
 }) {
   const total = rows.length
   const active = boundedSelection(selected, total)
-  const [start, end] = listWindow(rows, active, height, columns, wrapSelected, bookmarks)
+  const [start, end] = listWindow(rows, active, height, columns, wrapSelected, bookmarks, split)
   const [thumbFrom, thumbTo] = railThumb(start, end - start, total)
 
   return (
@@ -266,7 +293,7 @@ export const List = React.memo(function List({
         const index = start + offset
         return (
           <RowComponent
-            key={row.uid} bookmarked={bookmarks?.has(row.uid)} row={row} index={index}
+            key={row.uid} split={split} bookmarked={bookmarks?.has(row.uid)} row={row} index={index}
             active={index === active} now={now} columns={columns} query={query}
             onThumb={offset >= thumbFrom && offset < thumbTo}
             titleLines={wrapSelected && height > 1 ? 2 : 1}

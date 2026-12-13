@@ -2,9 +2,9 @@
 
 # Nekyia
 
-**Find the session. Pick up the thread.**
+**Search across coding agents. Resume a session, hand it off, or recover after a crash.**
 
-Nekyia indexes and searches past CLI agent sessions locally in your terminal using Bun and SQLite FTS5.
+**[Documentation](https://araneadev.github.io/Nekyia/)** · [Install](https://araneadev.github.io/Nekyia/installation) · [Search](https://araneadev.github.io/Nekyia/search) · [Resume or hand off](https://araneadev.github.io/Nekyia/resume) · [Crash recovery](https://araneadev.github.io/Nekyia/recovery) · [Commands](https://araneadev.github.io/Nekyia/commands)
 
 [![Release](https://img.shields.io/github/v/release/AraneaDev/Nekyia?label=release)](https://github.com/AraneaDev/Nekyia/releases)
 [![Tool page](https://img.shields.io/badge/tool%20page-aranea.dev-0b7285)](https://aranea.dev/tools/nekyia)
@@ -25,16 +25,27 @@ bun install -g nekyia
 
 Needs [Bun](https://bun.sh/) 1.4 or newer. Then run `nek`.
 
+## Pick up where you left off
+
+Remember the bug but forget whether you worked on it in Claude Code, Codex or Cursor?
+Run `nek` and search your local conversations across all supported agents at once.
+
+| What you want to do | How to do it |
+| --- | --- |
+| [Find a session](https://araneadev.github.io/Nekyia/search) | Type a phrase from a prompt or reply. **Tab** widens the search to all projects. |
+| [Resume the original session](https://araneadev.github.io/Nekyia/resume#resume-in-the-original-client) | Check the conversation with **Ctrl+O**. When Enter says **Resume**, press it to reopen the saved ID in the original client. |
+| [Hand work to another agent](https://araneadev.github.io/Nekyia/resume#start-a-fresh-session-with-context) | Press **Ctrl+T** to choose a target and review the context for a fresh session. |
+| [Recover after a crash](https://araneadev.github.io/Nekyia/recovery) | Press **Ctrl+R** to find recently saved transcripts. If the session disappeared from the client’s list, try its stored ID or continue from the indexed copy. |
+
+You can install Nekyia after a crash if the transcript survived. Check `git status`
+before repeating interrupted work. Recovery is limited to saved material.
+
 > **Nekyia** (Νέκυια) is the rite in the _Odyssey_ through which Odysseus calls up
 > the dead and asks them what they know. This tool does something less dramatic
 > with old agent sessions: it brings back the useful context, and an account of
-> what they did to your files.
+> what they did to your files. The mark **憶** stands for recollection.
 
-**TL;DR:** Nekyia searches local histories from several agent CLIs and helps you resume the
-right session. It indexes transcript metadata in SQLite, ranks matches with full-text search,
-and either launches a verified session or builds a deterministic handover for a fresh one.
-
-It can also show which files a session touched, in what order, and whether git currently tracks
+Nekyia uses Bun and SQLite FTS5 to search local conversation histories. It can also show which files a session touched, in what order, and whether git currently tracks
 them. Everything stays local, with no model-written summaries or tool-output indexing.
 
 ---
@@ -44,6 +55,7 @@ them. Everything stays local, with no model-written summaries or tool-output ind
 - **One Search Surface**: query Claude Code, Codex, Cursor, GitHub Copilot CLI, opencode, Kilo Code, Codebuff, Freebuff, goose, and Antigravity histories together, including compressed `.jsonl.zst` transcripts
 - **Verified Resume**: attach to the selected session by ID only where that exact command was tested
 - **Deterministic Handovers**: start search-tier clients with every indexed user prompt, each message kept whole and in order, touched files, branch context, bounded assistant prose, and a note of whatever had to be left out
+- **Crash recovery**: find a session missing from the client’s recent list, try its stored ID, or recover the saved context for a fresh session
 - **Two-Phase Indexing**: discover cheap fingerprints first, then hydrate only sessions that changed
 - **Fast Local Search**: SQLite FTS5 ranks the best-matching passage of each conversation, blends in recency, and supports quoted phrases, while typing stays responsive on large indexes
 - **Exact File History**: ask which sessions touched one file, resolved against each session's own directory
@@ -112,9 +124,16 @@ for details.
 nek index
 ```
 
-The first run shows what Nekyia plans to inspect and asks for consent before it
+The [first run](https://araneadev.github.io/Nekyia/installation#review-the-sources) shows what Nekyia plans to inspect and asks for consent before it
 opens a transcript store or creates the index. Use `nek index --yes` only when
 you have already reviewed that boundary and need a non-interactive run.
+
+During indexing, the progress bar shows how many queued sessions have been
+processed. After at least five sessions and two seconds, an estimate appears.
+It can increase as larger sessions are read. The estimate excludes scanning time.
+If progress pauses for ten seconds, elapsed time replaces the estimate.
+
+![Indexing example with sample counts, current stage, last client and estimated time remaining](https://raw.githubusercontent.com/AraneaDev/Nekyia/main/docs/media/indexing.svg)
 
 ### 2. Find a session
 
@@ -188,7 +207,7 @@ o  codex        6h  api-gateway       add structured logging around the upstream
       3  edit    src/gateway/logging.ts
 ```
 
-The number beside each operation is the turn it happened on, so it points back into the
+In a [directory timeline](https://araneadev.github.io/Nekyia/files), the number beside each operation is the turn it happened on, so it points back into the
 session's own history. Where the directory is a git repository, each path git does not
 track is marked `untracked`; you should inspect both tracked and untracked
 paths when recovering session changes, because tracking only means git knows the path,
@@ -215,7 +234,7 @@ capture a new reference time when selected or refreshed. `ctrl+u` clears only th
 filter, including when no sessions match, keeping your search text, project,
 and client. Changing the range resets the cursor and closes the history.
 
-![The Nekyia picker: a list of sessions from several agent CLIs, and beneath it the selected session's directory, branch, prompts and touched files](https://raw.githubusercontent.com/AraneaDev/Nekyia/main/docs/media/picker.svg)
+![The Nekyia picker: a list of sessions from several agent CLIs, and beside it the selected session's directory, branch, prompts and touched files](https://raw.githubusercontent.com/AraneaDev/Nekyia/main/docs/media/picker.svg)
 
 Typing filters as you go. The search runs once you pause for a moment, so the field
 keeps up however fast you type. The unfinished last word matches prefixes once it has
@@ -277,6 +296,7 @@ anchor rather than resetting the reader.
 
 ### 4. Resume or hand over
 
+See [Resume or hand off](https://araneadev.github.io/Nekyia/resume) for both workflows.
 Press Enter in the picker, or run `nek last`. A resume-tier row launches the
 verified exact-session command. A search-tier row asks for confirmation, builds a
 deterministic handover, and starts a new client session with that context.
@@ -313,14 +333,20 @@ shows the error. On startup, the picker automatically refreshes an index that
 is at least one hour old. Set `autoReindexAfterHours` in config to change that
 threshold; `0` refreshes on every open with a known index age.
 
-The preview spans the full terminal width below the session list. At 140+
+At 112+ columns and 18+ rows, the preview appears beside the results. Smaller
+terminals put it below the list. For full-width previews at any size, open
+Actions with `ctrl+k` and choose **Use full-width preview**. Choose **Use side
+preview when space allows** to switch back. The choice lasts through refreshes
+until you quit.
+
+At 140+
 columns and 18+ rows, a compact stats panel shows counts, seven local days of
 activity, and client distribution for the current filtered results. When the
 result window is capped, charts explicitly describe shown results only.
 `ctrl+s` or Actions toggles the panel; it hides automatically in smaller
 terminals. Long selected titles wrap onto a second line. Under 12 rows the
 quick preview becomes a summary. Explicit
-history uses the full screen. Actions and Help expose shortcuts that cannot fit
+history uses the full screen. Actions and Help expose [keyboard shortcuts](https://araneadev.github.io/Nekyia/keys) that cannot fit
 in the footer, and empty results offer deliberate filter-reset suggestions.
 
 `ctrl+e` shows all policy-visible chain members, including members outside the
@@ -336,7 +362,7 @@ Bookmarks store only session UIDs in `$XDG_CONFIG_HOME/nekyia/ui-state.json`
 bookmarks in Actions to remove indexed or unavailable saved UIDs. Failed writes
 retain the prior durable state; no query or conversation text is persisted.
 
-![The picker on an eighty column terminal, with the same layout at a smaller size](https://raw.githubusercontent.com/AraneaDev/Nekyia/main/docs/media/narrow.svg)
+![The picker on an eighty column terminal, with the preview below the list](https://raw.githubusercontent.com/AraneaDev/Nekyia/main/docs/media/narrow.svg)
 
 ## Commands
 
@@ -380,7 +406,7 @@ Agents can export structured indexed context without parsing Markdown:
 nek show claude:<session-id> --json --max-chars 12000
 ```
 
-See [agent integration notes](docs/agent-integration.md) for the versioned JSON contract,
+See [agent integration notes](https://araneadev.github.io/Nekyia/agent-integration) for the versioned JSON contract,
 quality signals, bounded errors, and privacy boundary.
 
 Handoff starts a fresh session using the target's brief command and the source's
@@ -605,6 +631,13 @@ writes, hidden-client policy, Unicode offsets, and terminal size limits.
 Source docblocks explain intent, contracts, and limits. TypeScript already
 documents parameter and return types; avoid repeating those signatures in prose.
 
+The [documentation site](https://araneadev.github.io/Nekyia/) uses VitePress.
+To preview it locally with Node 24, run `npm --prefix website ci --ignore-scripts`
+and `npm --prefix website run dev`. Add new guides to `docs/README.md`, then run
+`npm --prefix website run build` and `npm --prefix website run check`. The Documentation site workflow checks
+pull requests and publishes the release tag after a successful npm release.
+For a docs-only update, dispatch it from main with the desired ref.
+
 ## Roadmap
 
 These clients still need hands-on testing before I ship a built-in manifest: Aider,
@@ -617,8 +650,9 @@ macOS on x64 and arm64. Those do not exist yet, so Bun is required for now.
 
 ## Further reading
 
-- [Agent integration notes](docs/agent-integration.md) - the structured output contract for automation
-
+- [The documentation site](https://araneadev.github.io/Nekyia/) for searchable guides and reference pages
+- [All pages](https://araneadev.github.io/Nekyia/all-pages) for the complete documentation index
+- [Agent integration notes](https://araneadev.github.io/Nekyia/agent-integration) - the structured output contract for automation
 - [Recovering a Claude Code session your picker will not show you](https://tim-schipper.nl/en/blog/recover-crashed-claude-code-session)
 - [Your best context is in a session you cannot find](https://tim-schipper.nl/en/blog/search-agent-session-history)
 

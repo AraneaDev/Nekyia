@@ -36,6 +36,11 @@ interface Shot {
 
 const SHOTS: Shot[] = [
   {
+    name: 'indexing',
+    what: 'the indexing display with a controlled clock and sample counts',
+    columns: 59, rows: 24, keys: [],
+  },
+  {
     name: 'picker',
     what: 'browsing every session',
     columns: 132, rows: 34,
@@ -46,7 +51,7 @@ const SHOTS: Shot[] = [
   {
     name: 'search',
     what: 'a query, with the match lit in each title',
-    columns: 132, rows: 24,
+    columns: 132, rows: 34,
     // A query that matches once shows the feature; one that matches many shows
     // what it is for, which is picking a session out of a list at a glance.
     keys: ['Tab', ':the'],
@@ -55,7 +60,7 @@ const SHOTS: Shot[] = [
   {
     name: 'passage',
     what: 'a quoted phrase matched inside a reply',
-    columns: 132, rows: 24,
+    columns: 132, rows: 34,
     // The phrase is in the conversation, not the title, so the preview has to
     // show the passage it came from: the reason passage search exists.
     keys: ['Tab', ':"delivery id"'],
@@ -71,20 +76,20 @@ const SHOTS: Shot[] = [
   {
     name: 'scoped',
     what: 'narrowed to one project',
-    columns: 132, rows: 24,
+    columns: 132, rows: 34,
     keys: ['Tab', 'Down', 'Down', 'Down', 'Tab'],
   },
   {
     name: 'empty',
     what: 'a search that matched nothing',
-    columns: 132, rows: 12,
+    columns: 132, rows: 34,
     keys: ['Tab', ':zzqqx'],
     settled: 'Nothing came up',
   },
   {
     name: 'narrow',
     what: 'the same picker on a narrow terminal',
-    columns: 80, rows: 24,
+    columns: 80, rows: 34,
     keys: ['Tab'],
   },
 ]
@@ -119,8 +124,10 @@ function capture(shot: Shot, sandbox: Sandbox): void {
     'tmux', 'new-session', '-d', '-s', SESSION,
     '-x', String(shot.columns), '-y', String(shot.rows), '-c', '/home',
   ])
-  run(['tmux', 'send-keys', '-t', SESSION, `${shellSetup(sandbox)}; nek`, 'Enter'])
-  waitFor('type to search', `${shot.name}: the picker to start`)
+  const indexing = shot.name === 'indexing'
+  const command = indexing ? `bun "${join(root, 'scripts', 'index-frame.ts')}"` : 'nek'
+  run(['tmux', 'send-keys', '-t', SESSION, `${shellSetup(sandbox)}; ${command}`, 'Enter'])
+  waitFor(indexing ? 'About 15s left' : 'type to search', `${shot.name} to appear`)
 
   for (const key of shot.keys) {
     if (key.startsWith(':')) run(['tmux', 'send-keys', '-t', SESSION, '-l', key.slice(1)])
@@ -132,7 +139,7 @@ function capture(shot: Shot, sandbox: Sandbox): void {
   sleep(600)
 
   const out = join(media, `${shot.name}.svg`)
-  run(['bun', 'run', join(root, 'scripts', 'capture-svg.ts'), SESSION, out])
+  run(['bun', 'run', join(root, 'scripts', 'capture-svg.ts'), SESSION, out, '132', '34'])
   if (alsoWebp) {
     const raster = out.replace(/\.svg$/u, '.webp')
     // Density lifts the rasteriser above the SVG's nominal size, so the text

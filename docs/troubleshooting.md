@@ -1,0 +1,23 @@
+# Troubleshooting
+
+If the client crashed, start with [Recover a crashed session](./recovery.md) before pruning or deleting any history.
+
+## A client or session is missing
+
+Run `nek doctor` to see which roots and manifests Nekyia found. Check the configured size limits and unreadable stores. Use **Tab** in the picker to widen project scope. Clear filters with **Ctrl+G**, then refresh with **Ctrl+R**.
+
+## A refresh failed
+
+If an earlier index is still usable, the picker reopens with a warning. The visible results may be stale. Run `nek index` in a shell to see the summary and diagnostics. Check the paths and permissions reported by `nek doctor`, correct any configuration errors and retry.
+
+## Progress appears to stop
+
+A large transcript can take longer than earlier sessions. The time display changes to elapsed time after ten seconds without a completion report. If the run finishes with errors, inspect the diagnostics before rebuilding. A rebuild rereads every available source.
+
+## A session cannot resume
+
+Open **Ctrl+K → Session details**. Check the working directory and whether the client executable is available. Archived sources and search-only clients can still provide context for a [handoff](./resume.md). Missing transcripts may leave searchable text in the local index.
+
+## File operations are missing
+
+Older sessions may have file paths alone. If the transcript is still present, `nek index --rebuild` can recover operations that its format records. [Read a directory timeline](./files.md).

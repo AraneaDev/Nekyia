@@ -2,7 +2,7 @@
 export type ActionId =
   | 'resume' | 'handoff' | 'inspect' | 'inspect-match' | 'details' | 'chain'
   | 'copy-prompt' | 'copy-command' | 'bookmark' | 'manage-bookmarks'
-  | 'filters' | 'clear-search' | 'refresh' | 'stats'
+  | 'filters' | 'clear-search' | 'refresh' | 'stats' | 'layout'
 
 /** Enabled actions have no reason; unavailable actions carry an explanation. */
 export interface ActionItem {
@@ -29,6 +29,7 @@ export interface ActionContext {
   bookmarked: boolean
   hasQuery: boolean
   refreshing: boolean
+  stacked?: boolean
   statsVisible?: boolean
   statsAvailable?: boolean
 }
@@ -53,6 +54,7 @@ export function actionsFor(context: ActionContext): ActionItem[] {
     item('filters', 'Filters', 'ctrl+g'),
     item('stats', context.statsVisible ? 'Hide stats panel' : 'Show stats panel', 'ctrl+s', context.statsAvailable ?? true,
       'Stats need 140 columns and 18 rows'),
+    item('layout', context.stacked ? 'Use side preview when space allows' : 'Use full-width preview', null),
     item('clear-search', 'Clear search', null, context.hasQuery, 'Search is empty'),
     item('refresh', 'Refresh index', 'ctrl+r', !context.refreshing, 'Refresh unavailable'),
   ]

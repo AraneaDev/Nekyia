@@ -22,6 +22,7 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { dataDir, indexPath } from '../config'
 import type { Adapter } from '../core/adapter'
 import { expandRoot, type Manifest } from '../manifests/load'
+import { wordmark } from './index-progress'
 
 const CONSENT_FILE = 'consent-v1'
 const CONSENT_CONTENT = 'nekyia-index-consent-v1\n'
@@ -407,7 +408,17 @@ export async function askConsent(
   opts: ConsentOptions = {},
 ): Promise<boolean> {
   const write = opts.write ?? ((text: string) => process.stderr.write(text))
-  const plan = await describePlan(adapters)
+  const terminal = !opts.write && process.stderr.isTTY && process.stderr.columns > 23 && process.env.TERM !== 'dumb'
+  if (terminal) {
+    for (const line of wordmark(process.stderr.columns, process.stderr.rows, !process.env.NO_COLOR && process.stderr.hasColors?.())) write(line + '\n')
+    write('Checking local sources…')
+  }
+  let plan: PlanRow[]
+  try {
+    plan = await describePlan(adapters)
+  } finally {
+    if (terminal) write('\r\x1b[2K')
+  }
   const known = plan.reduce((sum, row) => sum + (row.sessions ?? 0), 0)
 
   write('Nekyia is about to build its index for the first time.\n\n')
@@ -418,7 +429,7 @@ export async function askConsent(
     write(`  ${row.client.padEnd(10)} ${countLabel(row).padStart(12)} sessions   ${row.roots.join(', ')}\n`)
   }
   const hasUnknown = plan.some((row) => row.sessions === null || row.estimate === 'at-least')
-  write(`\n  ${known} sessions total${hasUnknown ? ' (plus unknown/partial counts)' : ''}. Expect this to take under a minute.\n\n`)
+  write(`\n  ${known} sessions total${hasUnknown ? ' (plus unknown/partial counts)' : ''}.\n\n`)
   write('To keep a directory out of the index, add a glob to the "exclude" list in\n')
   write('your config before continuing. Run "nekyia doctor" to see where that lives.\n\n')
 

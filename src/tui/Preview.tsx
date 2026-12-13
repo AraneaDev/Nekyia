@@ -1,8 +1,9 @@
+import { accent, secondary } from './theme'
 import React from 'react'
 import { Box, Text } from 'ink'
 
 /** Width of the hanging label column in the preview. */
-const LABEL_COLUMNS = 9
+export const LABEL_COLUMNS = 9
 
 /**
  * Hands each block a share of the space one line at a time, so a session with a
@@ -53,16 +54,16 @@ export function Preview({ lines, offset = 0, maxLines = 12 }: {
       {shown.map((line, index) => (
         <Box key={`${start + index}:${line.label ?? ''}:${line.text}`} flexDirection="row">
           {line.label !== undefined
-            ? <Box width={LABEL_COLUMNS} flexShrink={0}><Text dimColor>{line.label}</Text></Box>
+            ? <Box width={LABEL_COLUMNS} flexShrink={0}><Text color={secondary}>{line.label}</Text></Box>
             : null}
           <Text
             wrap="truncate-end"
             dimColor={line.dim}
             bold={line.bold}
-            color={line.color}
+            color={line.color ?? (line.bold ? accent : undefined)}
           >
             {line.spans?.length ? highlightEvidence(line.text,line.spans)
-              : line.lead ? <><Text dimColor>{line.text.slice(0, line.lead)}</Text>{line.text.slice(line.lead)}</>
+              : line.lead ? <><Text color={secondary}>{line.text.slice(0, line.lead)}</Text>{line.text.slice(line.lead)}</>
               : line.text}
           </Text>
         </Box>
@@ -76,7 +77,7 @@ function highlightEvidence(text:string,spans:readonly {start:number;end:number}[
   const out:React.ReactNode[]=[]
   let end=0
   spans.forEach((span,index)=>{
-    out.push(text.slice(end,span.start),<Text key={index} color="black" backgroundColor="yellow">{text.slice(span.start,span.end)}</Text>)
+    out.push(text.slice(end,span.start),<Text key={index} color="black" backgroundColor={accent}>{text.slice(span.start,span.end)}</Text>)
     end=span.end
   })
   out.push(text.slice(end))

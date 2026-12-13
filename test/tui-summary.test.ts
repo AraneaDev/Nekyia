@@ -85,3 +85,15 @@ test('preview omits duplicate title summaries and handles missing selection', ()
   expect(buildSummaryLines(undefined, detail, null, { columns: 80, maxLines: 8 })).toEqual([])
   expect(buildSummaryLines(row, null, null, { columns: 80, maxLines: 8 })).toEqual([])
 })
+
+test('side preview keeps a late native match visible after wide text', () => {
+  const { row, detail } = fixture()
+  const before = '海'.repeat(35)
+  const lines = buildSummaryLines(row, detail, {
+    uid: row.uid, field: 'reply', text: before + 'needle' + ' more'.repeat(30),
+    spans: [{ start: before.length, end: before.length + 6 }], anchor: null,
+  }, { columns: 51, maxLines: 13, examples: [] })
+  const hit = lines.find(line => line.label === 'reply')!
+  expect(Bun.stringWidth(hit.text)).toBeLessThanOrEqual(42)
+  expect(hit.text.slice(hit.spans![0]!.start, hit.spans![0]!.end)).toBe('needle')
+})

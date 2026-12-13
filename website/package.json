@@ -1,0 +1,15 @@
+{
+  "name": "nekyia-docs-site",
+  "private": true,
+  "description": "Builds the documentation under docs/ as a static site with VitePress. Kept separate from the Bun CLI.",
+  "type": "module",
+  "scripts": {
+    "build": "vitepress build",
+    "dev": "vitepress dev",
+    "preview": "vitepress preview",
+    "check": "node check.mjs"
+  },
+  "devDependencies": {
+    "vitepress": "1.6.4"
+  }
+}

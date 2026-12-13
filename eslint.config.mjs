@@ -12,7 +12,7 @@ const ALL_DECLARATIONS = [
 ]
 
 export default tseslint.config(
-  { ignores: ['node_modules/**', 'dist/**', 'coverage/**', 'docs/**'] },
+  { ignores: ['node_modules/**', 'dist/**', 'coverage/**', 'docs/**', 'website/.vitepress/dist/**', 'website/.vitepress/cache/**'] },
 
   js.configs.recommended,
   ...tseslint.configs.recommended,

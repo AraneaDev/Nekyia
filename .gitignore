@@ -11,3 +11,6 @@ test/fixtures/**/*.db
 # Local Chaos MCP state is generated test tooling and is not source.
 .chaos-mcp/
 /.superpowers/
+
+/website/.vitepress/cache/
+/website/.vitepress/dist/

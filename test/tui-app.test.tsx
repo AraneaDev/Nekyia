@@ -1,5 +1,6 @@
 import { expect, spyOn, test } from 'bun:test'
 import React from 'react'
+import { clearedFilters } from '../src/tui/state'
 import { render } from 'ink-testing-library'
 import { DEFAULT_CONFIG } from '../src/config'
 import { mountPicker, runPick, type PickDependencies } from '../src/commands/pick'
@@ -83,13 +84,13 @@ test('the picker never renders taller than the terminal', async () => {
   }
 })
 
-test('the preview stays full-width below the list and compact stats at every terminal width', async () => {
+test('the stacked preview stays full-width below the list and compact stats at every terminal width', async () => {
   const db = IndexDb.open(':memory:')
   for (let i = 0; i < 30; i++) seed(db, { uid: `claude:${i}`, nativeId: String(i) })
 
   for (const columns of [40, 60, 80, 120, 160, 220]) {
     const view = render(
-      <App db={db} cfg={DEFAULT_CONFIG} adapters={adapters} onExec={() => {}} {...opts} rows={30} columns={columns} />,
+      <App db={db} cfg={DEFAULT_CONFIG} adapters={adapters} onExec={() => {}} {...opts} rows={30} columns={columns} initialState={{text:"", filters:clearedFilters(),selectedUid:null,selectedIndex:0,listTop:0,reader:null,stacked:true}} />,
     )
     await tick()
     const lines = view.lastFrame()!.split('\n')

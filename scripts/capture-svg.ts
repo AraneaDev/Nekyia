@@ -23,8 +23,8 @@ const PAD = 16
 const RADIUS = 8
 
 /** A dark palette close to a default terminal, kept readable on a light page. */
-const BG = '#12151b'
-const FG = '#c9d1d9'
+const BG = '#08090b'
+const FG = '#edf3f6'
 const BASE: Record<number, string> = {
   0: '#3b4048', 1: '#e06c75', 2: '#98c379', 3: '#e5c07b',
   4: '#61afef', 5: '#c678dd', 6: '#56b6c2', 7: '#c9d1d9',
@@ -115,6 +115,7 @@ const escapeXml = (value: string) => value
  * Each entry is [left, right, up, down] reach from the centre of the cell.
  */
 const BOX: Record<string, [boolean, boolean, boolean, boolean]> = {
+  '━': [true, true, false, false],
   '─': [true, true, false, false],
   '│': [false, false, true, true],
   '┌': [false, true, false, true],
@@ -137,7 +138,7 @@ function boxSegments(char: string, cellX: number, cellTop: number, colour: strin
   const out: string[] = []
   const line = (x1: number, y1: number, x2: number, y2: number) => out.push(
     `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"`
-    + ` stroke="${colour}" stroke-width="1" shape-rendering="crispEdges"/>`,
+    + ` stroke="${colour}" stroke-width="${char === '━' ? 3 : 1}" shape-rendering="crispEdges"/>`,
   )
   if (left) line(cellX, midY, midX, midY)
   if (right) line(midX, midY, cellX + CELL_W, midY)
@@ -153,16 +154,21 @@ if (!captured.success) {
 }
 // Trailing blank rows are padding from the pane, not part of the interface.
 const lines = captured.stdout.toString().replace(/\n+$/u, '').split('\n')
-const columns = Math.max(...lines.map((line) => line.replace(/\x1b\[[0-9;]*m/gu, '').length))
-const width = Math.ceil(columns * CELL_W + PAD * 2)
-const height = Math.ceil(lines.length * CELL_H + PAD * 2)
+const columns = Math.max(...lines.map((line) => Bun.stringWidth(line)))
+// Stills share a canvas. Center compact panes without stretching their glyphs.
+const frameColumns = Number(process.argv[4]) || columns
+const frameRows = Number(process.argv[5]) || lines.length
+const width = Math.ceil(frameColumns * CELL_W + PAD * 2)
+const height = Math.ceil(frameRows * CELL_H + PAD * 2)
+const offsetX = Math.max(0, Math.floor((frameColumns - columns) / 2)) * CELL_W
+const offsetY = Math.max(0, Math.floor((frameRows - lines.length) / 2)) * CELL_H
 
 const body: string[] = []
 lines.forEach((line, rowIndex) => {
   const y = PAD + rowIndex * CELL_H
   let column = 0
   for (const span of parseLine(line)) {
-    const width_ = span.text.length
+    const width_ = Bun.stringWidth(span.text)
     const fg = span.style.inverse ? (span.style.bg ?? BG) : (span.style.fg ?? FG)
     const bg = span.style.inverse ? (span.style.fg ?? FG) : span.style.bg
     const x = PAD + column * CELL_W
@@ -188,7 +194,7 @@ lines.forEach((line, rowIndex) => {
       // drift the columns apart.
       body.push(
         `<text x="${(PAD + (runStart + lead) * CELL_W).toFixed(1)}" y="${y.toFixed(1)}"`
-        + ` fill="${fg}"${weight}${opacity} textLength="${(inked.length * CELL_W).toFixed(1)}"`
+        + ` fill="${fg}"${weight}${opacity} textLength="${(Bun.stringWidth(inked) * CELL_W).toFixed(1)}"`
         + ` lengthAdjust="spacingAndGlyphs" xml:space="preserve">${escapeXml(inked)}</text>`,
       )
       run = ''
@@ -202,7 +208,7 @@ lines.forEach((line, rowIndex) => {
         if (!run) runStart = column
         run += char
       }
-      column += 1
+      column += Bun.stringWidth(char)
     }
     flush()
   }
@@ -210,7 +216,9 @@ lines.forEach((line, rowIndex) => {
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13">
 <rect width="${width}" height="${height}" rx="${RADIUS}" fill="${BG}"/>
+<g transform="translate(${offsetX.toFixed(1)} ${offsetY})">
 ${body.join('\n')}
+</g>
 </svg>
 `
 
