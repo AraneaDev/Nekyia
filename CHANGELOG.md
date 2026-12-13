@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/AraneaDev/Nekyia/compare/v1.4.1...v1.5.0) (2026-12-13)
+
+
+### Features
+
+* add indexing estimates and a responsive session picker ([#108](https://github.com/AraneaDev/Nekyia/issues/108)) ([f5002eb](https://github.com/AraneaDev/Nekyia/commit/f5002ebec559dd3fdf3dd0302ee07fe4b6c998fd))
+
 ## [1.4.1](https://github.com/AraneaDev/Nekyia/compare/v1.4.0...v1.4.1) (2026-11-06)
 
 
