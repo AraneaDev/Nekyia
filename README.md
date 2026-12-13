@@ -4,10 +4,7 @@
 
 **Recover a crashed session. Find the thread. Keep working.**
 
-[Documentation](https://araneadev.github.io/Nekyia/) · [Guides on GitHub](https://github.com/AraneaDev/Nekyia/tree/main/docs)
-
-Lost a coding session from your client’s resume list? Nekyia searches local
-transcripts across agent CLIs and can reopen a session by its saved ID.
+**[Documentation](https://araneadev.github.io/Nekyia/)** · [Install](https://araneadev.github.io/Nekyia/installation) · [Recover a session](https://araneadev.github.io/Nekyia/recovery) · [The picker](https://araneadev.github.io/Nekyia/search) · [Commands](https://araneadev.github.io/Nekyia/commands)
 
 [![Release](https://img.shields.io/github/v/release/AraneaDev/Nekyia?label=release)](https://github.com/AraneaDev/Nekyia/releases)
 [![Tool page](https://img.shields.io/badge/tool%20page-aranea.dev-0b7285)](https://aranea.dev/tools/nekyia)
@@ -29,6 +26,9 @@ bun install -g nekyia
 Needs [Bun](https://bun.sh/) 1.4 or newer. Then run `nek`.
 
 ## Recover a crashed session
+
+Lost a coding session from your client’s resume list? Nekyia searches local
+transcripts across agent CLIs and can reopen a session by its saved ID.
 
 1. Open `nek` and type a few words you remember. **Tab** searches across projects. **Ctrl+R** picks up recently saved transcripts.
 2. Press **Ctrl+O** to check the last request, reply and touched files. Check `git status` for changes the agent made before it stopped.
@@ -122,7 +122,7 @@ for details.
 nek index
 ```
 
-The first run shows what Nekyia plans to inspect and asks for consent before it
+The [first run](https://araneadev.github.io/Nekyia/installation#review-the-sources) shows what Nekyia plans to inspect and asks for consent before it
 opens a transcript store or creates the index. Use `nek index --yes` only when
 you have already reviewed that boundary and need a non-interactive run.
 
@@ -205,7 +205,7 @@ o  codex        6h  api-gateway       add structured logging around the upstream
       3  edit    src/gateway/logging.ts
 ```
 
-The number beside each operation is the turn it happened on, so it points back into the
+In a [directory timeline](https://araneadev.github.io/Nekyia/files), the number beside each operation is the turn it happened on, so it points back into the
 session's own history. Where the directory is a git repository, each path git does not
 track is marked `untracked`; you should inspect both tracked and untracked
 paths when recovering session changes, because tracking only means git knows the path,
@@ -294,6 +294,7 @@ anchor rather than resetting the reader.
 
 ### 4. Resume or hand over
 
+See [Resume or hand off](https://araneadev.github.io/Nekyia/resume) for both workflows.
 Press Enter in the picker, or run `nek last`. A resume-tier row launches the
 verified exact-session command. A search-tier row asks for confirmation, builds a
 deterministic handover, and starts a new client session with that context.
@@ -343,7 +344,7 @@ result window is capped, charts explicitly describe shown results only.
 `ctrl+s` or Actions toggles the panel; it hides automatically in smaller
 terminals. Long selected titles wrap onto a second line. Under 12 rows the
 quick preview becomes a summary. Explicit
-history uses the full screen. Actions and Help expose shortcuts that cannot fit
+history uses the full screen. Actions and Help expose [keyboard shortcuts](https://araneadev.github.io/Nekyia/keys) that cannot fit
 in the footer, and empty results offer deliberate filter-reset suggestions.
 
 `ctrl+e` shows all policy-visible chain members, including members outside the
@@ -403,7 +404,7 @@ Agents can export structured indexed context without parsing Markdown:
 nek show claude:<session-id> --json --max-chars 12000
 ```
 
-See [agent integration notes](docs/agent-integration.md) for the versioned JSON contract,
+See [agent integration notes](https://araneadev.github.io/Nekyia/agent-integration) for the versioned JSON contract,
 quality signals, bounded errors, and privacy boundary.
 
 Handoff starts a fresh session using the target's brief command and the source's
@@ -647,8 +648,9 @@ macOS on x64 and arm64. Those do not exist yet, so Bun is required for now.
 
 ## Further reading
 
-- [Agent integration notes](docs/agent-integration.md) - the structured output contract for automation
-
+- [The documentation site](https://araneadev.github.io/Nekyia/) for searchable guides and reference pages
+- [All pages](https://araneadev.github.io/Nekyia/all-pages) for the complete documentation index
+- [Agent integration notes](https://araneadev.github.io/Nekyia/agent-integration) - the structured output contract for automation
 - [Recovering a Claude Code session your picker will not show you](https://tim-schipper.nl/en/blog/recover-crashed-claude-code-session)
 - [Your best context is in a session you cannot find](https://tim-schipper.nl/en/blog/search-agent-session-history)
 
