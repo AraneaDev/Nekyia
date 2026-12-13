@@ -50,3 +50,31 @@ nek show claude:session-id
 The brief can recover saved prompts, replies, branch context and touched paths. It cannot restore unsaved text, file contents, a running process or live tool state. If neither a transcript nor an indexed copy survived, check Git and your editor’s local history.
 
 [How handoffs work](./resume.md) · [What the index retains](./privacy.md)
+
+## Repair a damaged JSONL transcript
+
+If `nek index` reports a malformed JSONL row, **stop the client writing that file**. Save any context you still need from the index before refreshing it. Use the exact path in the warning to preview the affected line numbers. Preview reads the file without changing it or printing the conversation.
+
+```bash
+nek repair "/path/to/session.jsonl"
+```
+
+For example, a preview might show the following report.
+
+```text
+Valid rows: 24 · Malformed rows: 2
+Malformed lines: 7-8
+```
+
+The numbers refer to lines in the original file, starting at 1. In this example, applying the repair would discard lines 7 and 8 and keep all 24 readable objects. If the file contains the only copy of important work, check the affected lines locally first.
+
+If the preview looks right, apply the repair and refresh the index.
+
+```bash
+nek repair "/path/to/session.jsonl" --apply
+nek index
+```
+
+Nekyia saves the entire original in a private `.nekyia-repair-*` directory beside the transcript and prints its backup path. It writes the surviving JSON objects byte for byte in their original order. It drops malformed UTF-8, invalid JSON, non-object records and blank lines during repair. This can remove a partial final message. Missing text and broken links between messages cannot be reconstructed, and the client may still refuse to resume.
+
+Repair supports individual regular `.jsonl` files up to 128 MiB. It refuses symbolic links, hard links and files with no usable objects. It checks for changes before replacing the file, but cannot lock out another writer. Keep the client closed throughout. To undo, save any newer work first, copy the printed backup back over the original path with the client stopped, then run `nek index`. The backup contains private session data and stays on disk until you remove it.

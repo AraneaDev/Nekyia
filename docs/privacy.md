@@ -4,6 +4,12 @@
 
 The index lives at `~/.local/share/nekyia/index.db`. Settings live at `~/.config/nekyia/config.json`. Nekyia respects `XDG_DATA_HOME` and `XDG_CONFIG_HOME`. Bookmarks store session IDs in `ui-state.json` alongside the configuration. Queries and conversation text stay out of the bookmarks file.
 
+## Transcript backups
+
+Indexing leaves source transcripts unchanged. Running `nek repair <file.jsonl>` previews line numbers without displaying conversation text. Only `--apply` can replace the selected transcript. Stop the client first and follow the [repair instructions](./recovery.md#repair-a-damaged-jsonl-transcript).
+
+The backup contains the complete original file, including damaged bytes and content excluded from the search index. Nekyia saves it as `original.bak` inside a private `.nekyia-repair-*` directory beside the transcript. The terminal prints the exact path. Removing or pruning the index leaves this backup in place. Keep it until you have checked the repaired session, then remove it when you no longer need it.
+
 ## Control what gets indexed
 
 Before first use, add any exclusions to the configuration file. Merge these keys with existing settings.

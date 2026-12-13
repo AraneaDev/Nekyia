@@ -21,3 +21,7 @@ Open **Ctrl+K → Session details**. Check the working directory and whether the
 ## File operations are missing
 
 Older sessions may have file paths alone. If the transcript is still present, `nek index --rebuild` can recover operations that its format records. [Read a directory timeline](./files.md).
+
+## Malformed JSONL rows
+
+Nekyia skips unreadable rows while indexing. Run `nek index` to see affected paths. To inspect one file without changing it, use `nek repair "/path/to/session.jsonl"`. Read [how to back up and repair a transcript](./recovery.md#repair-a-damaged-jsonl-transcript) before applying changes.

@@ -40,6 +40,11 @@ Run `nek` and search your local conversations across all supported agents at onc
 You can install Nekyia after a crash if the transcript survived. Check `git status`
 before repeating interrupted work. Recovery is limited to saved material.
 
+If the picker reports an index warning, run `nek index` to see the affected paths.
+For a malformed JSONL transcript, preview the damage with `nek repair "/path/to/session.jsonl"`.
+The preview leaves the file untouched. [Review the backup and repair steps](https://araneadev.github.io/Nekyia/recovery#repair-a-damaged-jsonl-transcript)
+before using `--apply`.
+
 > **Nekyia** (Νέκυια) is the rite in the _Odyssey_ through which Odysseus calls up
 > the dead and asks them what they know. This tool does something less dramatic
 > with old agent sessions: it brings back the useful context, and an account of
@@ -374,6 +379,7 @@ retain the prior durable state; no query or conversation text is persisted.
 | `nek timeline [--dir <path>]` | What happened to files in a directory, in the order it happened |
 | `nek last` | Launch the newest visible session in this directory |
 | `nek index [--rebuild]` | Refresh fingerprints and changed session content |
+| `nek repair <file.jsonl> [--apply]` | Preview malformed rows or back up the transcript and remove those rows |
 | `nek show <uid>` | Print a deterministic handover as Markdown |
 | `nek handoff <uid> --to <client>` | Start a fresh target client with the source session's indexed context |
 | `nek doctor [--sniff]` | Report clients, paths, size caps, unreadable transcripts, and unsupported stores |

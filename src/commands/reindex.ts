@@ -12,6 +12,7 @@ import { IndexProgress } from './index-progress'
 /** Controls an index refresh, including whether to discard and rebuild. */
 export interface ReindexOptions {
   picker?: boolean
+  onNotice?: (message: string) => void
   rebuild?: boolean
   quiet?: boolean
   yes?: boolean
@@ -149,12 +150,23 @@ export async function reindexWith(
     db.setExtraction(adapter.id, extractionFingerprint(adapter.manifest, cfg))
   }
 
-  showDiagnostics([...discoveryDiagnostics, ...hydrationDiagnostics], quiet)
+  const diagnostics = [...discoveryDiagnostics, ...hydrationDiagnostics]
+  const failed = hydrationDiagnostics.filter(hydrationFailed).length
+  const hasErrors = diagnostics.some(diagnostic => diagnostic.level === 'error') || failed > 0
+  // The picker restores the shell on exit. Keep successful refresh output
+  // inside it, but preserve full diagnostics for failures and explicit index.
+  if (opts.picker && !hasErrors) {
+    const warnings = diagnostics.filter(diagnostic => diagnostic.level === 'warn').length
+    if (warnings && !quiet) {
+      opts.onNotice?.(`${warnings} index warning${warnings === 1 ? '' : 's'} · Run nek index for details`)
+    }
+    return 0
+  }
+  showDiagnostics(diagnostics, quiet)
   if (!quiet) {
     // `changed` is what was attempted. A hydration that failed leaves the
     // previous document in place, so counting it as updated would report work
     // that did not happen, in the one line most runs are read by.
-    const failed = hydrationDiagnostics.filter(hydrationFailed).length
     const parts = [
       `${discovered.refs.length} sessions`,
       `${changed.length - failed} updated`,

@@ -63,7 +63,7 @@ export interface PickDependencies {
   mount(props: AppProps): PickerInstance
   checkPlan(plan: ExecPlan): RunResult
   runPlan(plan: ExecPlan): Promise<number>
-  ensureIndex(): Promise<number>
+  ensureIndex(onNotice: (message: string) => void): Promise<number>
   error(message: string): void
   /** Undefined when the index's age cannot be read, so the picker states nothing. */
   indexedAt(path: string): number | undefined
@@ -111,7 +111,7 @@ const defaults: PickDependencies = {
   checkPlan,
   runPlan,
   /** Builds or refreshes the index if required before picking. */
-  ensureIndex: () => runReindex({ yes: false, picker: true }),
+  ensureIndex: onNotice => runReindex({ yes: false, picker: true, onNotice }),
   /** Outputs an error message to stderr. */
   error: (message) => { console.error(message) },
   /** Reads the last modification time of the index file. */
@@ -162,7 +162,7 @@ export async function runPick(overrides: Partial<PickDependencies> = {}): Promis
   if (requiresSetup) {
     let code: number
     try {
-      code = await deps.ensureIndex()
+      code = await deps.ensureIndex(notice => { initialNotice = notice })
       if (code === 0) refreshedAt = deps.now()
     } catch (error) {
       deps.error(`could not build the session index: ${message(error)}`)
@@ -269,9 +269,10 @@ export async function runPick(overrides: Partial<PickDependencies> = {}): Promis
 
     if (lifecycleError || pending || !reindexRequested) break
 
+    initialNotice = undefined
     let refreshFailure: string | undefined
     try {
-      const code = await deps.ensureIndex()
+      const code = await deps.ensureIndex(notice => { initialNotice = notice })
       if (code === 0) knownIndexedAt = deps.now()
       else refreshFailure = `Refresh failed (exit ${code})`
     } catch (error) {
@@ -285,7 +286,7 @@ export async function runPick(overrides: Partial<PickDependencies> = {}): Promis
       deps.error(`${refreshFailure ? `${refreshFailure}; ` : ''}could not reopen a readable session index: ${message(error)}`)
       return 1
     }
-    initialNotice = refreshFailure ? `${refreshFailure}; continuing with the existing index` : undefined
+    if (refreshFailure) initialNotice = `${refreshFailure}; continuing with the existing index`
     if (lastState?.reader && !db.getRef(lastState.reader.anchor.uid)) {
       lastState = { ...lastState, reader: null }
       initialNotice = [initialNotice, 'Reader session no longer available; returned to browse'].filter(Boolean).join(' · ')
