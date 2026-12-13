@@ -73,5 +73,5 @@ export function prepareSandbox(dir: string): Sandbox {
  */
 export function shellSetup(sandbox: Sandbox): string {
   const exports = Object.entries(sandbox).map(([key, value]) => `${key}=${value}`).join(' ')
-  return `export ${exports} PS1='$ '; nek() { bun ${nekyia} "$@"; }; clear`
+  return `unset NO_COLOR; export COLORTERM=truecolor FORCE_COLOR=3 LANG=C.UTF-8 ${exports} PS1='$ '; nek() { bun ${nekyia} "$@"; }; clear`
 }

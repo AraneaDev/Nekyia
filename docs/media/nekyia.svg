@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Nekyia · 憶</title>
+  <rect width="64" height="64" rx="6" fill="#08090b"/>
+  <g fill="none" stroke="#3bff9e" stroke-width="4" stroke-linejoin="miter">
+    <path d="M7 17 5 31M13 5V59M18 16 21 24M24 11H57M30 12 33 20M51 12 48 20M22 20H60"/>
+    <path d="M28 26H54V40H28ZM28 33H54M26 46 22 56M33 45V56H49L50 51M40 43 44 49M54 45 60 54"/>
+  </g>
+  <path fill="#7a5cff" d="M38 3H44V9H38Z"/>
+</svg>

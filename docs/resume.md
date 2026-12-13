@@ -1,0 +1,27 @@
+# Read, resume or hand off
+
+Press **Ctrl+O** on a result. The history reader uses the full terminal. Check the last request, the reply and the files before deciding where to continue.
+
+![Conversation history in the full-screen reader](./media/inspect.svg)
+
+**Ctrl+F** finds literal text within the retained conversation. Use **F3** and **Shift+F3** to cycle hits. Escape closes find first, then returns to the selected result. When a history is capped, search covers only the retained portion. Open **Actions → Session details** for quality and availability information.
+
+## Resume in the original client
+
+Check the action beside Enter. For a [verified launcher](./clients.md), **Resume** uses the stored session ID. If the picker asks for a launcher, choose one using the arrows and press Enter. Ctrl+L changes a shared store's launcher.
+
+## Start a fresh session with context
+
+Select a session and press **Ctrl+T**. Choose a target client. Press **r** to request a review or **n** to write a note. Review the command, working directory and context before confirming. Escape backs out.
+
+To inspect the same transfer from the shell, replace the example ID with a result from the first command.
+
+```bash
+nek search "tenant retry" --ids
+nek show claude:session-id
+nek handoff claude:session-id --to codex --dry-run
+```
+
+Remove `--dry-run` only when ready to launch. The brief includes indexed prompts, branch information, file paths and bounded assistant prose. The new session starts without the original tool state or file snapshots. Check the current branch and working tree.
+
+Dry runs expose the brief in the output. Launching passes it in arguments that other processes may be able to read. A target client can send the brief to its provider and charge for tokens. [Review the privacy boundary](./privacy.md).

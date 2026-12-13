@@ -240,7 +240,7 @@ function DefaultListRow({ row, active, now, columns, query, onThumb, bookmarked,
         {padColumns(project, 14)}
       </Text>{' '}
       <Text bold={active}>{before}</Text>
-      {hit ? <Text color="black" backgroundColor="yellow">{hit}</Text> : null}
+      {hit ? <Text color="black" backgroundColor={accent}>{hit}</Text> : null}
       <Text bold={active}>{after}</Text>
       {bookmarked ? <Text> ★</Text> : null}
       {row.collapsed ? <Text dimColor>{`  +${row.collapsed}`}</Text> : null}
@@ -249,7 +249,7 @@ function DefaultListRow({ row, active, now, columns, query, onThumb, bookmarked,
       const [before, hit, after] = matchSpans(line, query)
       return <Text key={index} wrap="truncate-end">
         <Text color={hue}>{RAIL}</Text>{' '.repeat(ROW_FIXED_COLUMNS - 1)}
-        <Text bold>{before}</Text>{hit ? <Text color="black" backgroundColor="yellow">{hit}</Text> : null}<Text bold>{after}</Text>
+        <Text bold>{before}</Text>{hit ? <Text color="black" backgroundColor={accent}>{hit}</Text> : null}<Text bold>{after}</Text>
       </Text>
     })}
     </Box>

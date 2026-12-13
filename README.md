@@ -2,9 +2,12 @@
 
 # Nekyia
 
-**Find the session. Pick up the thread.**
+**Recover a crashed session. Find the thread. Keep working.**
 
-Nekyia indexes and searches past CLI agent sessions locally in your terminal using Bun and SQLite FTS5.
+[Documentation](https://araneadev.github.io/Nekyia/) · [Guides on GitHub](https://github.com/AraneaDev/Nekyia/tree/main/docs)
+
+Lost a coding session from your client’s resume list? Nekyia searches local
+transcripts across agent CLIs and can reopen a session by its saved ID.
 
 [![Release](https://img.shields.io/github/v/release/AraneaDev/Nekyia?label=release)](https://github.com/AraneaDev/Nekyia/releases)
 [![Tool page](https://img.shields.io/badge/tool%20page-aranea.dev-0b7285)](https://aranea.dev/tools/nekyia)
@@ -25,22 +28,29 @@ bun install -g nekyia
 
 Needs [Bun](https://bun.sh/) 1.4 or newer. Then run `nek`.
 
+## Recover a crashed session
+
+1. Open `nek` and type a few words you remember. **Tab** searches across projects. **Ctrl+R** picks up recently saved transcripts.
+2. Press **Ctrl+O** to check the last request, reply and touched files. Check `git status` for changes the agent made before it stopped.
+3. If Enter says **Resume**, try the stored session ID. If the client refuses it, use **Ctrl+T** to start a fresh session with the recovered context.
+
+You can install Nekyia after a crash if the transcript survived. An earlier index
+can also hold a readable copy after the source disappears. Recovery is limited
+to saved material. [Read the recovery guide](https://araneadev.github.io/Nekyia/recovery).
+
 > **Nekyia** (Νέκυια) is the rite in the _Odyssey_ through which Odysseus calls up
 > the dead and asks them what they know. This tool does something less dramatic
 > with old agent sessions: it brings back the useful context, and an account of
-> what they did to your files.
+> what they did to your files. The mark **憶** stands for recollection.
 
-**TL;DR:** Nekyia searches local histories from several agent CLIs and helps you resume the
-right session. It indexes transcript metadata in SQLite, ranks matches with full-text search,
-and either launches a verified session or builds a deterministic handover for a fresh one.
-
-It can also show which files a session touched, in what order, and whether git currently tracks
+Nekyia uses Bun and SQLite FTS5 to search local conversation histories. It can also show which files a session touched, in what order, and whether git currently tracks
 them. Everything stays local, with no model-written summaries or tool-output indexing.
 
 ---
 
 ## Features
 
+- **Crash recovery**: find a session missing from the client’s recent list, try its stored ID, or recover the saved context for a fresh session
 - **One Search Surface**: query Claude Code, Codex, Cursor, GitHub Copilot CLI, opencode, Kilo Code, Codebuff, Freebuff, goose, and Antigravity histories together, including compressed `.jsonl.zst` transcripts
 - **Verified Resume**: attach to the selected session by ID only where that exact command was tested
 - **Deterministic Handovers**: start search-tier clients with every indexed user prompt, each message kept whole and in order, touched files, branch context, bounded assistant prose, and a note of whatever had to be left out
@@ -115,6 +125,13 @@ nek index
 The first run shows what Nekyia plans to inspect and asks for consent before it
 opens a transcript store or creates the index. Use `nek index --yes` only when
 you have already reviewed that boundary and need a non-interactive run.
+
+During indexing, the progress bar shows how many queued sessions have been
+processed. After at least five sessions and two seconds, an estimate appears.
+It can increase as larger sessions are read. The estimate excludes scanning time.
+If progress pauses for ten seconds, elapsed time replaces the estimate.
+
+![Indexing example with sample counts, current stage, last client and estimated time remaining](https://raw.githubusercontent.com/AraneaDev/Nekyia/main/docs/media/indexing.svg)
 
 ### 2. Find a session
 
@@ -313,11 +330,6 @@ shows the error. On startup, the picker automatically refreshes an index that
 is at least one hour old. Set `autoReindexAfterHours` in config to change that
 threshold; `0` refreshes on every open with a known index age.
 
-During indexing, the progress bar shows how many queued sessions have been
-processed. After at least five sessions and two seconds, an estimate appears.
-It can increase as larger sessions are read. The estimate excludes scanning time.
-If progress pauses for ten seconds, elapsed time replaces the estimate.
-
 At 112+ columns and 18+ rows, the preview appears beside the results. Smaller
 terminals put it below the list. For full-width previews at any size, open
 Actions with `ctrl+k` and choose **Use full-width preview**. Choose **Use side
@@ -347,7 +359,7 @@ Bookmarks store only session UIDs in `$XDG_CONFIG_HOME/nekyia/ui-state.json`
 bookmarks in Actions to remove indexed or unavailable saved UIDs. Failed writes
 retain the prior durable state; no query or conversation text is persisted.
 
-![The picker on an eighty column terminal, with the same layout at a smaller size](https://raw.githubusercontent.com/AraneaDev/Nekyia/main/docs/media/narrow.svg)
+![The picker on an eighty column terminal, with the preview below the list](https://raw.githubusercontent.com/AraneaDev/Nekyia/main/docs/media/narrow.svg)
 
 ## Commands
 
@@ -615,6 +627,13 @@ writes, hidden-client policy, Unicode offsets, and terminal size limits.
 
 Source docblocks explain intent, contracts, and limits. TypeScript already
 documents parameter and return types; avoid repeating those signatures in prose.
+
+The [documentation site](https://araneadev.github.io/Nekyia/) uses VitePress.
+To preview it locally with Node 24, run `npm --prefix website ci --ignore-scripts`
+and `npm --prefix website run dev`. Add new guides to `docs/README.md`, then run
+`npm --prefix website run build` and `npm --prefix website run check`. The Documentation site workflow checks
+pull requests and publishes the release tag after a successful npm release.
+For a docs-only update, dispatch it from main with the desired ref.
 
 ## Roadmap
 

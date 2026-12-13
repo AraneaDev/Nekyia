@@ -117,5 +117,5 @@ test('colored bars reset their styling before client text and cleanup', () => {
   progress.start(1)
   progress.progress({ done: 1, total: 1, client: 'codex' })
   progress.close()
-  expect(frames[1]).toMatch(/\x1b\[1;(?:33|38;2;239;187;127)m━+\x1b\[0m\n.*codex/)
+  expect(frames[1]).toMatch(/\x1b\[1;(?:92|38;2;59;255;158)m━+\x1b\[0m\n.*codex/)
 })

@@ -77,7 +77,7 @@ function highlightEvidence(text:string,spans:readonly {start:number;end:number}[
   const out:React.ReactNode[]=[]
   let end=0
   spans.forEach((span,index)=>{
-    out.push(text.slice(end,span.start),<Text key={index} color="black" backgroundColor="yellow">{text.slice(span.start,span.end)}</Text>)
+    out.push(text.slice(end,span.start),<Text key={index} color="black" backgroundColor={accent}>{text.slice(span.start,span.end)}</Text>)
     end=span.end
   })
   out.push(text.slice(end))

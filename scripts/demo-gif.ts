@@ -22,13 +22,13 @@ const out = join(root, 'docs', 'media', 'demo.gif')
 const work = '/tmp/nekyia-gif'
 const SESSION = 'nekyia-gif'
 const COLUMNS = 132
-const ROWS = 30
+const ROWS = 34
 
 /** Must match scripts/capture-svg.ts, so every frame shares one canvas. */
 const CELL_W = 8.4
 const CELL_H = 18
 const PAD = 16
-const BG = '#12151b'
+const BG = '#08090b'
 const WIDTH = Math.ceil(COLUMNS * CELL_W + PAD * 2)
 const HEIGHT = Math.ceil(ROWS * CELL_H + PAD * 2)
 
@@ -143,11 +143,10 @@ const list = shown.map((f) => `file '${f.file}'\nduration ${f.seconds}`).join('\
 // The concat demuxer ignores the last duration unless the file is listed again.
 writeFileSync(join(work, 'frames.txt'), `${list}\nfile '${shown.at(-1)!.file}'\n`)
 
-const scale = 'scale=960:-1:flags=lanczos'
 run([
   'ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0',
   '-i', join(work, 'frames.txt'),
-  '-vf', `${scale},split[a][b];[a]palettegen=max_colors=64:stats_mode=full[p];[b][p]paletteuse=dither=none`,
+  '-vf', `split[a][b];[a]palettegen=max_colors=64:stats_mode=full[p];[b][p]paletteuse=dither=none`,
   '-fps_mode', 'vfr', '-loop', '0', out,
 ])
 const kb = Math.round(Bun.file(out).size / 1024)

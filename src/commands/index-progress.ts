@@ -1,3 +1,4 @@
+import { accentCode } from '../tui/theme'
 import type { Progress } from '../core/hydrate'
 import { boundedDisplayText } from '../tui/text'
 
@@ -28,15 +29,14 @@ function remaining(seconds: number): string {
 }
 
 /** Use the terminal palette on limited displays and leave monochrome output plain. */
-function amber(text: string, color: boolean): string {
-  const code = /^(truecolor|24bit)$/iu.test(process.env.COLORTERM ?? '') ? '38;2;239;187;127' : '33'
-  return color && text ? `\x1b[1;${code}m${text}\x1b[0m` : text
+function mint(text: string, color: boolean): string {
+  return color && text ? `\x1b[1;${accentCode}m${text}\x1b[0m` : text
 }
 
 /** Static mark for the consent screen and the transient scan display. */
 export function wordmark(columns: number, rows: number, color = false): string[] {
   return rows >= 20 && columns >= 48
-    ? ['     ◇', '  ╲  │  ╱', '───  ◆  ───', '   ╱   ╲', '', 'N E K Y I A', ''].map(line => amber(line, color))
+    ? ['     ◇', '  ╲  │  ╱', '───  ◆  ───', '   ╱   ╲', '', 'N E K Y I A', ''].map(line => mint(line, color))
     : []
 }
 
@@ -124,8 +124,8 @@ export class IndexProgress {
     const lines = wordmark(columns, rows, this.color).map(line =>
       line ? ' '.repeat(Math.floor((width - 11) / 2)) + line : '')
     if (width >= 44 && rows >= 6) {
-      const scan = total ? '✓ Scan folders' : amber('Scan folders', this.color)
-      const index = amber('Index sessions', Boolean(total && this.color))
+      const scan = total ? '✓ Scan folders' : mint('Scan folders', this.color)
+      const index = mint('Index sessions', Boolean(total && this.color))
       const stages = scan + '  →  ' + index + (this.options.picker ? '  →  Search' : '')
       lines.push(' '.repeat(Math.floor((width - Bun.stringWidth(stages)) / 2)) + stages, '')
     }
@@ -140,17 +140,17 @@ export class IndexProgress {
       const percent = `${Math.floor(done / total * 100)}%`
       const left = width >= count.length + 25 ? 'Indexing sessions  ' + count : count
       lines.push(boundedDisplayText(left, width) + (width > left.length + percent.length
-        ? ' '.repeat(width - left.length - percent.length) + amber(percent, this.color) : ''))
+        ? ' '.repeat(width - left.length - percent.length) + mint(percent, this.color) : ''))
       if (rows >= 5 && width >= 24) {
         const filled = Math.floor(width * done / total)
-        lines.push(amber('━'.repeat(filled), this.color) + '─'.repeat(width - filled))
+        lines.push(mint('━'.repeat(filled), this.color) + '─'.repeat(width - filled))
       }
       const room = width - Bun.stringWidth(eta) - 2
       const label = room >= 20 ? 'Last processed · ' : ''
       const name = boundedDisplayText(client, room - label.length)
       const status = name ? label + name : ''
       lines.push(status + ' '.repeat(Math.max(0, room + 2 - Bun.stringWidth(status))) +
-        amber(boundedDisplayText(eta, width), this.color))
+        mint(boundedDisplayText(eta, width), this.color))
     }
     const frame = lines.map(line => line ? margin + line : '')
     this.stream.write(this.erase() + frame.join('\n'))
