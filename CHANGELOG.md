@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.1](https://github.com/AraneaDev/Nekyia/compare/v1.5.0...v1.5.1) (2026-12-13)
+
+
+### Fixes
+
+* **cli:** handle damaged JSONL transcripts with optional repair and in-picker warnings ([#110](https://github.com/AraneaDev/Nekyia/issues/110)) ([45f6da5](https://github.com/AraneaDev/Nekyia/commit/45f6da57bcc9e6d690ca90e3b58ab73d33e3e809))
+
 ## [1.5.0](https://github.com/AraneaDev/Nekyia/compare/v1.4.1...v1.5.0) (2026-12-13)
 
 
