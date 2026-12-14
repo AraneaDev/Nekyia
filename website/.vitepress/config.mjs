@@ -18,6 +18,9 @@ const logo = 'data:image/svg+xml,' + encodeURIComponent(icon)
 const base = '/Nekyia/'
 const origin = 'https://araneadev.github.io'
 
+const card = 'https://araneadev.github.io/Nekyia/og-image.png'
+const cardAlt = "Nekyia — Find the conversation you almost remember."
+
 export default defineConfig({
   title: 'Nekyia',
   description: 'Search across coding agents, resume sessions, hand work to another agent and recover saved context after a crash.',
@@ -28,6 +31,13 @@ export default defineConfig({
   ignoreDeadLinks: false,
   sitemap: { hostname: origin + base },
   head: [
+    ['meta', { property: 'og:image', content: card }],
+    ['meta', { property: 'og:image:alt', content: cardAlt }],
+    ['meta', { property: 'og:image:width', content: '1200' }],
+    ['meta', { property: 'og:image:height', content: '630' }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+    ['meta', { name: 'twitter:image', content: card }],
+    ['meta', { name: 'twitter:image:alt', content: cardAlt }],
     ['link', { rel: 'icon', href: logo, type: 'image/svg+xml' }],
     ['meta', { name: 'theme-color', content: '#08090b' }],
     ['meta', { name: 'color-scheme', content: 'dark light' }],
