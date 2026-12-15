@@ -6,7 +6,7 @@
 
 **Find the conversation you almost remember.**
 
-[Install](#install) · [Documentation](https://araneadev.github.io/Nekyia/) · [Tool page](https://aranea.dev/tools/nekyia)
+[Install](#install) · [Documentation](https://nekyia.aranea.dev/) · [Tool page](https://aranea.dev/tools/nekyia)
 
 [![Release](https://img.shields.io/github/v/release/AraneaDev/Nekyia?label=release)](https://github.com/AraneaDev/Nekyia/releases)
 [![Tool page](https://img.shields.io/badge/tool%20page-aranea.dev-0b7285)](https://aranea.dev/tools/nekyia)
@@ -50,7 +50,7 @@ bun install -g github:AraneaDev/Nekyia#v1.5.1
 
 Type a phrase you remember. Read the transcript before launching a client. Search-tier clients always start fresh briefed sessions. For a shared Codebuff and Freebuff store, press ctrl+l to switch clients.
 
-[Search and filters](https://araneadev.github.io/Nekyia/search) · [Client support](https://araneadev.github.io/Nekyia/clients)
+[Search and filters](https://nekyia.aranea.dev/search) · [Client support](https://nekyia.aranea.dev/clients)
 
 <details>
 <summary>Launch commands and screenshots</summary>
