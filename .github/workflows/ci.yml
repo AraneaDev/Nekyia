@@ -19,33 +19,83 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'pull_request_target' }}
 
 jobs:
+  # Only nonempty pull requests confined to the listed docs paths qualify.
+  # Both sides of a rename count. Pushes and release evidence stay unchanged.
+  docs-scope:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    outputs:
+      docs_only: ${{ steps.classify.outputs.docs_only }}
+    steps:
+      - name: Keep full checks outside pull requests
+        if: github.event_name != 'pull_request'
+        run: echo "Full checks requested."
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check every path in the proposed merge
+        id: classify
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          paths=$(mktemp)
+          trap 'rm -f "$paths"' EXIT
+          git diff --no-ext-diff --no-textconv --name-only --no-renames -z HEAD^1 HEAD > "$paths"
+          [[ -s "$paths" ]] || exit 0
+          while IFS= read -r -d '' file; do
+            case "$file" in
+              website/.vitepress/* | website/public/* | docs/*.md | docs/images/*) ;;
+              *) exit 0 ;;
+            esac
+          done < "$paths"
+          echo "docs_only=true" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/docs-site
+        if: steps.classify.outputs.docs_only == 'true'
+
   test:
+    needs: docs-scope
+    if: ${{ !cancelled() }}
     name: Bun ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ needs.docs-scope.outputs.docs_only == 'true' && 'ubuntu-latest' || matrix.os }}
     timeout-minutes: 10
     steps:
+      - name: Require a successful documentation check or classification
+        env:
+          RESULT: ${{ needs.docs-scope.result }}
+        shell: bash
+        run: test "$RESULT" = success
       - uses: actions/checkout@v7
+        if: needs.docs-scope.outputs.docs_only != 'true'
 
       - uses: oven-sh/setup-bun@v2
+        if: needs.docs-scope.outputs.docs_only != 'true'
         with:
           bun-version: 1.4.0
 
       - name: Install dependencies
+        if: needs.docs-scope.outputs.docs_only != 'true'
         run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Lint
+        if: needs.docs-scope.outputs.docs_only != 'true'
         run: bun run lint
 
       - name: Typecheck
+        if: needs.docs-scope.outputs.docs_only != 'true'
         run: bun run typecheck
 
       - name: Test
+        if: needs.docs-scope.outputs.docs_only != 'true'
         run: bun run test
 
       - name: Check the published file set
-        if: runner.os == 'Linux'
+        if: needs.docs-scope.outputs.docs_only != 'true' && (runner.os == 'Linux')
         run: bun pm pack --dry-run
