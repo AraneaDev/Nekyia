@@ -15,10 +15,10 @@ const problems = [...unlistedPages(docs, groups), ...brokenIndexLinks(docs, grou
 if (problems.length) throw Error('Check docs/README.md for missing or unlisted pages: ' + problems.join(', '))
 const icon = readFileSync(resolve(root, 'docs/media/nekyia.svg'), 'utf8')
 const logo = 'data:image/svg+xml,' + encodeURIComponent(icon)
-const base = '/Nekyia/'
-const origin = 'https://araneadev.github.io'
+const base = '/'
+const origin = 'https://nekyia.aranea.dev'
 
-const card = 'https://araneadev.github.io/Nekyia/og-image.png'
+const card = 'https://nekyia.aranea.dev/og-image.png'
 const cardAlt = "Nekyia — Find the conversation you almost remember."
 
 export default defineConfig({

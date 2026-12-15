@@ -8,8 +8,8 @@ import { allPages, routeOf } from './.vitepress/navigation.mjs'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const dist = resolve(root, 'website/.vitepress/dist')
 const docs = resolve(root, 'docs')
-const base = '/Nekyia/'
-const site = 'https://araneadev.github.io' + base
+const base = '/'
+const site = 'https://nekyia.aranea.dev' + base
 const sitemap = readFileSync(resolve(dist, 'sitemap.xml'), 'utf8')
 const pages = allPages(docs).map(page => page === 'README.md' ? 'all-pages.md' : page)
 for (const page of pages) {
