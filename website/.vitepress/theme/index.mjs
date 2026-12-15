@@ -40,10 +40,19 @@ function openViewer(src, alt, opener) {
         status.textContent = "The image could not load. ";
         status.append(link);
     };
-    zoom.onclick = () => {
+    zoom.onclick = (event) => {
+        // Record the point before the image changes size. Keyboard zoom uses the centre.
+        const rect = image.getBoundingClientRect();
+        const x = event.detail ? (event.clientX - rect.left) / rect.width : 0.5;
+        const y = event.detail ? (event.clientY - rect.top) / rect.height : 0.5;
         const full = zoom.getAttribute("aria-pressed") !== "true";
         zoom.setAttribute("aria-pressed", String(full));
-        if (!full) dialog.scrollTo(0, 0);
+        if (!full) return dialog.scrollTo(0, 0);
+        const enlarged = image.getBoundingClientRect();
+        dialog.scrollBy(
+            enlarged.left + x * enlarged.width - dialog.clientWidth / 2,
+            enlarged.top + y * enlarged.height - dialog.clientHeight / 2,
+        );
     };
     zoom.append(image);
     dialog.append(close, status, zoom);
