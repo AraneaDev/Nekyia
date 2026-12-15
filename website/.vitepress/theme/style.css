@@ -1,5 +1,5 @@
 /*
- * Adapted from the Knossos documentation theme (see website/LICENSE-Knossos): obsidian chrome,
+ * The site dressed as the web pane (web/public/style.css): obsidian chrome,
  * thin slate edges, the mint accent with the violet second, monospace for
  * everything that labels or navigates. Body text stays in the system's sans
  * face so a long page reads comfortably. No web fonts: every face here is one
@@ -329,52 +329,54 @@ html:not(.dark) .vp-doc img[src*="#gh-dark-mode-only"] {
     display: none;
 }
 
-.nekyia-viewing,
-.nekyia-viewing body {
+html:has(.shot-viewer[open]) {
     overflow: hidden;
 }
-
-#nekyia-viewer {
+.shot-viewer {
     position: fixed;
     inset: 0;
-    z-index: 200;
-    overflow: auto;
-    padding: 48px 16px 16px;
-    background: rgba(8, 9, 11, 0.94);
-    text-align: center;
-    cursor: zoom-out;
-}
-
-#nekyia-viewer img {
-    display: inline-block;
+    width: 100%;
+    height: 100%;
     max-width: none;
-    border: 1px solid #33424b;
-    border-radius: 6px;
-    cursor: zoom-in;
+    max-height: none;
+    margin: 0;
+    padding: 64px 12px 12px;
+    background: #08090bf5;
+    color: #edf3f6;
+    text-align: center;
+    overscroll-behavior: contain;
 }
-
-#nekyia-viewer img.zoomed {
-    cursor: zoom-out;
+.shot-viewer a {
+    text-decoration: underline;
 }
-
-.nekyia-viewer-close {
+.shot-viewer button:focus-visible {
+    outline: 2px solid #3bff9e;
+}
+.shot-close {
     position: fixed;
-    top: 10px;
+    z-index: 1;
+    top: 8px;
     right: 16px;
-    padding: 4px 10px;
+    min-height: 44px;
+    padding: 0 16px;
     border: 1px solid #33424b;
     border-radius: 4px;
     background: #08090b;
-    color: #edf3f6;
-    font-family: var(--kn-mono);
-    font-size: 13px;
+    font: 14px var(--kn-mono);
 }
-
-.nekyia-viewer-close:hover,
-.nekyia-viewer-close:focus-visible {
-    color: #3bff9e;
-    outline: none;
-    border-color: #3bff9e;
+.shot-zoom {
+    cursor: zoom-in;
+}
+.shot-zoom img {
+    max-width: calc(100vw - 48px);
+    max-height: calc(100dvh - 90px);
+}
+.shot-zoom[aria-pressed="true"] {
+    cursor: zoom-out;
+}
+.shot-zoom[aria-pressed="true"] img {
+    max-width: none;
+    max-height: none;
 }
 
 /* ---- The front page ---- */
@@ -503,7 +505,8 @@ html:not(.dark) .vp-doc img[src*="#gh-dark-mode-only"] {
     box-shadow: 0 8px 28px #00000030;
 }
 
-.kn-tile-title {
+.vp-doc h3.kn-tile-title {
+    margin: 0;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -512,7 +515,7 @@ html:not(.dark) .vp-doc img[src*="#gh-dark-mode-only"] {
     font-size: 14px;
     font-weight: 700;
     color: var(--vp-c-text-1);
-    white-space: nowrap;
+    white-space: normal;
 }
 
 .kn-tile-title .glyph {
@@ -529,14 +532,13 @@ html:not(.dark) .vp-doc img[src*="#gh-dark-mode-only"] {
 
 .vp-doc .kn-tile img {
     width: 100%;
-    aspect-ratio: 1141 / 644;
+    height: auto;
     margin: 12px 0 0;
     border: 0;
     border-top: 1px solid var(--vp-c-divider);
     border-bottom: 1px solid var(--vp-c-divider);
     border-radius: 0;
-    object-fit: contain;
-    background: #08090b;
+    object-fit: cover;
     object-position: right top;
 }
 
@@ -551,7 +553,7 @@ html:not(.dark) .vp-doc img[src*="#gh-dark-mode-only"] {
 }
 
 .vp-doc .kn-tile .kn-more {
-    margin: 0 16px 14px;
+    margin: auto 16px 14px;
     font-family: var(--kn-mono);
     font-size: 13px;
 }
@@ -582,6 +584,131 @@ html:not(.dark) .vp-doc img[src*="#gh-dark-mode-only"] {
     display: none;
 }
 
-@media (min-width: 960px) {
-    .VPHero .text { max-width: 19ch; text-wrap: balance; }
+/* Keep the project mark alongside the introduction at wide widths. */
+.VPHome .VPHero .container {
+    position: relative;
+    align-items: flex-start;
+}
+.VPHome .VPHero .main {
+    width: 100%;
+    min-width: 0;
+}
+.VPHome .VPHero .name {
+    font: 750 15px/1.4 var(--kn-mono);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+}
+.VPHome .VPHero .text {
+    margin-top: 12px;
+    max-width: 22ch;
+    font: 700 clamp(1.75rem, 4.2vw, 3.65rem)/1.12 var(--kn-mono);
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+.VPHome .VPHero .tagline {
+    max-width: 57ch;
+    font: 400 clamp(1rem, 1.4vw, 1.2rem)/1.6 var(--kn-sans);
+    text-wrap: pretty;
+}
+.VPHome .VPHero .actions {
+    padding-top: 24px;
+}
+.VPHome .VPHero .VPButton {
+    min-height: 44px;
+    line-height: 42px;
+}
+.VPHome .vp-doc > div > :is(p, ul, ol) {
+    max-width: 74ch;
+}
+.VPHome .vp-doc > div > p {
+    text-wrap: pretty;
+}
+.VPHome .vp-doc h2 {
+    margin-top: 42px;
+}
+@media (min-width: 768px) {
+    .VPHome .VPHero .main {
+        width: 68%;
+    }
+    .VPHome .VPHero .container::after {
+        content: "";
+        position: absolute;
+        width: 24%;
+        aspect-ratio: 1;
+        right: 3%;
+        top: 50%;
+        transform: translateY(-50%);
+        background:
+            var(--project-mark) center / 68% no-repeat,
+            linear-gradient(var(--kn-accent), var(--kn-accent)) left top / 18%
+                2px no-repeat,
+            linear-gradient(var(--kn-violet), var(--kn-violet)) right bottom /
+                18% 2px no-repeat,
+            linear-gradient(#edf3f609 1px, transparent 1px) center / 12.5% 12.5%,
+            linear-gradient(90deg, #edf3f609 1px, transparent 1px) center /
+                12.5% 12.5%,
+            var(--kn-chrome);
+        border: 1px solid var(--kn-edge);
+        border-radius: 6px;
+        box-shadow: 0 16px 48px #08090b14;
+    }
+}
+@media (max-width: 959px) {
+    .VPNavBar .title {
+        font-size: 13px;
+        letter-spacing: 0.08em;
+    }
+    .VPNavBar .logo {
+        height: 24px;
+        margin-right: 6px;
+    }
+    .VPNavBar .VPNavBarSearchButton {
+        padding: 0;
+    }
+}
+@media (max-width: 420px) {
+    .VPHome .VPHero {
+        padding-top: calc(var(--vp-nav-height) + 32px);
+        padding-bottom: 32px;
+    }
+    .VPHome .VPHero .VPButton {
+        padding: 0 12px;
+        font-size: 13px;
+    }
+    .VPHome .VPHero .actions {
+        row-gap: 4px;
+    }
+}
+.vp-doc img[role="button"]:focus-visible {
+    outline: 3px solid var(--vp-c-brand-1);
+    outline-offset: -5px;
+}
+@media (pointer: coarse) {
+    .kn-caption a,
+    .kn-more {
+        display: inline-flex;
+        min-height: 44px;
+        align-items: center;
+    }
+}
+
+:root {
+    --project-mark: url("../../../docs/media/nekyia.svg");
+}
+.vp-doc h3.kn-tile-title::before {
+    content: none;
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+    .VPNavBar .VPNavBarMenuLink,
+    .VPNavBar .VPNavBarMenuGroup .button {
+        padding-inline: 7px;
+    }
+    .VPNavBar .DocSearch-Button-Keys,
+    .VPNavBar .DocSearch-Button-Placeholder {
+        display: none;
+    }
+    .VPNavBar .VPNavBarSearch {
+        padding-left: 12px;
+    }
 }

@@ -1,120 +1,106 @@
 /* global document, Element, HTMLImageElement, MutationObserver, setTimeout */
-// The site's theme: VitePress's default theme, dressed as the web pane.
-//
-// The look lives in style.css, set through VitePress's own CSS variables. This
-// module adds two behaviours: a press on a screenshot opens it over the page as
-// wide as the window, and a second press shows it at the size it was captured,
-// since a pane shot at column width is too small to read; and the browser's
-// chrome colour (theme-color) follows the appearance switch.
 import DefaultTheme from "vitepress/theme-without-fonts";
 const THEME_COLOR = { dark: "#08090b", light: "#fbfcfd" };
 import "./style.css";
 
-const VIEWER_ID = "nekyia-viewer";
-
-/** Close the open viewer, if any, and give the focus back. */
+// A native modal keeps keyboard focus and the backdrop in sync.
+let current;
 function closeViewer() {
-    const viewer = document.getElementById(VIEWER_ID);
-    if (!viewer) {
-        return;
-    }
-    const opener = viewer.opener;
-    viewer.remove();
-    document.documentElement.classList.remove("nekyia-viewing");
-    opener?.focus?.();
+    current?.close();
 }
 
-/** Open src over the page, as wide as the window, with a press to see it larger. */
 function openViewer(src, alt, opener) {
     closeViewer();
-    const viewer = document.createElement("div");
-    viewer.id = VIEWER_ID;
-    viewer.setAttribute("role", "dialog");
-    viewer.setAttribute("aria-modal", "true");
-    viewer.setAttribute("aria-label", alt || "Screenshot");
-    viewer.opener = opener;
-
+    const dialog = document.createElement("dialog");
+    current = dialog;
+    dialog.className = "shot-viewer";
+    dialog.setAttribute("aria-label", alt || "Screenshot");
     const close = document.createElement("button");
-    close.type = "button";
-    close.className = "nekyia-viewer-close";
-    close.textContent = "x: close";
-    close.addEventListener("click", closeViewer);
-
+    close.textContent = "Close ×";
+    close.className = "shot-close";
+    close.onclick = closeViewer;
+    const status = document.createElement("p");
+    status.setAttribute("role", "status");
+    status.textContent = "Loading image…";
+    const zoom = document.createElement("button");
+    zoom.className = "shot-zoom";
+    zoom.hidden = true;
+    zoom.setAttribute("aria-label", "Show original size");
+    zoom.setAttribute("aria-pressed", "false");
     const image = document.createElement("img");
-    image.src = src;
     image.alt = alt;
-    // SVG terminal captures stay sharp when enlarged beyond their original dimensions.
-    const fitted = () =>
-        Math.min(image.naturalWidth, document.documentElement.clientWidth - 32);
-    const captured = () => Math.max(image.naturalWidth * 1.5, fitted());
-    const show = (width, zoomed) => {
-        image.style.width = `${Math.round(width)}px`;
-        image.classList.toggle("zoomed", zoomed);
+    image.onload = () => {
+        status.remove();
+        zoom.hidden = false;
     };
-    image.addEventListener("load", () => show(fitted(), false));
-    image.addEventListener("click", () => {
-        const zoomed = !image.classList.contains("zoomed");
-        show(zoomed ? captured() : fitted(), zoomed);
-    });
-
-    viewer.append(close, image);
-    viewer.addEventListener("click", (event) => {
-        if (event.target === viewer) {
-            closeViewer();
+    image.onerror = () => {
+        const link = document.createElement("a");
+        link.href = src;
+        link.textContent = "Open original";
+        status.textContent = "The image could not load. ";
+        status.append(link);
+    };
+    zoom.onclick = () => {
+        const full = zoom.getAttribute("aria-pressed") !== "true";
+        zoom.setAttribute("aria-pressed", String(full));
+        if (!full) dialog.scrollTo(0, 0);
+    };
+    zoom.append(image);
+    dialog.append(close, status, zoom);
+    dialog.onclick = (event) => {
+        if (event.target === dialog) closeViewer();
+    };
+    dialog.onclose = () => {
+        dialog.remove();
+        if (current === dialog) {
+            current = undefined;
+            opener.focus({ preventScroll: true });
         }
-    });
-    document.body.append(viewer);
-    document.documentElement.classList.add("nekyia-viewing");
-    close.focus();
+    };
+    document.body.append(dialog);
+    dialog.showModal();
+    image.src = src;
 }
 
-/** The screenshot an image stands for: a reduced copy names it in data-full. */
-function fullSize(image) {
-    return image.dataset.full || image.currentSrc || image.src;
-}
-
-/** Let the keyboard reach every screenshot on the page. */
 function focusable() {
     for (const image of document.querySelectorAll(".vp-doc img")) {
-        if (!image.closest("a")) {
+        if (!image.closest("a,button")) {
             image.tabIndex = 0;
+            image.setAttribute("role", "button");
+            image.setAttribute("aria-haspopup", "dialog");
+            image.setAttribute(
+                "aria-label",
+                "Enlarge " + (image.alt || "screenshot"),
+            );
         }
     }
 }
 
-/** One listener for the whole page, so screenshots on pages loaded later work too. */
 function listen() {
     document.addEventListener("click", (event) => {
-        const target = event.target;
-        if (!(target instanceof Element)) {
-            return;
-        }
-        const link = target.closest("a[data-viewer]");
+        if (!(event.target instanceof Element)) return;
+        const link = event.target.closest("a[data-viewer]");
         if (link) {
             event.preventDefault();
             openViewer(link.href, link.dataset.viewer, link);
-            return;
-        }
-        const image = target.closest(".vp-doc img");
-        if (image && !image.closest("a")) {
-            openViewer(fullSize(image), image.alt, image);
+        } else if (event.target.matches('.vp-doc img[role="button"]')) {
+            const img = event.target;
+            openViewer(
+                img.dataset.full || img.currentSrc || img.src,
+                img.alt,
+                img,
+            );
         }
     });
     document.addEventListener("keydown", (event) => {
-        const target = event.target;
+        if (current && event.key === "x") closeViewer();
         if (
-            event.key === "Enter" &&
-            target instanceof HTMLImageElement &&
-            target.closest(".vp-doc")
+            (event.key === "Enter" || event.key === " ") &&
+            event.target instanceof HTMLImageElement &&
+            event.target.matches('.vp-doc img[role="button"]')
         ) {
-            openViewer(fullSize(target), target.alt, target);
-            return;
-        }
-        if (
-            document.getElementById(VIEWER_ID) &&
-            (event.key === "Escape" || event.key === "x")
-        ) {
-            closeViewer();
+            event.preventDefault();
+            event.target.click();
         }
     });
 }

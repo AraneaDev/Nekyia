@@ -61,7 +61,7 @@ export default defineConfig({
   themeConfig: {
     logo: {src: logo, alt: ''},
     nav: [
-      ...groups.map(group => ({text: group.title, link: routeOf(group.items[0].page)})),
+      {text: 'Explore', items: groups.map(group => ({text: group.title, link: routeOf(group.items[0].page)}))},
       {text:'All pages',link:'/all-pages'},
       {text:'v'+version,link:repo+'/releases/tag/v'+version},
     ],
