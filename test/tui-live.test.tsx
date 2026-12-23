@@ -118,6 +118,7 @@ test('new sessions come in together, with a dot, and the cursor stays where it w
   expect(picker.lines().filter(line => line.includes('●') && !line.includes('session new'))).toHaveLength(0)
   expect(picker.chosen()).toContain('session b went on')
   // The first connection is closed, the second is in use.
+  for (let i = 0; i < 200 && !picker.closed(); i++) await pause(10)
   expect([picker.opened.length, picker.closed()]).toEqual([2, 1])
   await picker.type(CTRL_R)
   await picker.tell(done)
