@@ -219,13 +219,13 @@
 <rect x="32.8" y="525.0" width="16.8" height="18" fill="#191d26"/>
 <rect x="32.8" y="525.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
 <rect x="49.6" y="525.0" width="361.2" height="18" fill="#191d26"/>
-<text x="49.6" y="538.0" fill="#edf3f6" textLength="285.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Updated rate-limits.md to describe</text>
+<text x="49.6" y="538.0" fill="#edf3f6" textLength="336.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">All of it is in, and the suite is green.</text>
 <rect x="419.2" y="525.0" width="268.8" height="18" fill="#191d26"/>
 <rect x="16.0" y="543.0" width="16.8" height="18" fill="#191d26"/>
 <rect x="32.8" y="543.0" width="16.8" height="18" fill="#191d26"/>
 <rect x="32.8" y="543.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
 <rect x="49.6" y="543.0" width="361.2" height="18" fill="#191d26"/>
-<text x="49.6" y="556.0" fill="#edf3f6" textLength="302.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">per-tenant budgets and the fallback.</text>
+<text x="49.6" y="556.0" fill="#edf3f6" textLength="235.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Shall I open a pull request?</text>
 <rect x="419.2" y="543.0" width="268.8" height="18" fill="#191d26"/>
 <text x="24.4" y="574.0" fill="#e5c07b" textLength="478.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">the directory /home/dev/work/api-gateway no longer exists</text>
 <text x="24.4" y="610.0" fill="#3bff9e" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">enter</text>

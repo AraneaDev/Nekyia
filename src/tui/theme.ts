@@ -14,6 +14,9 @@ export const selectedText = rich ? '#edf3f6' : undefined
 /** Backgrounds that set panes apart. Sixteen colors have none to spare, so there lines do it. */
 // The nearest of 256 colors to the first one is a bright teal.
 export const panel = depth === 'full' ? '#191d26' : rich ? '#1c1c1c' : undefined
+/** The background of a prompt in the history, and of the code below it. */
+export const raised = depth === 'full' ? '#222a35' : rich ? '#262626' : undefined
+export const sunken = depth === 'full' ? '#10141a' : rich ? '#121212' : undefined
 export const zebra = rich ? '#15181d' : undefined
 export const warning = rich ? '#e5c07b' : 'yellow'
 export const inlineCode = rich ? '#9fd6c0' : 'cyan'

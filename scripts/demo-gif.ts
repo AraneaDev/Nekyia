@@ -49,7 +49,12 @@ const STEPS: Step[] = [
   { wait: 'type to search', hold: 0.5 },
   { key: 'Tab', hold: 0.9 },
   { type: ['retry', ' tenant'], each: 1.0, hold: 1.2 },
-  { key: 'C-o', hold: 2.4, settled: 'Ctrl+F find' },
+  { key: 'C-o', hold: 1.8, settled: 'ctrl+f Find' },
+  { key: 'Right', hold: 1.4, settled: 'prompt 2 of' },
+  { key: 'Right', hold: 0.5, settled: 'prompt 3 of' },
+  { key: 'Right', hold: 1.4, settled: 'prompt 4 of' },
+  { key: 'C-f', hold: 0.3, settled: 'find:' },
+  { type: ['tenant'], each: 0.5, hold: 2.6 },
 ]
 
 function run(command: string[]): string {

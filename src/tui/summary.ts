@@ -6,6 +6,9 @@ import { clientColor } from './List'
 import { cutLine, lineWidth, richText, wrapLine, type RichLine, type Segment } from './rich-text'
 import { boundedDisplayText, boundedPathTail, sanitizeDisplaySample } from './text'
 
+/** What a session is known by. */
+export type SessionFacts = Pick<Row, 'uid' | 'client' | 'clientLabel' | 'cwd' | 'gitBranch' | 'endedAt' | 'title'>
+
 /** Room of one card, in terminal cells of text. */
 export interface CardSize {
   columns: number
@@ -62,14 +65,14 @@ function matchesTitle(row: Row, evidence: MatchEvidence): boolean {
 }
 
 /** Joins the known facts about a session with dots. */
-function metaLine(row: Row, now: number): RichLine {
+export function metaLine(row: SessionFacts, now: number): RichLine {
   const client = boundedDisplayText(row.clientLabel ?? row.client, 24)
   const facts = [row.cwd ? projectName(row.cwd) : '', row.gitBranch ?? '', relTime(row.endedAt, now)].filter(Boolean)
   return [{ text: client, tone: 'plain', color: clientColor(client) }, { text: facts.map(fact => ` · ${boundedDisplayText(fact, 64)}`).join(''), tone: 'dim' }]
 }
 
 /** A heading with an optional quieter note beside it. */
-const heading = (title: string, note = ''): RichLine => [{ text: title, tone: 'title' }, ...(note ? [{ text: `  ${note}`, tone: 'dim' } as Segment] : [])]
+export const heading = (title: string, note = ''): RichLine => [{ text: title, tone: 'title' }, ...(note ? [{ text: `  ${note}`, tone: 'dim' } as Segment] : [])]
 
 /** A message with a bar beside it that says who wrote it. */
 function message(turn: { role: string; text: string }, name: string, columns: number): (lines: number) => RichLine[] {
@@ -122,7 +125,7 @@ function shownPath(path: string, cwd: string | null, columns: number): string {
 }
 
 /** The files of a session, claiming no more about them than the index knows. */
-function filesCard(files: FileFacts, known: boolean, cwd: string | null, { columns, rows, spaced }: CardSize): RichLine[] {
+export function filesCard(files: FileFacts, known: boolean, cwd: string | null, { columns, rows, spaced }: CardSize): RichLine[] {
   const total = files.edited + files.read + files.unknown
   if (rows < 1) return []
   if (!files.entries.length) return [heading('FILES', known ? 'none' : 'not recorded')]

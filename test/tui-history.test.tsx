@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import React from 'react'
 import { render } from 'ink-testing-library'
 import { History } from '../src/tui/History'
-import { anchorLine, buildHistoryLines, findHistory, nextHit } from '../src/tui/reader-lines'
+import { anchorLine, buildHistoryLines, findHistory, nextHit, rowText, type HistoryLine } from '../src/tui/reader-lines'
 import type { SessionDetail } from '../src/core/session-detail'
 import type { PickerRestore } from '../src/tui/state'
 const tick = () => new Promise(resolve => setTimeout(resolve, 30))
@@ -16,8 +16,8 @@ test('compact reader keeps find and back controls visible',async()=>{
  const longDetail={...detail,turns:Array.from({length:1000},(_,ordinal)=>({ordinal,role:'user',text:'A retained message'}))}
  const view=render(<History detail={longDetail} rows={8} columns={40} onPosition={()=>{}} onClose={()=>{}}/>)
  await tick()
- expect(view.lastFrame()).toContain('Ctrl+F find')
- expect(view.lastFrame()).toContain('Esc back')
+ expect(view.lastFrame()).toContain('ctrl+f Find')
+ expect(view.lastFrame()).toContain('esc back')
  view.unmount()
 })
 
@@ -38,19 +38,19 @@ test('history find is literal and Unicode case insensitive with source offsets',
 test('wrapped anchors map source offsets past removed bidi and replaced control text', () => {
   const source = [{ ordinal: 19, role: 'assistant', text: 'ab\u202ecd\u001befgh\n東京xyz' }]
   const narrow = buildHistoryLines(source, 4)
-  expect(narrow.map(line => line.text)).toContain('abcd')
-  expect(narrow.map(line => line.text).join('')).not.toContain('\u202e')
+  expect(narrow.map(line => rowText(line))).toContain('abcd')
+  expect(narrow.map(line => rowText(line)).join('')).not.toContain('\u202e')
   const anchor = { uid: 'a', ordinal: 19, offset: 11, fallbackLine: 0 }
   const wide = buildHistoryLines(source, 8)
-  expect(narrow[anchorLine(narrow, anchor)]?.text).toBe('東京')
-  expect(wide[anchorLine(wide, anchor)]?.text).toBe('東京xyz')
+  expect(narrow[anchorLine(narrow, anchor)]!.line[0]!.text).toBe('東京')
+  expect(wide[anchorLine(wide, anchor)]!.line[0]!.text).toBe('東京xyz')
   expect(anchorLine(wide, { ...anchor, ordinal: null, fallbackLine: 99 })).toBe(wide.length - 1)
 })
 
 test('anchors outside retained offsets use the nearest available line', () => {
-  const lines = [
-    { text: 'first retained fragment', ordinal: 7, offset: 10, endOffset: 20 },
-    { text: 'last retained fragment', ordinal: 7, offset: 20, endOffset: 30 },
+  const lines: HistoryLine[] = [
+    { line: [], kind: 'text', ordinal: 7, offset: 10, endOffset: 20 },
+    { line: [], kind: 'text', ordinal: 7, offset: 20, endOffset: 30 },
   ]
   const anchor = { uid: 'a', ordinal: 7, offset: 99, fallbackLine: 0 }
   expect(anchorLine(lines, anchor)).toBe(1)
@@ -104,7 +104,7 @@ test('reader resize preserves ordinal offset and capped legacy history is honest
   const legacy = render(<History detail={{ ...detail, turns: [], ordered: false, latestUser: 'legacy prompt', latestReply: 'legacy reply', reasons: ['reader-cap'] }}
     rows={12} columns={80} extraLines={['read src/file.ts']} onPosition={() => {}} onClose={() => {}} />)
   await tick()
-  expect(legacy.lastFrame()).toContain('Prompt text')
+  expect(legacy.lastFrame()).toContain('PROMPT TEXT')
   expect(legacy.lastFrame()).toContain('legacy reply')
   expect(legacy.lastFrame()).toContain('retained history capped')
   expect(legacy.lastFrame()).toContain('read src/file.ts')
@@ -138,11 +138,10 @@ test('reader applies every arrow in a burst before repaint', async () => {
   await tick()
   view.stdin.write('\u001b[B'); view.stdin.write('\u001b[B'); view.stdin.write('\u001b[B')
   await tick()
-  // The reader opens on the turn's heading, so three rows down is row2.
-  expect(position!.anchor.offset).toBe(10)
+  expect(position!.anchor.offset).toBe(15)
   view.stdin.write('\u001b[A'); view.stdin.write('\u001b[A')
   await tick()
-  expect(position!.anchor.offset).toBe(0)
+  expect(position!.anchor.offset).toBe(5)
   expect(view.lastFrame()).toContain('row1')
   view.unmount()
 })
@@ -163,7 +162,7 @@ test('reader help preserves find and anchor while suspending navigation', async 
   expect(helpClosed).toBe(true)
   expect(readerClosed).toBe(false)
   view.rerender(<History {...props} helpOpen={false} />); await tick()
-  expect(view.lastFrame()).toContain('Find: café')
+  expect(view.lastFrame()).toContain('find: café')
   expect(position).toEqual(before)
   view.unmount()
 })
@@ -205,12 +204,11 @@ test('scrolling up passes turn headings instead of snapping back to their first 
   const view = render(<History detail={source} rows={5} columns={40}
     onPosition={value => { position = value }} onClose={() => {}} />)
   await tick()
-  expect(view.lastFrame()).toContain('Prompt')
+  expect(view.lastFrame()).toContain('prompt 1 of 2')
   for (let step = 0; step < 6; step++) { view.stdin.write('\u001b[B'); await tick() }
-  expect(position!.anchor.ordinal).toBe(3)
+  expect(position!.anchor.ordinal).toBe(2)
   for (let step = 0; step < 6; step++) { view.stdin.write('\u001b[A'); await tick() }
-  // Six rows down and six back up lands on the opening heading again.
-  expect(position!.anchor).toMatchObject({ ordinal: 1, offset: -1 })
-  expect(view.lastFrame()).toContain(' 1-3/8')
+  expect(position!.anchor).toMatchObject({ ordinal: 1, offset: 0 })
+  expect(view.lastFrame()).toContain('▌ first question')
   view.unmount()
 })
