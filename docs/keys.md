@@ -12,6 +12,7 @@
 | `ctrl+o` | Open the session's history, and close it again |
 | `ctrl+t` | Choose another client and confirm a fresh session with this session's context (`r` for a review framing, `n` for a custom note) |
 | `ctrl+l` | Choose which client opens a store that Codebuff and Freebuff share |
+| `left` / `right` | Choose the previous or next project, keeping the search |
 | `tab` | Widen to everywhere, or narrow to the project under the cursor |
 | `ctrl+f` | Cycle indexed clients in browse; find text in history |
 | F3 / Shift+F3 | Next / previous conversation hit |
@@ -21,6 +22,7 @@
 | `ctrl+p` / `ctrl+y` | Copy the opening prompt, or the command that would run |
 | `ctrl+r` | Refresh now, preserving query, filters, selection and reader position |
 | `esc` | Back out of a confirmation, or close the history, or quit |
-| `ctrl+s` | Toggle stats while browsing or apply a filter draft |
+| `ctrl+left` / `ctrl+right` | Make the list narrower or wider when the preview is beside it |
+| `ctrl+s` | Show or hide stats while browsing, from 140 columns, or apply a filter draft |
 
-For the layout switch, open **Ctrl+K** and search for **preview**. [Compare layouts](./search.md#choose-a-layout).
+Some terminals and macOS keep `ctrl+left` and `ctrl+right` for themselves. Open **Ctrl+K** and choose **Widen list** or **Narrow list** instead. The menu also hides or shows the projects and the preview, and moves the preview below the list. [Compare layouts](./search.md#choose-a-layout).
