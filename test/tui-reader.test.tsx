@@ -1,0 +1,198 @@
+import { expect, test } from 'bun:test'
+import React from 'react'
+import { render } from 'ink-testing-library'
+import { History, type HistoryProps } from '../src/tui/History'
+import { readerLayout } from '../src/tui/layout'
+import { anchorLine, buildHistoryLines, findHistory, litLine, promptRows, rail, readerTurns, rowText } from '../src/tui/reader-lines'
+import type { RetainedTurn, SessionDetail } from '../src/core/session-detail'
+import type { PickerRestore } from '../src/tui/state'
+
+const tick = () => new Promise(resolve => setTimeout(resolve, 30))
+const REPLY = `Three places change in **the gateway**:
+
+- \`retry-budget.ts\` looks it up by tenant
+- one test\tfixture needs a new key
+
+\`\`\`ts
+const budget = budgets.get(tenant)
+\`\`\`
+
+| place | why |
+|---|---|
+| router | passes the tenant along |
+| test | builds a budget |
+
+---
+
+Done, and every tenant has a budget now.`
+const talk = (count: number): RetainedTurn[] => Array.from({ length: count }, (_, at) => [
+  { ordinal: at * 2, role: 'user', text: `question ${at + 1} about the budget` },
+  { ordinal: at * 2 + 1, role: 'assistant', text: `${REPLY} Answer ${at + 1}.` },
+]).flat()
+const detailOf = (turns: RetainedTurn[]): SessionDetail => ({
+  uid: 'claude:x', turns, recent: [], latestUser: null, latestReply: null, ordered: true, fileCount: 1, fileCountCapped: false,
+  files: { recorded: true, atLeast: false, edited: 1, read: 0, unknown: 0, entries: [{ path: '/work/api/src/router.ts', state: 'edited' }] },
+  prompts: { atLeast: false, total: turns.filter(turn => turn.role === 'user').length, lines: [] }, reasons: [],
+})
+const session = { uid: 'claude:x', client: 'claude', clientLabel: 'claude', cwd: '/work/api', gitBranch: 'main', endedAt: 1_000, title: 'per tenant budgets' }
+const open = (props: Partial<HistoryProps> = {}) => {
+  let position: PickerRestore['reader'] = null
+  const view = render(<History detail={detailOf(talk(6))} session={session} now={61_000} rows={58} columns={227} onClose={() => {}}
+    onPosition={value => { position = value }} {...props} />)
+  return { view, position: () => position!, frame: () => view.lastFrame()! }
+}
+
+test('a reply is laid out: marks go, lists, code and tables stay readable', () => {
+  const lines = buildHistoryLines(readerTurns(talk(1)).turns, 80, true)
+  const rows = lines.map(rowText)
+  expect(rows).toContain('Three places change in the gateway:')
+  expect(rows).toContain('• retry-budget.ts looks it up by tenant')
+  expect(rows).toContain('place  │ why')
+  expect(rows).toContain('router │ passes the tenant along')
+  expect(rows).toContain('─'.repeat(80))
+  expect(lines.find(line => rowText(line).startsWith('const budget'))?.kind).toBe('code')
+  expect(rows.join('\n')).not.toMatch(/\*\*|```|\|---/u)
+})
+
+test('every row can be scrolled onto, at every width, also where text was changed to show it', () => {
+  const turns = readerTurns([...talk(2), { ordinal: 9, role: 'assistant', text: 'ab\u202ecd\u001b\r\n\r\n東京 **x** ``` a\tb\n\n\n```\n\n\tcode\n```\n' }]).turns
+  for (const columns of [1, 3, 8, 21, 80]) for (const airy of [false, true]) {
+    const lines = buildHistoryLines(turns, columns, airy)
+    lines.forEach((line, index) => {
+      expect(anchorLine(lines, { uid: 'x', ordinal: line.ordinal, offset: line.offset, fallbackLine: index })).toBe(index)
+    })
+  }
+})
+
+test('hits light up at their place in the source, across marks, tabs and line breaks', () => {
+  const turns = readerTurns([{ ordinal: 3, role: 'assistant', text: 'see **the\tlong tenant** and `tenant` in a tenant' }]).turns
+  const hits = findHistory(turns, 'tenant')
+  expect(hits).toHaveLength(3)
+  for (const columns of [12, 60]) {
+    const lit = buildHistoryLines(turns, columns).flatMap(line => litLine(line, hits, hits[1]))
+    expect(lit.filter(part => part.tone === 'found').map(part => part.text)).toEqual(['tenant', 'tenant'])
+    expect(lit.filter(part => part.tone === 'hit').map(part => part.text)).toEqual(['tenant'])
+  }
+  // A hit over a line break lights both ends.
+  const wrapped = findHistory(turns, 'long tenant')
+  expect(buildHistoryLines(turns, 8).flatMap(line => litLine(line, wrapped, wrapped[0])).filter(part => part.tone === 'hit').map(part => part.text)).toEqual(['long', 'tenant'])
+})
+
+test('typed prompts are numbered, copies are shown once, and client text gets no number', () => {
+  const { turns, aliases } = readerTurns([
+    { ordinal: 1, role: 'user', text: 'start with the plan please' },
+    { ordinal: 2, role: 'user', text: 'start with the plan please' },
+    { ordinal: 3, role: 'assistant', text: 'fine' },
+    { ordinal: 4, role: 'assistant', text: 'fine' },
+    { ordinal: 5, role: 'user', text: '<task-notification>done</task-notification>' },
+    { ordinal: 6, role: 'user', text: 'go on' },
+  ])
+  expect(turns.map(turn => [turn.ordinal, turn.number])).toEqual([[2, 1], [3, undefined], [5, undefined], [6, 2]])
+  expect([...aliases]).toEqual([[1, 2], [4, 3]])
+})
+
+test('a prompt loses what the client wrote around it, and hits keep their place in the stored text', () => {
+  const text = '<system-reminder>be brief</system-reminder>\nfix the tenant budget'
+  const { turns } = readerTurns([{ ordinal: 1, role: 'user', text }])
+  expect(turns[0]).toMatchObject({ text: 'fix the tenant budget', number: 1 })
+  expect(findHistory(turns, 'tenant')[0]!.start).toBe(text.indexOf('tenant'))
+  expect(findHistory(turns, 'brief')).toEqual([])
+  expect(buildHistoryLines(turns, 40)[0]!.offset).toBe(text.indexOf('fix'))
+})
+
+test('the scrollbar shows the view and the hits, and always has a view', () => {
+  expect(rail(4, 40, 0, [])).toEqual(['view', 'track', 'track', 'track'])
+  expect(rail(4, 40, 36, [0, 39])).toEqual(['hit', 'track', 'track', 'hit'])
+  expect(rail(3, 2, 0, [])).toEqual(['view', 'view', 'view'])
+  expect(rail(0, 5, 0, [1])).toEqual([])
+})
+
+test('panels go before the conversation gets too narrow to read', () => {
+  expect(readerLayout(227, 58)).toMatchObject({ promptsWidth: 48, factsWidth: 46, textColumns: 120, roomy: true })
+  expect(readerLayout(140, 40)).toMatchObject({ factsWidth: 0, titled: true })
+  expect(readerLayout(140, 40).promptsWidth).toBeGreaterThan(20)
+  expect(readerLayout(100, 40)).toMatchObject({ promptsWidth: 0, factsWidth: 0, bodyWidth: 100 })
+  for (let columns = 1; columns < 260; columns += 7) for (let rows = 1; rows < 80; rows += 5) {
+    const { promptsWidth, factsWidth, bodyWidth, margin, gap, textColumns } = readerLayout(columns, rows)
+    expect(promptsWidth + factsWidth + bodyWidth + 2 * margin + (promptsWidth ? gap : 0) + (factsWidth ? gap : 0)).toBe(columns)
+    expect(textColumns).toBeLessThanOrEqual(bodyWidth)
+  }
+})
+
+test('the wide reader shows the prompts, the conversation, the session and its files', async () => {
+  const { view, frame } = open({ launch: { text: 'enter resumes this session', problem: false, label: 'Resume' }, onResume: () => {} })
+  await tick()
+  for (const text of ['YOUR PROMPTS', 'per tenant budgets', 'question 6 about', 'SESSION', 'claude:x', 'FILES', 'src/router.ts', 'prompt 1 of 6', 'enter resumes this session', 'enter Resume']) expect(frame()).toContain(text)
+  view.unmount()
+})
+
+test('no size makes a row wider or the screen taller than the terminal', async () => {
+  for (const [columns, rows] of [[227, 58], [170, 24], [120, 18], [119, 40], [60, 14], [40, 8], [12, 5], [3, 2], [1, 1]] as const) {
+    const { view, frame } = open({ columns, rows })
+    await tick()
+    const lines = frame().split('\n')
+    expect(lines.length).toBeLessThanOrEqual(rows)
+    expect(Math.max(...lines.map(line => Bun.stringWidth(line)))).toBeLessThanOrEqual(columns)
+    view.unmount()
+  }
+})
+
+test('left and right go from prompt to prompt, also where the end cannot scroll further', async () => {
+  const { view, position, frame } = open()
+  await tick()
+  view.stdin.write('\u001b[C'); view.stdin.write('\u001b[C'); await tick()
+  expect(position().anchor.ordinal).toBe(4)
+  expect(frame()).toContain('prompt 3 of 6')
+  view.stdin.write('\u001b[B'); view.stdin.write('\u001b[B'); view.stdin.write('\u001b[B'); view.stdin.write('\u001b[B'); view.stdin.write('\u001b[D'); await tick()
+  expect(position().anchor).toMatchObject({ ordinal: 4, offset: -1 })
+  for (let step = 0; step < 9; step++) view.stdin.write('\u001b[C')
+  await tick()
+  expect(frame()).toContain('prompt 6 of 6')
+  view.stdin.write('\u001b[D'); await tick()
+  expect(frame()).toContain('prompt 5 of 6')
+  view.unmount()
+})
+
+test('enter resumes and ctrl+k opens the actions, but not while typing what to find', async () => {
+  const done: string[] = []
+  const { view } = open({ onResume: () => done.push('resume'), onActions: () => done.push('actions') })
+  await tick()
+  view.stdin.write('\u0006'); await tick()
+  view.stdin.write('budget'); await tick()
+  view.stdin.write('\r'); await tick()
+  expect(done).toEqual([])
+  view.stdin.write('\r'); view.stdin.write('\u000b'); await tick()
+  expect(done).toEqual(['resume', 'actions'])
+  view.unmount()
+})
+
+test('finding counts the hits per prompt', async () => {
+  const turns = talk(3)
+  turns[3]!.text = 'zebra and zebra'
+  turns[4]!.text = 'a zebra'
+  const { view, frame } = open({ detail: detailOf(turns) })
+  await tick()
+  view.stdin.write('\u0006'); await tick()
+  view.stdin.write('zebra'); await tick()
+  expect(frame()).toContain('hit 1 of 3')
+  const listed = frame().split('\n').map(line => line.slice(0, 50))
+  expect(listed.find(line => line.includes('question 2'))).toMatch(/ 2\s*$/u)
+  expect(listed.find(line => line.includes('a zebra'))).toMatch(/ 1\s*$/u)
+  expect(listed.find(line => line.includes('question 1'))).toMatch(/budget\s*$/u)
+  view.unmount()
+})
+
+test('a match in the title, which shows above the conversation, is not called missing', async () => {
+  const { view, frame } = open({ evidence: { uid: 'claude:x', field: 'title', text: 'per tenant budgets', spans: [], anchor: null } as HistoryProps['evidence'] })
+  await tick()
+  expect(frame()).toContain('per tenant budgets')
+  expect(frame()).not.toContain('unavailable')
+  view.unmount()
+})
+
+test('a large history lays out quickly', () => {
+  const turns = readerTurns(Array.from({ length: 1000 }, (_, at) => ({ ordinal: at, role: at % 2 ? 'assistant' : 'user', text: `${at} ${'plain words that go on for a while '.repeat(28)}` }))).turns
+  const from = performance.now()
+  expect(promptRows(buildHistoryLines(turns, 110, true))).toHaveLength(500)
+  expect(performance.now() - from).toBeLessThan(3000)
+})

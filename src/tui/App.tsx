@@ -1,3 +1,5 @@
+import { fitKeys } from './keys'
+export { fitKeys }
 import { accent, quiet, warning } from './theme'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Box, Text, useApp, useInput, useStdin, type Key } from 'ink'
@@ -15,7 +17,7 @@ import type { ExecPlan } from '../types'
 import { clientColor } from './List'
 import { groupingFor } from './list-lines'
 import { boundedDisplayText, boundedPathTail, prefixByCodeUnits, wrappedDisplayLines } from './text'
-import { projectName, relTime } from '../render'
+import { relTime } from '../render'
 import { Browse } from './Browse'
 import type { HeaderPart } from './header'
 import { Line } from './Line'
@@ -71,22 +73,6 @@ function EmptyState({ searching, narrowed, timeFiltered, indexedEmpty = true }: 
   )
 }
 
-/**
- * Keeps as many hints as the width allows, in the order given, so a narrow
- * terminal loses the least useful key rather than truncating the last one
- * mid-word and leaving a hint nobody can read.
- */
-export function fitKeys(keys: [string, string][], columns: number): [string, string][] {
-  const out: [string, string][] = []
-  let used = 0
-  for (const entry of keys) {
-    const width = entry[0].length + 1 + entry[1].length + (out.length ? 3 : 0)
-    if (used + width > Math.max(0, columns)) break
-    out.push(entry)
-    used += width
-  }
-  return out
-}
 
 /** Below this, the index is fresh; at or past it, a reindex is worth considering. */
 const STALE_INDEX_MS = 3_600_000
@@ -950,7 +936,7 @@ export function App({
   function openHistory(uid:string):void {
     setReaderUid(uid)
     const anchor=evidence?.uid===uid?evidence.anchor:null
-    setReaderState({anchor:{uid,ordinal:anchor?.ordinal??null,offset:anchor?.offset??0,fallbackLine:0},findText:anchor?'':sessions.text,hitIndex:-1})
+    setReaderState({anchor:{uid,ordinal:anchor?.ordinal??null,offset:anchor?.offset??0,fallbackLine:0},findText:anchor||evidence?.uid===uid&&evidence.field==='title'?'':sessions.text,hitIndex:-1})
     setMode('history')
   }
   /** Starts a refresh, one at a time. */
@@ -1143,11 +1129,26 @@ export function App({
   const helpProps={helpOpen,
     /** Returns from contextual help to its still-mounted dialog. */
     onHelpClose:()=>setHelpOpen(false)}
+  const availabilityText = resolved?.kind === 'ask' ? 'Choose launcher'
+    : resolved?.kind === 'resolved' && resolved.tier === 'search'
+      ? !handoffTargets.length && contextReason ? contextReason : 'Start fresh with context'
+      : launchReason ?? 'Resume session available'
+  const availabilityProblem = resolved?.kind === 'resolved' && resolved.tier === 'search'
+    ? !handoffTargets.length && Boolean(contextReason)
+    : resolved?.kind !== 'ask' && Boolean(launchReason)
   if(reading&&readerUid){
     const ref=sessions.snapshot.find(item=>item.uid===readerUid)
-    const subtitle=ref?[ref.cwd?projectName(ref.cwd):'',ref.title??''].filter(Boolean).join(' · '):undefined
-    return <History {...helpProps} key={readerUid} refreshWarning={refreshWarning} detail={readSessionDetail(db,readerUid)} evidence={evidence?.uid===readerUid?evidence:null} subtitle={subtitle}
-      initial={readerState} extraLines={readerExtras} rows={terminalHeight} columns={terminalWidth} onPosition={setReaderState} onClose={close} onRefresh={requestRefresh}/>
+    const own=selectedRow?.uid===readerUid
+    const fresh=resolved?.kind==='resolved'&&resolved.tier==='search'
+    const launch=!own?undefined:availabilityProblem?{text:availabilityText,problem:true,label:''}
+      :{problem:false,label:fresh?'Start fresh':'Resume',text:fresh?'enter starts fresh with this context':resolved?.kind==='ask'?'enter asks which launcher to use':'enter resumes this session'}
+    return <History {...helpProps} key={readerUid} refreshWarning={refreshWarning} detail={readSessionDetail(db,readerUid)} evidence={evidence?.uid===readerUid?evidence:null} session={ref} now={now} launch={launch}
+      initial={readerState} extraLines={readerExtras} rows={terminalHeight} columns={terminalWidth} onPosition={setReaderState} onClose={close} onRefresh={requestRefresh}
+      onActions={()=>setMode('actions')} onResume={()=>{
+        close()
+        if(own)submitSelection()
+        else if(ref)activate(undefined,{...ref,score:0,collapsed:0})
+      }}/>
   }
   if(helpOpen&&(launcherAsk||confirm||handoff))return <Menu title="Launch help" items={[
     {id:'choose',label:'Up/Down or Tab choose launcher/target'},
@@ -1223,7 +1224,7 @@ export function App({
     // Prefixed: the Filters entry above and the filters action share an id, and a
     // repeated key makes React drop or duplicate one of the two rows.
     ...actionItems.map(item=>({id:`action:${item.id}`,label:`${item.shortcut??'Actions menu'} ${item.label}`,reason:item.reason})),
-    {id:'reader',label:'History: Ctrl+F find · F3/Shift+F3 hit · Home/End · Esc back'},
+    {id:'reader',label:'History: Left/Right prompt · Ctrl+F find · F3/Shift+F3 hit · Home/End · Enter resume · Esc back'},
   ]} rows={terminalHeight} columns={terminalWidth} onSelect={()=>{}} onClose={close}/>
   if(mode==='filters')return <Filters {...helpProps} clock={clock} value={sessions.filters} now={now} cwd={cwd} clients={sessions.clientCycle.filter((client):client is string=>client!==undefined)}
     branches={[...new Set(sessions.snapshot.filter(ref=>!cfg.hiddenClients?.includes(ref.client)).map(ref=>ref.gitBranch))]} rows={terminalHeight} columns={terminalWidth}
@@ -1279,13 +1280,6 @@ export function App({
   // displaced and Filters still fits beside it at eighty columns.
   const primaryLabel=primary?.label==='Resume session'?'Resume':primary?.label==='Start fresh with context'?'Start fresh':primary?.label
   const keys:[string,string][]=[...(primaryLabel&&selectedRow?[['enter',primaryLabel]] as [string,string][]:[]),['ctrl+k','Actions'],['ctrl+g','Filters'],['F1','Help'],['ctrl+o','History'],['left/right','Projects'],...(statsAvailable?[['ctrl+s','Figures']] as [string,string][]:[]),['esc','quit']]
-  const availabilityText = resolved?.kind === 'ask' ? 'Choose launcher'
-    : resolved?.kind === 'resolved' && resolved.tier === 'search'
-      ? !handoffTargets.length && contextReason ? contextReason : 'Start fresh with context'
-      : launchReason ?? 'Resume session available'
-  const availabilityProblem = resolved?.kind === 'resolved' && resolved.tier === 'search'
-    ? !handoffTargets.length && Boolean(contextReason)
-    : resolved?.kind !== 'ask' && Boolean(launchReason)
   // Without a preview to carry it, a launch problem still has to be seen before enter is pressed.
   const previewLess=layout.previewRows===0
   const status:HeaderPart[]=[

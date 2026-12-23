@@ -5,7 +5,7 @@ import { accent, inlineCode, onAccent, quiet, secondary, warning } from './theme
 
 const STYLE: Record<Tone, React.ComponentProps<typeof Text>> = {
   plain: {}, bold: { bold: true }, code: { color: inlineCode }, dim: quiet, title: { color: secondary, bold: true },
-  accent: { color: accent }, warn: { color: warning }, hit: { color: onAccent, backgroundColor: accent },
+  accent: { color: accent }, warn: { color: warning }, hit: { color: onAccent, backgroundColor: accent }, found: { color: warning, bold: true },
 }
 
 /** Draws one row of styled text. An empty row still takes its line. */

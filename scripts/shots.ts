@@ -71,10 +71,10 @@ const SHOTS: Shot[] = [
   },
   {
     name: 'inspect',
-    what: 'the history open and scrolled',
+    what: 'the history open at the second prompt',
     ...WIDE,
-    keys: ['Tab', 'C-o', 'Down', 'Down', 'Down'],
-    settled: 'Ctrl+F find',
+    keys: ['Tab', 'C-o', 'Right'],
+    settled: 'prompt 2 of',
   },
   {
     name: 'scoped',

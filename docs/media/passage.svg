@@ -257,7 +257,13 @@
 <text x="654.4" y="232.0" fill="#edf3f6" font-weight="600" textLength="554.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">the retry budget is shared across tenants, it should be per tenant</text>
 <rect x="1208.8" y="219.0" width="369.6" height="18" fill="#16352d"/>
 <rect x="1578.4" y="219.0" width="100.8" height="18" fill="#16352d"/>
-<rect x="1595.2" y="223.50" width="84.0" height="13.50" fill="#d68cff" shape-rendering="crispEdges"/>
+<rect x="1595.2" y="223.50" width="16.8" height="13.50" fill="#d68cff" shape-rendering="crispEdges"/>
+<rect x="1612.0" y="228.00" width="8.4" height="9.00" fill="#d68cff" shape-rendering="crispEdges"/>
+<rect x="1620.4" y="225.75" width="16.8" height="11.25" fill="#d68cff" shape-rendering="crispEdges"/>
+<rect x="1637.2" y="230.25" width="8.4" height="6.75" fill="#d68cff" shape-rendering="crispEdges"/>
+<rect x="1645.6" y="228.00" width="8.4" height="9.00" fill="#d68cff" shape-rendering="crispEdges"/>
+<rect x="1654.0" y="230.25" width="8.4" height="6.75" fill="#d68cff" shape-rendering="crispEdges"/>
+<rect x="1662.4" y="228.00" width="16.8" height="9.00" fill="#d68cff" shape-rendering="crispEdges"/>
 <rect x="1679.2" y="219.0" width="16.8" height="18" fill="#16352d"/>
 <rect x="1696.0" y="219.0" width="67.2" height="18" fill="#16352d"/>
 <line x1="1696.0" y1="228.0" x2="1700.2" y2="228.0" stroke="#3bff9e" stroke-width="3" shape-rendering="crispEdges"/>
@@ -339,6 +345,7 @@
 <text x="595.6" y="376.0" fill="#08130d" textLength="126.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">predate tenancy</text>
 <rect x="721.6" y="363.0" width="277.2" height="18" fill="#191d26"/>
 <text x="721.6" y="376.0" fill="#edf3f6" textLength="235.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">; nothing depends on it now.</text>
+<text x="973.6" y="376.0" fill="#edf3f6" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">…</text>
 <rect x="1015.6" y="363.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="1040.8" y="363.0" width="33.6" height="18" fill="#191d26"/>
 <text x="1049.2" y="376.0" fill="#74808a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">1</text>
@@ -392,7 +399,7 @@
 <rect x="268.0" y="435.0" width="16.8" height="18" fill="#191d26"/>
 <rect x="268.0" y="435.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
 <rect x="284.8" y="435.0" width="714.0" height="18" fill="#191d26"/>
-<text x="284.8" y="448.0" fill="#edf3f6" textLength="688.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">An unseen tenant starts at the full default rather than at zero, which matches the</text>
+<text x="284.8" y="448.0" fill="#edf3f6" textLength="688.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Done. The default can be overridden per tenant, and falls back to the global value</text>
 <rect x="1015.6" y="435.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="1040.8" y="435.0" width="33.6" height="18" fill="#191d26"/>
 <rect x="1074.4" y="435.0" width="369.6" height="18" fill="#191d26"/>
@@ -407,11 +414,16 @@
 <rect x="268.0" y="453.0" width="16.8" height="18" fill="#191d26"/>
 <rect x="268.0" y="453.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
 <rect x="284.8" y="453.0" width="714.0" height="18" fill="#191d26"/>
-<text x="284.8" y="466.0" fill="#edf3f6" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">docs.</text>
+<text x="284.8" y="466.0" fill="#edf3f6" textLength="159.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">when it is not set:</text>
 <rect x="1015.6" y="453.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="1460.8" y="453.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="471.0" width="201.6" height="18" fill="#191d26"/>
-<rect x="242.8" y="471.0" width="756.0" height="18" fill="#191d26"/>
+<rect x="242.8" y="471.0" width="25.2" height="18" fill="#191d26"/>
+<rect x="268.0" y="471.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="268.0" y="471.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
+<rect x="284.8" y="471.0" width="336.0" height="18" fill="#191d26"/>
+<text x="284.8" y="484.0" fill="#74808a" textLength="336.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">… 2 more lines, ctrl+o opens the history</text>
+<rect x="620.8" y="471.0" width="378.0" height="18" fill="#191d26"/>
 <rect x="1015.6" y="471.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="1040.8" y="471.0" width="33.6" height="18" fill="#191d26"/>
 <text x="1049.2" y="484.0" fill="#74808a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">3</text>
@@ -419,19 +431,15 @@
 <text x="1074.4" y="484.0" fill="#edf3f6" textLength="268.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">why is it keyed by route at all?</text>
 <rect x="1460.8" y="471.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="489.0" width="201.6" height="18" fill="#191d26"/>
-<rect x="242.8" y="489.0" width="25.2" height="18" fill="#191d26"/>
-<rect x="268.0" y="489.0" width="42.0" height="18" fill="#191d26"/>
-<rect x="268.0" y="489.00" width="2.1" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
-<text x="284.8" y="502.0" fill="#3bff9e" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">you</text>
-<rect x="310.0" y="489.0" width="688.8" height="18" fill="#191d26"/>
+<rect x="242.8" y="489.0" width="756.0" height="18" fill="#191d26"/>
 <rect x="1015.6" y="489.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="1460.8" y="489.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="507.0" width="201.6" height="18" fill="#191d26"/>
 <rect x="242.8" y="507.0" width="25.2" height="18" fill="#191d26"/>
-<rect x="268.0" y="507.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="268.0" y="507.0" width="42.0" height="18" fill="#191d26"/>
 <rect x="268.0" y="507.00" width="2.1" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
-<rect x="284.8" y="507.0" width="714.0" height="18" fill="#191d26"/>
-<text x="284.8" y="520.0" fill="#edf3f6" textLength="386.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">the integration test is flaky now, is that us?</text>
+<text x="284.8" y="520.0" fill="#3bff9e" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">you</text>
+<rect x="310.0" y="507.0" width="688.8" height="18" fill="#191d26"/>
 <rect x="1015.6" y="507.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="1040.8" y="507.0" width="33.6" height="18" fill="#191d26"/>
 <text x="1049.2" y="520.0" fill="#74808a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">4</text>
@@ -439,15 +447,15 @@
 <text x="1074.4" y="520.0" fill="#edf3f6" textLength="319.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">show me what breaks if the key changes</text>
 <rect x="1460.8" y="507.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="525.0" width="201.6" height="18" fill="#191d26"/>
-<rect x="242.8" y="525.0" width="756.0" height="18" fill="#191d26"/>
+<rect x="242.8" y="525.0" width="25.2" height="18" fill="#191d26"/>
+<rect x="268.0" y="525.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="268.0" y="525.00" width="2.1" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="284.8" y="525.0" width="714.0" height="18" fill="#191d26"/>
+<text x="284.8" y="538.0" fill="#edf3f6" textLength="386.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">the integration test is flaky now, is that us?</text>
 <rect x="1015.6" y="525.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="1460.8" y="525.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="543.0" width="201.6" height="18" fill="#191d26"/>
-<rect x="242.8" y="543.0" width="25.2" height="18" fill="#191d26"/>
-<rect x="268.0" y="543.0" width="67.2" height="18" fill="#191d26"/>
-<rect x="268.0" y="543.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
-<text x="284.8" y="556.0" fill="#b8a8ff" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude</text>
-<rect x="335.2" y="543.0" width="663.6" height="18" fill="#191d26"/>
+<rect x="242.8" y="543.0" width="756.0" height="18" fill="#191d26"/>
 <rect x="1015.6" y="543.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="1040.8" y="543.0" width="33.6" height="18" fill="#191d26"/>
 <text x="1049.2" y="556.0" fill="#74808a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">5</text>
@@ -456,10 +464,10 @@
 <rect x="1460.8" y="543.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="561.0" width="201.6" height="18" fill="#191d26"/>
 <rect x="242.8" y="561.0" width="25.2" height="18" fill="#191d26"/>
-<rect x="268.0" y="561.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="268.0" y="561.0" width="67.2" height="18" fill="#191d26"/>
 <rect x="268.0" y="561.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
-<rect x="284.8" y="561.0" width="714.0" height="18" fill="#191d26"/>
-<text x="284.8" y="574.0" fill="#edf3f6" textLength="655.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Made the default overridable per tenant, falling back to the global value when</text>
+<text x="284.8" y="574.0" fill="#b8a8ff" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude</text>
+<rect x="335.2" y="561.0" width="663.6" height="18" fill="#191d26"/>
 <rect x="1015.6" y="561.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="1040.8" y="561.0" width="33.6" height="18" fill="#191d26"/>
 <rect x="1074.4" y="561.0" width="369.6" height="18" fill="#191d26"/>
@@ -470,11 +478,15 @@
 <rect x="268.0" y="579.0" width="16.8" height="18" fill="#191d26"/>
 <rect x="268.0" y="579.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
 <rect x="284.8" y="579.0" width="714.0" height="18" fill="#191d26"/>
-<text x="284.8" y="592.0" fill="#edf3f6" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">unset.</text>
+<text x="284.8" y="592.0" fill="#edf3f6" textLength="697.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">No. The flake predates this: the test slept 50 ms, and CI is slower than that under</text>
 <rect x="1015.6" y="579.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="1460.8" y="579.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="597.0" width="201.6" height="18" fill="#191d26"/>
-<rect x="242.8" y="597.0" width="756.0" height="18" fill="#191d26"/>
+<rect x="242.8" y="597.0" width="25.2" height="18" fill="#191d26"/>
+<rect x="268.0" y="597.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="268.0" y="597.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
+<rect x="284.8" y="597.0" width="714.0" height="18" fill="#191d26"/>
+<text x="284.8" y="610.0" fill="#edf3f6" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">load.</text>
 <rect x="1015.6" y="597.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="1040.8" y="597.0" width="33.6" height="18" fill="#191d26"/>
 <text x="1049.2" y="610.0" fill="#74808a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">6</text>
@@ -482,11 +494,7 @@
 <text x="1074.4" y="610.0" fill="#edf3f6" textLength="310.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">add a test that a noisy tenant cannot</text>
 <rect x="1460.8" y="597.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="615.0" width="201.6" height="18" fill="#191d26"/>
-<rect x="242.8" y="615.0" width="25.2" height="18" fill="#191d26"/>
-<rect x="268.0" y="615.0" width="42.0" height="18" fill="#191d26"/>
-<rect x="268.0" y="615.00" width="2.1" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
-<text x="284.8" y="628.0" fill="#3bff9e" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">you</text>
-<rect x="310.0" y="615.0" width="688.8" height="18" fill="#191d26"/>
+<rect x="242.8" y="615.0" width="756.0" height="18" fill="#191d26"/>
 <rect x="1015.6" y="615.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="1040.8" y="615.0" width="33.6" height="18" fill="#191d26"/>
 <rect x="1074.4" y="615.0" width="369.6" height="18" fill="#191d26"/>
@@ -494,14 +502,18 @@
 <rect x="1460.8" y="615.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="633.0" width="201.6" height="18" fill="#191d26"/>
 <rect x="242.8" y="633.0" width="25.2" height="18" fill="#191d26"/>
-<rect x="268.0" y="633.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="268.0" y="633.0" width="42.0" height="18" fill="#191d26"/>
 <rect x="268.0" y="633.00" width="2.1" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
-<rect x="284.8" y="633.0" width="714.0" height="18" fill="#191d26"/>
-<text x="284.8" y="646.0" fill="#edf3f6" textLength="403.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">run it twenty times and tell me the failure rate</text>
+<text x="284.8" y="646.0" fill="#3bff9e" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">you</text>
+<rect x="310.0" y="633.0" width="688.8" height="18" fill="#191d26"/>
 <rect x="1015.6" y="633.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="1460.8" y="633.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="651.0" width="201.6" height="18" fill="#191d26"/>
-<rect x="242.8" y="651.0" width="756.0" height="18" fill="#191d26"/>
+<rect x="242.8" y="651.0" width="25.2" height="18" fill="#191d26"/>
+<rect x="268.0" y="651.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="268.0" y="651.00" width="2.1" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="284.8" y="651.0" width="714.0" height="18" fill="#191d26"/>
+<text x="284.8" y="664.0" fill="#edf3f6" textLength="403.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">run it twenty times and tell me the failure rate</text>
 <rect x="1015.6" y="651.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="1040.8" y="651.0" width="33.6" height="18" fill="#191d26"/>
 <text x="1049.2" y="664.0" fill="#74808a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">7</text>
@@ -509,11 +521,7 @@
 <text x="1074.4" y="664.0" fill="#edf3f6" textLength="336.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">what happens on the first request for an</text>
 <rect x="1460.8" y="651.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="669.0" width="201.6" height="18" fill="#191d26"/>
-<rect x="242.8" y="669.0" width="25.2" height="18" fill="#191d26"/>
-<rect x="268.0" y="669.0" width="67.2" height="18" fill="#191d26"/>
-<rect x="268.0" y="669.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
-<text x="284.8" y="682.0" fill="#b8a8ff" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude</text>
-<rect x="335.2" y="669.0" width="663.6" height="18" fill="#191d26"/>
+<rect x="242.8" y="669.0" width="756.0" height="18" fill="#191d26"/>
 <rect x="1015.6" y="669.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="1040.8" y="669.0" width="33.6" height="18" fill="#191d26"/>
 <rect x="1074.4" y="669.0" width="369.6" height="18" fill="#191d26"/>
@@ -521,14 +529,22 @@
 <rect x="1460.8" y="669.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="687.0" width="201.6" height="18" fill="#191d26"/>
 <rect x="242.8" y="687.0" width="25.2" height="18" fill="#191d26"/>
-<rect x="268.0" y="687.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="268.0" y="687.0" width="67.2" height="18" fill="#191d26"/>
 <rect x="268.0" y="687.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
-<rect x="284.8" y="687.0" width="714.0" height="18" fill="#191d26"/>
-<text x="284.8" y="700.0" fill="#edf3f6" textLength="697.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">The flake predates this: the test slept 50ms and CI is slower than that under load.</text>
+<text x="284.8" y="700.0" fill="#b8a8ff" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude</text>
+<rect x="335.2" y="687.0" width="663.6" height="18" fill="#191d26"/>
 <rect x="1015.6" y="687.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="1460.8" y="687.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="705.0" width="201.6" height="18" fill="#191d26"/>
-<rect x="242.8" y="705.0" width="756.0" height="18" fill="#191d26"/>
+<rect x="242.8" y="705.0" width="25.2" height="18" fill="#191d26"/>
+<rect x="268.0" y="705.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="268.0" y="705.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
+<rect x="284.8" y="705.0" width="436.8" height="18" fill="#191d26"/>
+<text x="284.8" y="718.0" fill="#edf3f6" textLength="428.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Twenty runs, three failures, all in the same sleep.</text>
+<rect x="721.6" y="705.0" width="25.2" height="18" fill="#191d26"/>
+<text x="721.6" y="718.0" fill="#edf3f6" font-weight="600" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">15%</text>
+<rect x="746.8" y="705.0" width="252.0" height="18" fill="#191d26"/>
+<text x="746.8" y="718.0" fill="#edf3f6" textLength="210.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">, and none of them in the</text>
 <rect x="1015.6" y="705.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="1040.8" y="705.0" width="33.6" height="18" fill="#191d26"/>
 <text x="1049.2" y="718.0" fill="#74808a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">8</text>
@@ -537,25 +553,25 @@
 <rect x="1460.8" y="705.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="723.0" width="201.6" height="18" fill="#191d26"/>
 <rect x="242.8" y="723.0" width="25.2" height="18" fill="#191d26"/>
-<rect x="268.0" y="723.0" width="42.0" height="18" fill="#191d26"/>
-<rect x="268.0" y="723.00" width="2.1" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
-<text x="284.8" y="736.0" fill="#3bff9e" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">you</text>
-<rect x="310.0" y="723.0" width="688.8" height="18" fill="#191d26"/>
+<rect x="268.0" y="723.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="268.0" y="723.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
+<rect x="284.8" y="723.0" width="714.0" height="18" fill="#191d26"/>
+<text x="284.8" y="736.0" fill="#edf3f6" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">new code.</text>
 <rect x="1015.6" y="723.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="1040.8" y="723.0" width="33.6" height="18" fill="#191d26"/>
 <rect x="1074.4" y="723.0" width="369.6" height="18" fill="#191d26"/>
 <text x="1074.4" y="736.0" fill="#edf3f6" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">tenant</text>
 <rect x="1460.8" y="723.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="741.0" width="201.6" height="18" fill="#191d26"/>
-<rect x="242.8" y="741.0" width="25.2" height="18" fill="#191d26"/>
-<rect x="268.0" y="741.0" width="16.8" height="18" fill="#191d26"/>
-<rect x="268.0" y="741.00" width="2.1" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
-<rect x="284.8" y="741.0" width="714.0" height="18" fill="#191d26"/>
-<text x="284.8" y="754.0" fill="#edf3f6" textLength="420.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">ok, pin the clock in that test instead of sleeping</text>
+<rect x="242.8" y="741.0" width="756.0" height="18" fill="#191d26"/>
 <rect x="1015.6" y="741.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="1460.8" y="741.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="759.0" width="201.6" height="18" fill="#191d26"/>
-<rect x="242.8" y="759.0" width="756.0" height="18" fill="#191d26"/>
+<rect x="242.8" y="759.0" width="25.2" height="18" fill="#191d26"/>
+<rect x="268.0" y="759.0" width="42.0" height="18" fill="#191d26"/>
+<rect x="268.0" y="759.00" width="2.1" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
+<text x="284.8" y="772.0" fill="#3bff9e" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">you</text>
+<rect x="310.0" y="759.0" width="688.8" height="18" fill="#191d26"/>
 <rect x="1015.6" y="759.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="1040.8" y="759.0" width="33.6" height="18" fill="#191d26"/>
 <text x="1049.2" y="772.0" fill="#74808a" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">9</text>
@@ -564,29 +580,25 @@
 <rect x="1460.8" y="759.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="777.0" width="201.6" height="18" fill="#191d26"/>
 <rect x="242.8" y="777.0" width="25.2" height="18" fill="#191d26"/>
-<rect x="268.0" y="777.0" width="67.2" height="18" fill="#191d26"/>
-<rect x="268.0" y="777.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
-<text x="284.8" y="790.0" fill="#b8a8ff" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude</text>
-<rect x="335.2" y="777.0" width="663.6" height="18" fill="#191d26"/>
+<rect x="268.0" y="777.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="268.0" y="777.00" width="2.1" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="284.8" y="777.0" width="714.0" height="18" fill="#191d26"/>
+<text x="284.8" y="790.0" fill="#edf3f6" textLength="420.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">ok, pin the clock in that test instead of sleeping</text>
 <rect x="1015.6" y="777.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="1040.8" y="777.0" width="33.6" height="18" fill="#191d26"/>
 <rect x="1074.4" y="777.0" width="369.6" height="18" fill="#191d26"/>
 <text x="1074.4" y="790.0" fill="#edf3f6" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">us?</text>
 <rect x="1460.8" y="777.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="795.0" width="201.6" height="18" fill="#191d26"/>
-<rect x="242.8" y="795.0" width="25.2" height="18" fill="#191d26"/>
-<rect x="268.0" y="795.0" width="16.8" height="18" fill="#191d26"/>
-<rect x="268.0" y="795.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
-<rect x="284.8" y="795.0" width="714.0" height="18" fill="#191d26"/>
-<text x="284.8" y="808.0" fill="#edf3f6" textLength="655.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Twenty runs, three failures, all the same sleep. Pinning the clock takes it to</text>
+<rect x="242.8" y="795.0" width="756.0" height="18" fill="#191d26"/>
 <rect x="1015.6" y="795.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="1460.8" y="795.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="813.0" width="201.6" height="18" fill="#191d26"/>
 <rect x="242.8" y="813.0" width="25.2" height="18" fill="#191d26"/>
-<rect x="268.0" y="813.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="268.0" y="813.0" width="67.2" height="18" fill="#191d26"/>
 <rect x="268.0" y="813.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
-<rect x="284.8" y="813.0" width="714.0" height="18" fill="#191d26"/>
-<text x="284.8" y="826.0" fill="#edf3f6" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">zero.</text>
+<text x="284.8" y="826.0" fill="#b8a8ff" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude</text>
+<rect x="335.2" y="813.0" width="663.6" height="18" fill="#191d26"/>
 <rect x="1015.6" y="813.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="1040.8" y="813.0" width="33.6" height="18" fill="#191d26"/>
 <text x="1040.8" y="826.0" fill="#74808a" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">10</text>
@@ -594,7 +606,11 @@
 <text x="1074.4" y="826.0" fill="#edf3f6" textLength="294.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">run it twenty times and tell me the</text>
 <rect x="1460.8" y="813.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="831.0" width="201.6" height="18" fill="#191d26"/>
-<rect x="242.8" y="831.0" width="756.0" height="18" fill="#191d26"/>
+<rect x="242.8" y="831.0" width="25.2" height="18" fill="#191d26"/>
+<rect x="268.0" y="831.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="268.0" y="831.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
+<rect x="284.8" y="831.0" width="714.0" height="18" fill="#191d26"/>
+<text x="284.8" y="844.0" fill="#edf3f6" textLength="646.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Rewrote it against an injected clock, so it no longer depends on how busy the</text>
 <rect x="1015.6" y="831.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="1040.8" y="831.0" width="33.6" height="18" fill="#191d26"/>
 <rect x="1074.4" y="831.0" width="369.6" height="18" fill="#191d26"/>
@@ -602,18 +618,14 @@
 <rect x="1460.8" y="831.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="849.0" width="201.6" height="18" fill="#191d26"/>
 <rect x="242.8" y="849.0" width="25.2" height="18" fill="#191d26"/>
-<rect x="268.0" y="849.0" width="42.0" height="18" fill="#191d26"/>
-<rect x="268.0" y="849.00" width="2.1" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
-<text x="284.8" y="862.0" fill="#3bff9e" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">you</text>
-<rect x="310.0" y="849.0" width="688.8" height="18" fill="#191d26"/>
+<rect x="268.0" y="849.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="268.0" y="849.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
+<rect x="284.8" y="849.0" width="714.0" height="18" fill="#191d26"/>
+<text x="284.8" y="862.0" fill="#edf3f6" textLength="344.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">runner is. Twenty more runs, no failures.</text>
 <rect x="1015.6" y="849.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="1460.8" y="849.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="867.0" width="201.6" height="18" fill="#191d26"/>
-<rect x="242.8" y="867.0" width="25.2" height="18" fill="#191d26"/>
-<rect x="268.0" y="867.0" width="16.8" height="18" fill="#191d26"/>
-<rect x="268.0" y="867.00" width="2.1" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
-<rect x="284.8" y="867.0" width="714.0" height="18" fill="#191d26"/>
-<text x="284.8" y="880.0" fill="#edf3f6" textLength="478.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">update the rate-limits doc to describe per-tenant budgets</text>
+<rect x="242.8" y="867.0" width="756.0" height="18" fill="#191d26"/>
 <rect x="1015.6" y="867.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="1040.8" y="867.0" width="33.6" height="18" fill="#191d26"/>
 <text x="1040.8" y="880.0" fill="#74808a" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">11</text>
@@ -621,7 +633,11 @@
 <text x="1074.4" y="880.0" fill="#edf3f6" textLength="344.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">ok, pin the clock in that test instead of</text>
 <rect x="1460.8" y="867.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="885.0" width="201.6" height="18" fill="#191d26"/>
-<rect x="242.8" y="885.0" width="756.0" height="18" fill="#191d26"/>
+<rect x="242.8" y="885.0" width="25.2" height="18" fill="#191d26"/>
+<rect x="268.0" y="885.0" width="42.0" height="18" fill="#191d26"/>
+<rect x="268.0" y="885.00" width="2.1" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
+<text x="284.8" y="898.0" fill="#3bff9e" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">you</text>
+<rect x="310.0" y="885.0" width="688.8" height="18" fill="#191d26"/>
 <rect x="1015.6" y="885.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="1040.8" y="885.0" width="33.6" height="18" fill="#191d26"/>
 <rect x="1074.4" y="885.0" width="369.6" height="18" fill="#191d26"/>
@@ -629,18 +645,14 @@
 <rect x="1460.8" y="885.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="903.0" width="201.6" height="18" fill="#191d26"/>
 <rect x="242.8" y="903.0" width="25.2" height="18" fill="#191d26"/>
-<rect x="268.0" y="903.0" width="67.2" height="18" fill="#191d26"/>
-<rect x="268.0" y="903.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
-<text x="284.8" y="916.0" fill="#b8a8ff" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude</text>
-<rect x="335.2" y="903.0" width="663.6" height="18" fill="#191d26"/>
+<rect x="268.0" y="903.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="268.0" y="903.00" width="2.1" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="284.8" y="903.0" width="714.0" height="18" fill="#191d26"/>
+<text x="284.8" y="916.0" fill="#edf3f6" textLength="478.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">update the rate-limits doc to describe per-tenant budgets</text>
 <rect x="1015.6" y="903.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="1460.8" y="903.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="921.0" width="201.6" height="18" fill="#191d26"/>
-<rect x="242.8" y="921.0" width="25.2" height="18" fill="#191d26"/>
-<rect x="268.0" y="921.0" width="16.8" height="18" fill="#191d26"/>
-<rect x="268.0" y="921.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
-<rect x="284.8" y="921.0" width="714.0" height="18" fill="#191d26"/>
-<text x="284.8" y="934.0" fill="#edf3f6" textLength="596.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Updated rate-limits.md to describe per-tenant budgets and the fallback.</text>
+<rect x="242.8" y="921.0" width="756.0" height="18" fill="#191d26"/>
 <rect x="1015.6" y="921.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="1040.8" y="921.0" width="33.6" height="18" fill="#191d26"/>
 <text x="1040.8" y="934.0" fill="#74808a" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">12</text>
@@ -648,14 +660,22 @@
 <text x="1074.4" y="934.0" fill="#edf3f6" textLength="319.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">update the rate-limits doc to describe</text>
 <rect x="1460.8" y="921.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="939.0" width="201.6" height="18" fill="#191d26"/>
-<rect x="242.8" y="939.0" width="756.0" height="18" fill="#191d26"/>
+<rect x="242.8" y="939.0" width="25.2" height="18" fill="#191d26"/>
+<rect x="268.0" y="939.0" width="67.2" height="18" fill="#191d26"/>
+<rect x="268.0" y="939.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
+<text x="284.8" y="952.0" fill="#b8a8ff" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude</text>
+<rect x="335.2" y="939.0" width="663.6" height="18" fill="#191d26"/>
 <rect x="1015.6" y="939.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="1040.8" y="939.0" width="33.6" height="18" fill="#191d26"/>
 <rect x="1074.4" y="939.0" width="369.6" height="18" fill="#191d26"/>
 <text x="1074.4" y="952.0" fill="#edf3f6" textLength="151.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">per-tenant budgets</text>
 <rect x="1460.8" y="939.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="957.0" width="201.6" height="18" fill="#191d26"/>
-<rect x="242.8" y="957.0" width="756.0" height="18" fill="#191d26"/>
+<rect x="242.8" y="957.0" width="25.2" height="18" fill="#191d26"/>
+<rect x="268.0" y="957.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="268.0" y="957.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
+<rect x="284.8" y="957.0" width="714.0" height="18" fill="#191d26"/>
+<text x="284.8" y="970.0" fill="#edf3f6" textLength="579.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">All of it is in, and the suite is green. Shall I open a pull request?</text>
 <rect x="1015.6" y="957.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="1460.8" y="957.0" width="428.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="975.0" width="201.6" height="18" fill="#191d26"/>

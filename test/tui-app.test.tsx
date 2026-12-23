@@ -1000,8 +1000,8 @@ test('ctrl+o opens the history, scrolls it, and hands focus back', async () => {
   await tick()
   const opened = view.lastFrame()!
   // The footer says what the keys do here, so the mode is never a guess.
-  expect(opened).toContain('History · claude:long')
-  expect(opened).toContain('Esc back')
+  expect(opened).toContain('▸ history')
+  expect(opened).toContain('esc back')
   expect(listRowsOf(opened)).toBe(0)
   expect(opened.split('\n').length).toBeLessThanOrEqual(30)
   expect(opened).toContain('prompt line 0')
@@ -1037,7 +1037,7 @@ test('scrolling stops at the end of the history instead of running past it', asy
   await tick()
   // A history shorter than the pane cannot be scrolled off the top.
   expect(view.lastFrame()!).toContain('only one prompt')
-  expect(view.lastFrame()!).toContain('Lines 1-')
+  expect(view.lastFrame()!).not.toContain('─')
   view.unmount()
 })
 
@@ -1267,12 +1267,12 @@ test('tab, backspace and delete cannot change browse state until history is expl
     await tick()
     for (let i = 0; i < 8; i++) view.stdin.write('\u001b[B')
     await tick()
-    expect(view.lastFrame()!).toContain('History · claude:aa')
+    expect(view.lastFrame()!).toContain('▸ history')
 
     view.stdin.write(key)
     await tick()
     const frame = view.lastFrame()!
-    expect(frame).toContain('History · claude:aa')
+    expect(frame).toContain('▸ history')
     expect(frame).not.toContain('far away work')
     view.stdin.write('\u001b'); await tick(80)
     view.stdin.write(key); await tick()
@@ -1445,7 +1445,7 @@ test('ctrl+o with nothing selected does not open a mode with nothing in it', asy
   const frame = view.lastFrame()!
   // The reader's footer promised keys that do nothing, and its escape closed
   // something invisible instead of quitting, so the first press looked dead.
-  expect(frame).not.toContain('History ·')
+  expect(frame).not.toContain('▸ history')
   expect(frame).toContain('F1 Help')
   expect(frame).toContain('No sessions indexed yet')
   view.unmount()
@@ -1888,7 +1888,7 @@ test('time changes close history and reopen it at the beginning', async () => {
       expect(view.lastFrame()).not.toContain('prompt line 0')
       view.stdin.write(key)
       await tick()
-      expect(view.lastFrame()).not.toContain('History ·')
+      expect(view.lastFrame()).not.toContain('▸ history')
       expect(view.lastFrame()).toContain('ctrl+k Actions')
       view.stdin.write('\u000f')
       await tick()

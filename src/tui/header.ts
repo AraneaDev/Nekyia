@@ -41,7 +41,9 @@ function searchField(search: string, columns: number): RichLine {
 }
 
 /** Name, search field and status, on one shared line or with the search on a line of its own. */
-export function headerLines({ search, parts, columns, lines }: {
+export function headerLines({ search, field: given, parts, columns, lines }: {
+  /** Stands in the place of the search field. */
+  field?: RichLine
   search: string; parts: readonly HeaderPart[]; columns: number; lines: 1 | 2
 }): RichLine[] {
   const name: RichLine = [{ text: ' 憶', tone: 'accent' }, { text: ' nekyia', tone: 'bold' }]
@@ -55,9 +57,10 @@ export function headerLines({ search, parts, columns, lines }: {
   }
   const left: RichLine = [...name, { text: '  ', tone: 'plain' }, prompt]
   const room = columns - lineWidth(left)
-  const status = statusLine(parts, room - SEARCH_COLUMNS - 2)
+  const status = statusLine(parts, room - (given ? lineWidth(given) : SEARCH_COLUMNS) - 2)
   // One empty column after the search and one at the edge of the screen.
-  const field = searchField(search, room - (status.length ? lineWidth(status) + 2 : 0))
+  const space = room - (status.length ? lineWidth(status) + 2 : 0)
+  const field = given ? cutLine(given, space) : searchField(search, space)
   const filler = ' '.repeat(Math.max(0, room - lineWidth(field) - lineWidth(status) - 1))
   return [cutLine([...left, ...field, ...(status.length ? [{ text: filler, tone: 'plain' } as Segment, ...status, { text: ' ', tone: 'plain' } as Segment] : [])], columns)]
 }

@@ -45,7 +45,7 @@ test('restored hidden reader checks actual snapshot client before reading transc
  const {db,ref}=setup();db.upsertRef({...ref,uid:'misleading:a'})
  db.upsertDoc({ref:{...ref,uid:'misleading:a'},prompts:['private retained text'],prose:[],files:[],truncated:false})
  const view=mount(db,{cfg:{...DEFAULT_CONFIG,hiddenClients:['claude']},initialState:restore('misleading:a')});await tick()
- expect(view.lastFrame()).not.toContain('private retained text');expect(view.lastFrame()).not.toContain('History ·');expect(view.lastFrame()).toContain('Reader session is unavailable')
+ expect(view.lastFrame()).not.toContain('private retained text');expect(view.lastFrame()).not.toContain('ctrl+f Find');expect(view.lastFrame()).toContain('Reader session is unavailable')
  view.unmount();db.close()
 })
 test('path-only reader retains bounded fallback and ordering provenance',async()=>{
@@ -91,7 +91,7 @@ test('fixture journey preserves prefix child evidence, literal find, custom filt
  view.stdin.write('ten')
  await eventually(()=>expect(view.lastFrame()).toContain('Matched related session claude:child'));capture.prefix=view.lastFrame()!
  view.stdin.write('\x0f')
- await eventually(()=>{expect(view.lastFrame()).toContain('History · claude:child');expect(state?.reader?.anchor.ordinal).toBe(1)});capture.reader=view.lastFrame()!
+ await eventually(()=>{expect(view.lastFrame()).toContain('ctrl+f Find');expect(state?.reader?.anchor.ordinal).toBe(1)});capture.reader=view.lastFrame()!
  view.stdin.write('\x06');await tick();view.stdin.write('café')
  await eventually(()=>{expect(view.lastFrame()).toContain('hit 1 of 2');expect(state?.reader?.hitIndex).toBe(0)})
  view.stdin.write('\r');await eventually(()=>expect(view.lastFrame()).not.toContain('Find:'));view.stdin.write('\x1bOR')
@@ -107,7 +107,7 @@ test('fixture journey preserves prefix child evidence, literal find, custom filt
  view.stdin.write('\x05')
  await eventually(()=>expect(view.lastFrame()).toContain('Related sessions (2 visible)'));capture.chain=view.lastFrame()!
  view.stdin.write('Child context');await tick();view.stdin.write('\r');await tick();view.stdin.write('\r')
- await eventually(()=>expect(view.lastFrame()).toContain('History · claude:child'))
+ await eventually(()=>expect(view.lastFrame()).toContain('ctrl+f Find'))
  view.stdin.write('\x1b');await eventually(()=>expect(state?.reader).toBeNull())
  view.stdin.write('\x14')
  await eventually(()=>expect(view.lastFrame()).toContain('Codex'))
@@ -117,7 +117,7 @@ test('fixture journey preserves prefix child evidence, literal find, custom filt
  view.stdin.write('\x1b');await eventually(()=>expect(view.lastFrame()).toContain('Hand off to another client'))
  view.stdin.write('\x1b');await eventually(()=>expect(view.lastFrame()).not.toContain('Hand off to another client'));expect(launched).toBe(false)
  view.stdin.write('\x05');await eventually(()=>expect(view.lastFrame()).toContain('Related sessions'));view.stdin.write('Child context');await tick();view.stdin.write('\r');await tick();view.stdin.write('\r')
- await eventually(()=>expect(view.lastFrame()).toContain('History · claude:child'))
+ await eventually(()=>expect(view.lastFrame()).toContain('ctrl+f Find'))
  view.stdin.write('\x06');await tick();for(let index=0;index<3;index++){view.stdin.write('\x7f');await tick()}view.stdin.write('café')
  await eventually(()=>expect(state?.reader?.findText).toBe('café'))
  view.stdin.write('\r');await tick();view.stdin.write('\x12')
@@ -128,7 +128,7 @@ test('fixture journey preserves prefix child evidence, literal find, custom filt
  refreshedDb.upsertRef(ref);refreshedDb.upsertDoc({ref,prompts:['one passing tenant mention '+ 'unrelated '.repeat(50)],prose:['root answer'],files:['src/root.ts'],truncated:false,dialogue:[{role:'user',text:'Root unrelated request'}]})
  refreshedDb.upsertRef(child);refreshedDb.upsertDoc({ref:child,prompts:['tenant tenant tenant retries evidence and café'],prose:[],files:['src/child.ts'],truncated:false,dialogue:[{role:'user',text:'Opening unrelated request'},{role:'assistant',text:'tenant tenant tenant retries evidence and café'},{role:'user',text:'café again'}],fileDetail:'ordered'})
  const restored=mount(refreshedDb,{adapters:[native,target],bookmarkStore:store,initialState:saved,onStateChange:value=>{state=value},onExec:plan=>{emitted=plan}})
- await eventually(()=>{expect(state?.selectedUid).toBe('claude:a');expect(state?.reader).toEqual(saved.reader);expect(state?.text).toBe('ten');expect(state?.filters).toEqual(saved.filters);expect(restored.lastFrame()).toContain('History · claude:child')});capture.refreshed=restored.lastFrame()!
+ await eventually(()=>{expect(state?.selectedUid).toBe('claude:a');expect(state?.reader).toEqual(saved.reader);expect(state?.text).toBe('ten');expect(state?.filters).toEqual(saved.filters);expect(restored.lastFrame()).toContain('ctrl+f Find')});capture.refreshed=restored.lastFrame()!
  restored.stdin.write('\x1b');await eventually(()=>expect(state?.reader).toBeNull());restored.stdin.write('\r')
  await eventually(()=>expect(emitted).toMatchObject({kind:'resume',cmd:'claude',args:['--resume','a'],cwd:'/proj'}))
  await Bun.write('/tmp/nekyia-tui-ux/final-integration-frames.json',JSON.stringify(capture,null,2))
@@ -162,7 +162,7 @@ test('search context action exposes its failed preflight and uses alternate targ
 })
 test('allowed restored reader retains original browse selection fallback notice on return',async()=>{
  const {db}=setup();const initial={...restore(),selectedUid:'claude:removed'}
- const view=mount(db,{initialState:initial,columns:160});await tick();expect(view.lastFrame()).toContain('History · claude:a');view.stdin.write('\x1b');await tick()
+ const view=mount(db,{initialState:initial,columns:160});await tick();expect(view.lastFrame()).toContain('ctrl+f Find');view.stdin.write('\x1b');await tick()
  expect(view.lastFrame()).toContain('Selected session no longer matches; nearest result selected')
  view.unmount();db.close()
 })
@@ -199,7 +199,7 @@ test('failed refresh is visible immediately in the restored reader', async () =>
   const { db } = setup()
   const view = mount(db, { initialState: restore(), initialNotice: 'Refresh failed (exit 1)' })
   await tick()
-  expect(view.lastFrame()).toContain('History · claude:a')
+  expect(view.lastFrame()).toContain('ctrl+f Find')
   expect(view.lastFrame()).toContain('refresh failed')
   expect(view.lastFrame()).toContain('ctrl+r')
   view.unmount()

@@ -80,3 +80,40 @@ export function moveRule({ listRows, previewRows }: BrowseLayout, delta: number)
   const next = Math.max(MIN_LIST, Math.min(shared - MIN_PREVIEW, listRows + delta))
   return next === listRows ? null : next / shared
 }
+
+/** Where the parts of the history go. Text rows and columns exclude padding. */
+export interface ReaderLayout {
+  /** Width of the panel with the prompts; 0 leaves it out. */
+  promptsWidth: number
+  /** Width of the panels about the session and its files; 0 leaves them out. */
+  factsWidth: number
+  bodyWidth: number
+  bodyRows: number
+  /** Columns the conversation is laid out in, narrow enough to read. */
+  textColumns: number
+  /** Whether the title and the facts stand above the conversation. */
+  titled: boolean
+  airy: boolean
+  roomy: boolean
+  margin: number
+  gap: number
+}
+
+/** Long lines are hard to read, so a wider screen keeps the rest empty. */
+const READING_COLUMNS = 120
+
+/** Fits the history to the terminal. The conversation always stays; the prompts go before it does, and the facts before those. */
+export function readerLayout(columns: number, rows: number, notices = 0, prompted = true): ReaderLayout {
+  const airy = rows >= 32
+  const roomy = columns >= 200 && rows >= 56
+  const [margin, gap] = roomy ? [1, 2] : [0, 1]
+  const promptsWidth = prompted && columns >= 120 && rows >= 18 ? Math.min(48, Math.floor(columns * 0.24)) : 0
+  const factsWidth = columns >= 170 && rows >= 24 ? Math.min(46, Math.floor(columns * 0.22)) : 0
+  const bodyWidth = Math.max(1, columns - 2 * margin - (promptsWidth ? promptsWidth + gap : 0) - (factsWidth ? factsWidth + gap : 0))
+  const chrome = (rows >= 4 ? 1 : 0) + (rows >= 2 ? 1 : 0) + (rows >= 18 ? 1 : 0) + (airy ? 1 : 0) + notices
+  const padding = roomy ? 6 : bodyWidth >= 60 ? 4 : 2
+  return {
+    promptsWidth, factsWidth, bodyWidth, bodyRows: Math.max(1, rows - chrome), airy, roomy, margin, gap,
+    textColumns: Math.max(1, Math.min(READING_COLUMNS, bodyWidth - padding)), titled: rows >= 14,
+  }
+}

@@ -1,10 +1,10 @@
 # Read, resume or hand off
 
-Press **Ctrl+O** on a result. The history reader uses the full terminal. Check the last request, the reply and the files before deciding where to continue.
+Press **Ctrl+O** on a result. The history uses the full terminal: your prompts on the left, the conversation in the middle, and the session with its files on the right. **Left** and **Right** go from prompt to prompt, and **Enter** resumes the session from there. On a narrower terminal the side panels make room for the conversation.
 
 ![Conversation history in the full-screen reader](./media/inspect.svg)
 
-**Ctrl+F** finds literal text within the retained conversation. Use **F3** and **Shift+F3** to cycle hits. Escape closes find first, then returns to the selected result. When a history is capped, search covers only the retained portion. Open **Actions → Session details** for quality and availability information.
+**Ctrl+F** finds literal text within the retained conversation. The list of prompts counts the hits for each one, and the bar beside the conversation shows where they are. Use **F3** and **Shift+F3** to cycle hits. Escape closes find first, then returns to the selected result. When a history is capped, search covers only the retained portion. Open **Actions → Session details** for quality and availability information.
 
 ## Resume in the original client
 
