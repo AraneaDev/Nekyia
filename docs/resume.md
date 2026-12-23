@@ -10,6 +10,8 @@ Press **Ctrl+O** on a result. The history reader uses the full terminal. Check t
 
 Check the action beside Enter. For a [verified launcher](./clients.md), **Resume** uses the stored session ID. If the picker asks for a launcher, choose one using the arrows and press Enter. Ctrl+L changes a shared store's launcher.
 
+From the shell, `nek resume <uid>` does the same for one session, in the directory it belongs to. If several sessions start with what you typed, Nekyia lists them and starts nothing. Add `--dry-run` to see the command first.
+
 ## Start a fresh session with context
 
 Select a session and press **Ctrl+T**. Choose a target client. Press **r** to request a review or **n** to write a note. Review the command, working directory and context before confirming. Escape backs out.

@@ -566,7 +566,7 @@ test('planCli accepts both time bounds on search, blame, and timeline', () => {
 
 test('planCli rejects time bounds on every other command including bare show', () => {
   for (const args of [
-    ['index'], ['last'], ['show', 'claude:a'], ['show'], ['handoff', 'claude:a', '--to', 'codex'],
+    ['index'], ['last'], ['resume', 'claude:a'], ['show', 'claude:a'], ['show'], ['handoff', 'claude:a', '--to', 'codex'],
     ['doctor'], ['forget', 'claude:a'], ['prune', '--missing'], ['exclude', '/private'],
   ]) {
     for (const flag of ['--since', '--until']) {
@@ -907,6 +907,8 @@ test('planCli reads the flags of the commands that take no query', () => {
     options: { emitManifest: '/tmp/draft.json', json: false, sniff: true },
   })
   expect(planCli(['last'])).toEqual({ kind: 'last' })
+  expect(planCli(['resume', '1f1c'])).toEqual({ kind: 'resume', options: { uid: '1f1c', dryRun: false } })
+  expect(planCli(['resume', '1f1c', '--dry-run'])).toEqual({ kind: 'resume', options: { uid: '1f1c', dryRun: true } })
   expect(planCli(['forget', 'claude:abc'])).toEqual({ kind: 'forget', uid: 'claude:abc' })
   expect(planCli(['prune', '--missing', '--client', 'claude'])).toEqual({
     kind: 'prune',
@@ -930,6 +932,11 @@ const REJECTED: [string[], string][] = [
   [['index', 'extra'], 'index does not accept positional arguments'],
   [['index', '--json'], 'search options cannot be used with index'],
   [['index', '--client', 'claude'], 'search options cannot be used with index'],
+  [['resume'], 'resume accepts exactly one uid'],
+  [['resume', 'a', 'b'], 'resume accepts exactly one uid'],
+  [['resume', '1f1c', '--to', 'codex'], 'only --dry-run can be used with resume'],
+  [['resume', '1f1c', '--json'], 'only --dry-run can be used with resume'],
+  [['resume', '1f1c', '--rebuild'], 'only --dry-run can be used with resume'],
   [['last', 'extra'], 'last does not accept positional arguments'],
   [['last', '--all'], 'last does not accept options'],
   [['forget', 'claude:a', 'extra'], 'forget accepts exactly one uid'],

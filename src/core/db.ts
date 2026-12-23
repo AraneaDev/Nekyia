@@ -889,6 +889,20 @@ export class IndexDb {
   }
 
   /**
+   * Sessions whose uid or native id starts with this text, newest first.
+   *
+   * The text counts literally, so `%` and `_` are no wildcards. Without a colon
+   * only native ids are compared: the start of a client's name is no session.
+   */
+  uidsStartingWith(text: string): string[] {
+    const column = text.includes(':') ? 'uid' : 'native_id'
+    const rows = this.db.query(`
+      SELECT uid FROM session WHERE substr(${column}, 1, length(?1)) = ?1 ORDER BY ended_at DESC, uid
+    `).all(text) as Array<{ uid: string }>
+    return rows.map((row) => row.uid)
+  }
+
+  /**
    * What this build extracted a client's sessions with, as it last recorded it.
    *
    * Kept per client rather than per session because that is the granularity the

@@ -8,6 +8,7 @@ import { runHandoff, type HandoffOptions } from './commands/handoff'
 import { MAX_HANDOFF_NOTE_LENGTH, type HandoffIntent } from './core/handoff'
 import { runTimeline, type TimelineCommandOptions } from './commands/timeline'
 import { parseTimeBound, validateTimeRange, type TimeRange } from './core/time-range'
+import type { ResumeOptions } from './commands/resume'
 import type { DoctorOptions } from './commands/doctor'
 import type { PruneOptions } from './commands/privacy'
 import { isSafeClientId, parseUid, UNSAFE_UID_TEXT } from './types'
@@ -23,6 +24,7 @@ usage:
   nekyia blame <path>           list recent sessions that touched this file
   nekyia timeline [--dir <p>]   what happened to files in a directory, in order
   nekyia last                   resume or re-brief the latest session here
+  nekyia resume <uid>           resume or re-brief one session; the start of its uid is enough
   nekyia repair <file.jsonl> [--apply]  preview malformed rows or back up and remove them
   nekyia index [--rebuild]      refresh the index
   nekyia show <uid>             print a deterministic handover as markdown or JSON
@@ -43,7 +45,7 @@ options:
   --ids             print only session ids, one per line, for show and forget
   --max-chars <n>   brief budget for show/handoff (default 40000; prompts retained)
   --to <client>     target client for handoff
-  --dry-run         print handoff's planned command, including context
+  --dry-run         print the planned command, including context (handoff, resume)
   --intent <mode>   continue (default) or review, for handoff
   --note <text>     custom framing for the target, in place of --intent (handoff, 2000 chars max)
   --sniff           inspect likely unsupported stores (doctor only)
@@ -99,7 +101,7 @@ const OPTIONS = {
 } as const
 
 /** Every subcommand the CLI answers to; anything else is an unknown command. */
-const COMMANDS = ['repair', 'index', 'search', 'blame', 'timeline', 'last', 'show', 'handoff', 'doctor', 'forget', 'prune', 'exclude']
+const COMMANDS = ['repair', 'index', 'search', 'blame', 'timeline', 'last', 'resume', 'show', 'handoff', 'doctor', 'forget', 'prune', 'exclude']
 
 /** Parses CLI arguments into typed options and positional arguments. */
 function parse(args: string[]) {
@@ -153,6 +155,7 @@ export type CliPlan =
   | { kind: 'pick' }
   | { kind: 'unknown'; command: string }
   | { kind: 'last' }
+  | { kind: 'resume'; options: ResumeOptions }
   | { kind: 'forget'; uid?: string }
   | { kind: 'exclude'; glob?: string }
   | { kind: 'prune'; options: PruneOptions }
@@ -197,8 +200,15 @@ export function planCli(argv: string[], cwd: string = process.cwd(), now: number
   const { values, positionals } = parse(argv.slice(1))
   const ALL = Object.keys(OPTIONS)
 
+  if (subcommand === 'resume') {
+    if (positionals.length !== 1 || !positionals[0]) throw new CliError('resume accepts exactly one uid')
+    if (present(values, ALL.filter((key) => key !== 'dry-run'))) {
+      throw new CliError('only --dry-run can be used with resume')
+    }
+    return { kind: 'resume', options: { uid: positionals[0], dryRun: values['dry-run'] === true } }
+  }
   if (subcommand !== 'handoff' && present(values, ['to', 'dry-run', 'intent', 'note'])) {
-    throw new CliError('--to, --dry-run, --intent, and --note can only be used with handoff')
+    throw new CliError('--to, --intent, and --note can only be used with handoff, --dry-run also with resume')
   }
   if (subcommand === 'handoff') {
     if (positionals.length !== 1 || !positionals[0]) {
@@ -470,6 +480,10 @@ async function dispatch(argv: string[]): Promise<number> {
     case 'last': {
       const { runLast } = await import('./commands/last')
       return runLast()
+    }
+    case 'resume': {
+      const { runResume } = await import('./commands/resume')
+      return runResume(plan.options)
     }
     case 'forget': {
       const { runForget } = await import('./commands/privacy')
