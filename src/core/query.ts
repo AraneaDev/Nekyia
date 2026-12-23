@@ -271,6 +271,86 @@ export function readSessionSnapshot(db: IndexDb): SessionSnapshot {
   return db.searchRefs()
 }
 
+/** Applies every filter except the search text, so a count and the list it announces cannot disagree. */
+function filterRows(db: IndexDb, cfg: Config, allRows: SessionSnapshot, opts: QueryOpts): SearchRef[] {
+  const unsafeOpts = opts as Record<string, unknown>
+  const file = typeof unsafeOpts.file === 'string' && unsafeOpts.file.length > 0
+    ? unsafeOpts.file
+    : null
+  const exactFile = typeof unsafeOpts.exactFile === 'string'
+    ? normalizedPath(unsafeOpts.exactFile)
+    : null
+  let fileUids: Set<string> | null = null
+  if (unsafeOpts.exactFile !== undefined) {
+    // An invalid internal exact-path request fails closed rather than silently
+    // becoming an unfiltered search. The CLI always supplies an absolute path.
+    fileUids = exactFile && isAbsolutePath(exactFile)
+      ? uidsTouchingExactFile(db, exactFile, allRows)
+      : new Set()
+  } else if (file) {
+    fileUids = new Set(db.uidsTouchingFile(file))
+  }
+
+  const config = cfg as unknown as Record<string, unknown>
+  const hiddenClients = new Set(
+    Array.isArray(config.hiddenClients)
+      ? config.hiddenClients.filter((client): client is string => typeof client === 'string')
+      : [],
+  )
+  const cwd = typeof unsafeOpts.cwd === 'string' && unsafeOpts.cwd.trim() ? unsafeOpts.cwd : null
+  const client = typeof unsafeOpts.client === 'string' && unsafeOpts.client ? unsafeOpts.client : null
+  const includeMissing = unsafeOpts.includeMissing === true
+
+  return allRows.filter((row) => {
+    if (!matchesTimeRange(row.startedAt, row.endedAt, opts)) return false
+    if (!includeMissing && row.missing) return false
+    if (hiddenClients.has(row.client)) return false
+    if (client && row.client !== client) return false
+    if (opts.branch !== undefined && row.gitBranch !== opts.branch) return false
+    if (opts.bookmarkedUids !== undefined && !opts.bookmarkedUids.has(row.uid)) return false
+    if (cwd && !underScope(row.cwd, cwd)) return false
+    if (fileUids && !fileUids.has(row.uid)) return false
+    return true
+  })
+}
+
+/**
+ * Counts the sessions a search without text lists for each directory, the
+ * directories below it included, from one pass over the snapshot.
+ *
+ * Related sessions count once per directory, because the list collapses them
+ * to one row within whatever scope is chosen.
+ */
+export function countByDirectory(
+  db: IndexDb, cfg: Config, snapshot: SessionSnapshot, opts: QueryOpts,
+): { all: number; under: (cwd: string) => number } {
+  const components = componentsFor(snapshot)
+  const positions = new Map(snapshot.map((row, index) => [row.uid, index]))
+  const all = new Set<number>()
+  const byDirectory = new Map<string, Set<number>>()
+  /** Adds one group of related sessions to a directory. */
+  const add = (directory: string, group: number) => {
+    const groups = byDirectory.get(directory)
+    if (groups) groups.add(group)
+    else byDirectory.set(directory, new Set([group]))
+  }
+  for (const row of filterRows(db, cfg, snapshot, { ...opts, cwd: undefined })) {
+    const group = components.find(positions.get(row.uid)!)
+    all.add(group)
+    const directory = row.cwd ? normalizedPath(row.cwd) : null
+    if (!directory) continue
+    add(directory, group)
+    for (let at = directory.indexOf('/'); at >= 0; at = directory.indexOf('/', at + 1)) {
+      // A parent is the path up to the slash; a root is named with its slash.
+      add(directory.slice(0, at), group)
+      add(directory.slice(0, at + 1), group)
+    }
+  }
+  /** Compares normalized paths, as the scope filter does. */
+  const under = (cwd: string) => byDirectory.get(normalizedPath(cwd) ?? '')?.size ?? 0
+  return { all: all.size, under }
+}
+
 /**
  * The one search implementation, over a caller's snapshot or over a fresh read.
  *
@@ -304,47 +384,9 @@ function search(
   const allRows = snapshot ?? db.searchRefs()
   const components = componentsFor(allRows)
 
-  const file = typeof unsafeOpts.file === 'string' && unsafeOpts.file.length > 0
-    ? unsafeOpts.file
-    : null
-  const exactFile = typeof unsafeOpts.exactFile === 'string'
-    ? normalizedPath(unsafeOpts.exactFile)
-    : null
-  let fileUids: Set<string> | null = null
-  if (unsafeOpts.exactFile !== undefined) {
-    // An invalid internal exact-path request fails closed rather than silently
-    // becoming an unfiltered search. The CLI always supplies an absolute path.
-    fileUids = exactFile && isAbsolutePath(exactFile)
-      ? uidsTouchingExactFile(db, exactFile, allRows)
-      : new Set()
-  } else if (file) {
-    fileUids = new Set(db.uidsTouchingFile(file))
-  }
-
-  const config = cfg as unknown as Record<string, unknown>
-  const hiddenClients = new Set(
-    Array.isArray(config.hiddenClients)
-      ? config.hiddenClients.filter((client): client is string => typeof client === 'string')
-      : [],
-  )
-  const halfLifeDays = finite(config.halfLifeDays)
-  const cwd = typeof unsafeOpts.cwd === 'string' && unsafeOpts.cwd.trim() ? unsafeOpts.cwd : null
-  const client = typeof unsafeOpts.client === 'string' && unsafeOpts.client ? unsafeOpts.client : null
-  const includeMissing = unsafeOpts.includeMissing === true
+  const kept = filterRows(db, cfg, allRows, opts).filter(row => !scores || scores.has(row.uid))
+  const halfLifeDays = finite((cfg as unknown as Record<string, unknown>).halfLifeDays)
   const presentation = unsafeOpts.presentation instanceof Map ? unsafeOpts.presentation : null
-
-  const kept = allRows.filter((row) => {
-    if (!matchesTimeRange(row.startedAt, row.endedAt, opts)) return false
-    if (!includeMissing && row.missing) return false
-    if (hiddenClients.has(row.client)) return false
-    if (client && row.client !== client) return false
-    if (opts.branch !== undefined && row.gitBranch !== opts.branch) return false
-    if (opts.bookmarkedUids !== undefined && !opts.bookmarkedUids.has(row.uid)) return false
-    if (cwd && !underScope(row.cwd, cwd)) return false
-    if (fileUids && !fileUids.has(row.uid)) return false
-    if (scores && !scores.has(row.uid)) return false
-    return true
-  })
 
   const scored: Row[] = kept.map((row) => {
     const endedAt = finite(row.endedAt)
