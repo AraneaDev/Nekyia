@@ -34,8 +34,8 @@ interface Shot {
   settled?: string
 }
 
-/** A maximized terminal on a large screen, which is where every part of the picker has room. */
-const WIDE = { columns: 318, rows: 96 }
+/** A terminal that fills a 1080p screen: 1914 by 1076 pixels, just enough for the roomy layout. */
+const WIDE = { columns: 224, rows: 58 }
 
 const SHOTS: Shot[] = [
   {
