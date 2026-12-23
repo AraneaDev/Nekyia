@@ -42,7 +42,7 @@ nek
 
 <!-- x-release-please-start-version -->
 ```bash
-bun install -g github:AraneaDev/Nekyia#v1.6.0
+bun install -g github:AraneaDev/Nekyia#v1.6.1
 ```
 <!-- x-release-please-end -->
 
