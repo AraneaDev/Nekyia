@@ -65,6 +65,8 @@ async function open(over: Partial<AppProps> & { refreshOnOpen?: boolean; size?: 
     chosen: () => lines().find(line => /▌[ ●]*\S+ +claude/u.test(line)) ?? '',
     type: async (...keys: string[]) => { for (const key of keys) { view.stdin.write(key); await pause(30) } },
     tell: async (event: RefreshEvent) => { runs.at(-1)!.tell(event); await pause(120) },
+    /** Sends a key without waiting for what it does. */
+    press: (key: string) => { view.stdin.write(key) },
     close: () => view.unmount(),
   }
 }
@@ -230,5 +232,52 @@ test('the figures never go blank while the new index comes in', async () => {
   clearInterval(watch)
   expect(frames.some(frame => frame.includes('counting…'))).toBe(false)
   expect(picker.text()).toContain('43')
+  picker.close()
+})
+
+test('keys pressed while the new answer to a search is on its way all count', async () => {
+  for (let i = 0; i < 30; i++) add(`m${i}`, 10 + i)
+  const picker = await open()
+  await picker.type('w', 'o', 'r', 'd', 's')
+  await pause(400)
+  const place = () => picker.lines().findIndex(line => /▌[ ●]*\S+ +claude/u.test(line))
+  const from = place()
+  await picker.type(CTRL_R)
+  picker.runs.at(-1)!.tell(done)
+  for (let i = 0; i < 300 && picker.opened.length < 2; i++) await pause(1)
+  for (let i = 0; i < 300 && !picker.closed(); i++) await pause(1)
+  for (let i = 0; i < 6; i++) { picker.press(DOWN); await pause(2) }
+  await pause(500)
+  expect(place() - from).toBe(6)
+  picker.close()
+})
+
+test('clearing the search right after a refresh starts at the top', async () => {
+  for (let i = 0; i < 10; i++) add(`z${i}`, 0.01 + i / 1000)
+  const picker = await open()
+  await picker.type('c')
+  await pause(300)
+  await picker.type(CTRL_R)
+  picker.runs.at(-1)!.tell(done)
+  await pause(3)
+  picker.press('\x7f')
+  await pause(300)
+  expect(picker.chosen()).toContain('session z0')
+  picker.close()
+})
+
+test('sessions that something else indexed since the picker opened are new as well', async () => {
+  const picker = await open()
+  add('other', 0.1)
+  await picker.type(CTRL_R)
+  await picker.tell(done)
+  expect(picker.lines()[0]).toContain('1 new')
+  picker.close()
+})
+
+test('the bar has its full width from the first session on', async () => {
+  const picker = await open({ refreshOnOpen: true })
+  await picker.tell({ kind: 'progress', done: 1, total: 100 })
+  expect(picker.lines()[0]).toMatch(/refreshing 1\/100 {2}─{12}$/u)
   picker.close()
 })

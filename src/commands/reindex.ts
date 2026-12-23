@@ -1,4 +1,4 @@
-import { existsSync, realpathSync } from 'node:fs'
+import { existsSync, realpathSync, statSync } from 'node:fs'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { buildAdapter, buildAdapters, originFor, type Adapter } from '../core/adapter'
 import { IndexDb } from '../core/db'
@@ -201,6 +201,22 @@ export async function reindexWith(
     : 0
 }
 
+/**
+ * The age to record before anything is written, or null when the index has one.
+ *
+ * Writing changes the date of the file, so a refresh that stops halfway would
+ * otherwise pass for a finished one.
+ */
+function ageBeforeWriting(path: string): number | null {
+  if (!existsSync(path)) return 0
+  try {
+    return IndexDb.refreshedAt(path) === null ? statSync(path).mtimeMs : null
+  } catch {
+    // Opening the index for writing says what is wrong with it.
+    return null
+  }
+}
+
 /** Refreshes fingerprints, then hydrates only the sessions that changed. */
 export async function runReindex(opts: ReindexOptions = {}): Promise<number> {
   const error = opts.error ?? stderrLine
@@ -259,8 +275,10 @@ export async function runReindex(opts: ReindexOptions = {}): Promise<number> {
     }
   }
 
+  const age = ageBeforeWriting(indexPath())
   const db = IndexDb.open(indexPath())
   try {
+    if (age !== null) db.setRefreshedAt(age)
     return await reindexWith(db, cfg, adapterSet, opts)
   } finally {
     db.close()

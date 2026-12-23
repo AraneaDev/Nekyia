@@ -12,7 +12,7 @@ import { openIndexScreen, type IndexScreen } from '../tui/index-screen'
 import { releaseTerminal } from '../tui/clipboard'
 import { boundedDisplayText, boundedErrorMessage as message } from '../tui/text'
 import type { ExecPlan } from '../types'
-import { startRefresh } from './background-refresh'
+import { startRefresh, type RefreshEvent } from './background-refresh'
 import { adaptersForRun, runReindex } from './reindex'
 import { consentRows, needsConsent } from './firstrun'
 
@@ -271,7 +271,12 @@ async function runLifecycle(deps: PickDependencies, terminal: IndexTerminal): Pr
     open: (): IndexDb => { const db = deps.openDb(path); open.add(db); return db },
     /** Closes an index once, whoever asks first. */
     close: (db: IndexDb): void => { if (open.delete(db)) db.close() },
-    refresh: deps.startRefresh,
+    /** Starts a refresh, except of an index that would be converted under the picker. */
+    refresh: (onEvent: (event: RefreshEvent) => void): (() => void) => {
+      if (!deps.indexOutdated(path)) return deps.startRefresh(onEvent)
+      queueMicrotask(() => onEvent({ kind: 'failed', reason: 'restart Nekyia to convert the index' }))
+      return () => {}
+    },
   }
   let db: IndexDb
   try {
