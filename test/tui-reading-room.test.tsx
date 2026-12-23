@@ -2,20 +2,9 @@ import { expect, test } from 'bun:test'
 import React from 'react'
 import { render } from 'ink-testing-library'
 import { App } from '../src/tui/App'
-import { paneLayout } from '../src/tui/layout'
 import { IndexDb } from '../src/core/db'
 import { DEFAULT_CONFIG } from '../src/config'
 import type { PickerRestore } from '../src/tui/state'
-
-test('split reserves stats before dividing the remaining space', () => {
-  for (const columns of [112, 140]) {
-    const pane = paneLayout(columns, 18, 4)
-    expect(pane.mode).toBe('split')
-    expect(pane.listWidth + 2 + pane.previewWidth).toBe(112)
-  }
-  expect(paneLayout(111, 18, 4).mode).toBe('stack')
-  expect(paneLayout(112, 17, 4).mode).toBe('stack')
-})
 
 test('layout action preserves active search and selection across resize and refresh', async () => {
   const db = IndexDb.open(':memory:')
@@ -38,7 +27,8 @@ test('layout action preserves active search and selection across resize and refr
     expect(frame).toContain('Current results')
     expect(frame).toContain('reply text')
     expect(frame).toContain('src/main.ts')
-    expect(frame).toMatch(/▌.*Needle.*│.*Needle/u)
+    expect(frame).toMatch(/▌ .*Needle.*│/u)
+    expect(frame).toMatch(/│ Needle/u)
     for(const line of frame.split('\n')) expect(Bun.stringWidth(line)).toBeLessThanOrEqual(140)
     for(const input of ['\x0b','full-width','\r']){
       view.stdin.write(input)

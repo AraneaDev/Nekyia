@@ -19,6 +19,8 @@ for (const [columns, rows, over, expected] of [
   [150, 40, { stacked: true }, { projects: 'sidebar', preview: 'below', previewWidth: 150 }],
   [150, 40, { stats: true }, { projects: 'strip', statsWidth: 26, preview: 'side' }],
   [139, 40, { stats: true }, { statsWidth: 0 }],
+  [160, 17, { stats: true }, { statsWidth: 0 }],
+  [160, 24, { stats: true, stacked: true }, { statsWidth: 26, previewWidth: 160, preview: 'below' }],
   [150, 40, { projects: false }, { projects: 'hidden', sidebarWidth: 0, preview: 'side' }],
   [150, 40, { preview: false }, { projects: 'sidebar', preview: 'hidden', previewWidth: 0 }],
   [100, 11, { preview: false }, { preview: 'hidden', bodyRows: 8 }],
@@ -61,14 +63,15 @@ test('moving the rule shifts whole columns and stops at the minimums', () => {
 })
 
 test('a list above the preview takes its content and leaves the rest', () => {
-  expect(stackRows(30, 3, true)).toEqual({ list: 5, preview: 24 })
-  expect(stackRows(30, 9, true)).toEqual({ list: 9, preview: 20 })
-  expect(stackRows(30, 500, true)).toEqual({ list: 12, preview: 17 })
-  expect(stackRows(8, 500, false)).toEqual({ list: 4, preview: 4 })
-  for (let body = 1; body < 60; body++) for (const rules of [true, false]) {
-    const rows = stackRows(body, 500, rules)
+  expect(stackRows(30, 3)).toEqual({ list: 5, preview: 24 })
+  expect(stackRows(30, 9)).toEqual({ list: 9, preview: 20 })
+  expect(stackRows(30, 500)).toEqual({ list: 12, preview: 17 })
+  // A tall screen has rows to spare for both.
+  expect(stackRows(90, 500)).toEqual({ list: 45, preview: 44 })
+  expect(stackRows(9, 500)).toEqual({ list: 4, preview: 4 })
+  for (let body = 1; body < 60; body++) {
+    const rows = stackRows(body, 500)
     expect(rows.list).toBeGreaterThanOrEqual(1)
-    expect(rows.preview).toBeGreaterThanOrEqual(0)
-    expect(rows.list + rows.preview + (rules && rows.preview ? 1 : 0)).toBe(body)
+    expect(rows.list + rows.preview + (rows.preview ? 1 : 0)).toBe(body)
   }
 })

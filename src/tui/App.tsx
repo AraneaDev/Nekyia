@@ -12,12 +12,13 @@ import {
 } from '../core/launcher'
 import { checkPlan, shellQuote } from '../core/resume'
 import type { ExecPlan } from '../types'
-import { clientColor, List, listWindow } from './List'
-import { boundedDisplayText, boundedPathTail, MAX_DISPLAY_COLUMNS, prefixByCodeUnits, wrappedDisplayLines } from './text'
+import { clientColor } from './List'
+import { groupingFor } from './list-lines'
+import { boundedDisplayText, boundedPathTail, prefixByCodeUnits, wrappedDisplayLines } from './text'
 import { projectName, relTime } from '../render'
-import { Preview } from './Preview'
-import { buildSummaryLines } from './summary'
-import { StatsPanel } from './StatsPanel'
+import { Browse } from './Browse'
+import type { HeaderPart } from './header'
+import { Line } from './Line'
 import { resultStats } from './result-stats'
 import { SESSION_DISPLAY_LIMIT, useSessions } from './useSessions'
 import { createHostClipboard, type ClipboardLike } from './clipboard'
@@ -35,29 +36,16 @@ import {History} from './History'
 import {Details} from './Details'
 import {ChainPicker} from './ChainPicker'
 import {Bookmarks} from './Bookmarks'
-import {paneLayout} from './layout'
+import {browseLayout} from './layout'
 import {emptySuggestions} from './empty-state'
 import {type PickerRestore} from './state'
 
 const SEARCH_COLUMNS = 512
-/** First-paint estimate of non-list chrome; layout measurement corrects it immediately. */
-
-/**
- * Below this height the decorative chrome costs more than it gives. Full chrome
- * is eleven rows, so sixteen is the first height that still leaves the list four
- * rows; under it the separating rule and the two blank spacer rows are dropped
- * and the list gets them back. The preview stays: a list you can see and a
- * session you cannot is the wrong half to keep.
- */
 
 const TIME_LABELS: Record<TimePreset, string> = {
   all: 'All time', today: 'Today', yesterday: 'Yesterday', '7d': 'Last 7 days', '30d': 'Last 30 days',
 }
 
-/**
- * Content lines the preview may claim. Derived from the terminal alone, never
- * from its own content, so sizing cannot feed back into itself.
- */
 /**
  * An empty screen is the one place with nothing useful to displace, so it says
  * what to do next rather than reporting that a query matched nothing.
@@ -131,13 +119,6 @@ export const SEVERITY_COLOR: Record<IndexAgeSeverity, string> = {
   fresh: 'green',
   stale: 'yellow',
   'very-stale': 'red',
-}
-
-/** Splits the screen between the list and the session preview, scaled to terminal height. */
-export function previewLines(rows: number): number {
-  // About a third of the screen, so a tall terminal shows the session rather
-  // than a dozen lines under a very long list, while the list keeps the rest.
-  return Math.max(4, Math.min(Math.floor(rows / 3), Math.max(4, rows - 10)))
 }
 
 /**
@@ -490,8 +471,7 @@ export function App({
   const [statsVisible, setStatsVisible] = useState(initialState?.statsVisible ?? true)
   const statsAvailable = terminalWidth >= 140 && terminalHeight >= 18
   const [stacked, setStacked] = useState(initialState?.stacked ?? false)
-  const layout = paneLayout(terminalWidth, terminalHeight, 4, statsVisible, stacked)
-  const split = layout.mode === 'split'
+  const layout = browseLayout(terminalWidth, terminalHeight, { listShare: null, projects: false, preview: true, stacked, stats: statsVisible })
   const stats = useMemo(() => resultStats(sessions.rows, now), [sessions.rows, now])
   const reading=mode==='history'&&readerAllowed
   // Launch checks plan the session and, for a search-tier client, build its
@@ -535,9 +515,7 @@ export function App({
     return {selectedAdapter,resolved,native,launchReason,contextReason}
   },[reading,selectedRow,adapters,liveCfg,pathCheck,checkResumePlan,db])
   const {selectedAdapter,resolved,native,launchReason,contextReason}=launchState
-  const detailLines = split ? layout.bodyRows : layout.mode === 'compact' ? 1 : previewLines(terminalHeight)
-  const listHeight = split ? layout.bodyRows : Math.max(1, layout.bodyRows - detailLines)
-  const summaryRows = layout.mode === 'compact' ? 1 : Math.max(1, detailLines - 1)
+  const grouping=groupingFor(sessions.queryText,sessions.filters.sort)
   const availabilityCache=useRef(new Map<string,string|null>())
   const [confirm, setConfirm] = useState<Confirmation | null>(null)
   const [handoff, setHandoff] = useState<HandoffPicker | null>(null)
@@ -576,24 +554,15 @@ export function App({
   // included. Until it has, the reader cannot know which turn to open at.
   const evidenceSettled=!sessions.backgroundSearch||!matchingUid||!expression||Boolean(suppliedEvidence)
     ||(backgroundEvidence?.uid===matchingUid&&backgroundEvidence.expression===expression)
-  const examples = useMemo(() => {
-    if (!split || !rich?.fileCount) return []
-    try { return db.filePathsForUid(rich.uid, 3).paths } catch { return [] }
-  }, [db, rich, split])
-  const detail = useMemo(() => buildSummaryLines(selectedRow, rich, evidence, {
-    columns: layout.previewWidth,
-    maxLines: summaryRows,
-    examples: split ? examples : undefined,
-  }), [selectedRow, rich, evidence, layout.previewWidth, summaryRows, split, examples])
   const suggestions=useMemo(()=>!sessions.pending&&!sessions.searchError&&!sessions.rows.length
     ?(sessions.backgroundSearch&&sessions.queryText?sessions.suggestions:emptySuggestions({text:sessions.queryText,filters:sessions.filters},sessions.countMatches)):[],
     [sessions.pending,sessions.searchError,sessions.rows.length,sessions.backgroundSearch,sessions.queryText,sessions.suggestions,sessions.filters,sessions.countMatches])
   useEffect(()=>{
     onStateChange?.({text:sessions.text,filters:sessions.filters,selectedUid:selectedRow?.uid??null,selectedIndex:sessions.selected,
-      listTop:listWindow(sessions.rows,sessions.selected,listHeight,layout.listWidth,layout.mode!=='compact',bookmarkUids,split)[0],reader:reading?readerState:null,
+      reader:reading?readerState:null,
       ...(stacked ? { stacked: true } : {}),
       ...(!statsVisible ? { statsVisible: false } : {})})
-  },[sessions.text,sessions.filters,selectedRow?.uid,sessions.selected,sessions.rows,listHeight,layout.listWidth,layout.mode,bookmarkUids,statsVisible,stacked,split,reading,readerState,onStateChange])
+  },[sessions.text,sessions.filters,selectedRow?.uid,sessions.selected,statsVisible,stacked,reading,readerState,onStateChange])
   const clipboardApi = useMemo(
     () => clipboard === undefined ? clipboardFactory() : clipboard,
     [clipboard, clipboardFactory],
@@ -917,7 +886,7 @@ export function App({
   function requestRefresh():void {
     if(!onReindex)return
     onStateChange?.({text:sessions.text,filters:sessions.filters,selectedUid:selectedRow?.uid??null,selectedIndex:sessions.selected,
-      listTop:listWindow(sessions.rows,sessions.selected,listHeight,layout.listWidth,layout.mode!=='compact',bookmarkUids,split)[0],reader:reading?readerState:null,
+      reader:reading?readerState:null,
       ...(stacked ? { stacked: true } : {}),
       ...(!statsVisible ? { statsVisible: false } : {})})
     executing.current=true;onReindex();exit()
@@ -984,6 +953,9 @@ export function App({
   function handleInput(input:string,key:Key) {
     if (executing.current) return
     if (key.ctrl && input === 'c') { replay.current=null; exit(); return }
+    // A notice is about the last thing done, so the next key makes room again.
+    // A dialog's own key is left alone: it may be what caused the notice.
+    if(!mode&&!helpOpen&&note)setNote('')
     if(reading&&!helpOpen&&(key.ctrl&&(input==='d'||input==='u'))){
       if(input==='d')sessions.cycleTimePreset();else sessions.clearTimePreset();setHelpOpen(false);setMode(null);return
     }
@@ -1192,18 +1164,6 @@ export function App({
   const found=sessions.overflowed?`${SESSION_DISPLAY_LIMIT}+ sessions`:`${sessions.rows.length} session${sessions.rows.length===1?'':'s'}`
   const indexAge=indexedAt!==undefined&&Number.isFinite(indexedAt)?freshlyIndexed(indexedAt,now):''
   const badge=rich?qualityBadge(rich.reasons):''
-  const status:{text:string;color?:string;dim?:boolean}[]=[
-    ...(refreshWarning ? [{text:refreshWarning,color:'yellow'}] : []),
-    ...(note ? [{text:note,color:'yellow'}] : []),
-    ...(!split ? [{text:found}] : []),
-    ...(filterLabel?[{text:filterLabel,color:accent}]:[]),
-    ...(badge?[{text:badge,color:'yellow'}]:[]),
-    {text:sessions.scope?projectName(sessions.scope):'everywhere',dim:!sessions.scope},
-    ...(sessions.client?[{text:sessions.client,color:clientColor(sessions.client)}]:[]),
-    ...(sessions.pending?[{text:'Searching…',dim:true}]:[]),
-    ...(sessions.searchError?[{text:sessions.searchError,color:'red'}]:[]),
-    ...(indexAge&&indexedAt!==undefined?[{text:indexAge,color:SEVERITY_COLOR[indexAgeSeverity(now-indexedAt)],dim:indexAgeSeverity(now-indexedAt)==='fresh'}]:[]),
-  ].filter(part=>part.text).map(part=>({...part,text:boundedDisplayText(part.text,terminalWidth)}))
   const primary=actionItems.find(item=>item.id===(resolved?.kind==='resolved'&&resolved.tier==='search'?'handoff':'resume'))
   // The primary action leads, because enter is the key most people press next;
   // when it cannot run its name stays, dimmed, rather than becoming a bare
@@ -1212,8 +1172,6 @@ export function App({
   // displaced and Filters still fits beside it at eighty columns.
   const primaryLabel=primary?.label==='Resume session'?'Resume':primary?.label==='Start fresh with context'?'Start fresh':primary?.label
   const keys:[string,string][]=[...(primaryLabel&&selectedRow?[['enter',primaryLabel]] as [string,string][]:[]),['ctrl+k','Actions'],['ctrl+g','Filters'],['F1','Help'],['ctrl+o','History'],...(statsAvailable?[['ctrl+s','Stats']] as [string,string][]:[]),['esc','quit']]
-  const list=<List split={split} rows={sessions.rows} selected={sessions.selected} height={listHeight} now={now} columns={layout.listWidth} query={sessions.queryText} bookmarks={bookmarkUids} wrapSelected={layout.mode!=='compact'}/>
-  const quick=<Preview lines={detail} maxLines={summaryRows}/>
   const availabilityText = resolved?.kind === 'ask' ? 'Choose launcher'
     : resolved?.kind === 'resolved' && resolved.tier === 'search'
       ? !handoffTargets.length && contextReason ? contextReason : 'Start fresh with context'
@@ -1221,40 +1179,31 @@ export function App({
   const availabilityProblem = resolved?.kind === 'resolved' && resolved.tier === 'search'
     ? !handoffTargets.length && Boolean(contextReason)
     : resolved?.kind !== 'ask' && Boolean(launchReason)
-  const preview = <Box width={layout.previewWidth} height={detailLines} flexDirection="column" overflow="hidden">
-    <Box flexGrow={1} flexDirection="column" overflow="hidden">{quick}</Box>
-    {layout.mode !== 'compact' && <Text dimColor={!availabilityProblem} color={availabilityProblem ? 'yellow' : undefined} wrap="truncate-end">{boundedDisplayText(availabilityText, layout.previewWidth)}</Text>}
-  </Box>
-  const divider = <Box width={2} flexShrink={0}><Text dimColor>{'│\n'.repeat(listHeight).trimEnd()}</Text></Box>
-  return <Box flexDirection="column" height={terminalHeight} width={terminalWidth} overflow="hidden">
-    <Text wrap="truncate-end"><Text bold color={accent}>{split ? '◈ ' : ''}nekyia</Text>{status.map((part,index)=><React.Fragment key={index}>
-      <Text dimColor>{' · '}</Text><Text color={part.color} dimColor={part.dim}>{part.text}</Text>
-    </React.Fragment>)}</Text>
-    <Box justifyContent="space-between">
-    {sessions.text
-      ? <Text wrap="truncate-end"><Text color={accent} bold>{'▸ '}</Text>{boundedPathTail(sessions.text,Math.max(1,terminalWidth-2-(split ? found.length+2 : 0)))}</Text>
-      : <Text wrap="truncate-end"><Text color={accent} bold>{'▸ '}</Text><Text dimColor>type to search</Text></Text>}
-    {split && <Text color={accent}>{found}</Text>}
-    </Box>
-    {!sessions.rows.length?<Box flexDirection="column" flexGrow={1} overflow="hidden">
-      {sessions.pending?<Text dimColor>Searching…</Text>:sessions.searchError?<Text color="red">Search unavailable; restart the picker.</Text>:<EmptyState indexedEmpty={sessions.snapshot.length===0} searching={Boolean(sessions.text)} narrowed={sessions.scope!==null} timeFiltered={timeFiltered}/>}
-      {suggestions.map((item,index)=><Text key={item.label} wrap="truncate-end">{`${index+1}. ${item.label} (Actions)`}</Text>)}
-      <Text dimColor wrap="truncate-end">Ctrl+K Actions · Ctrl+G edit/reset filters · Ctrl+R refresh</Text>
-    </Box>:<Box flexDirection="column" flexGrow={1} overflow="hidden">
-      <Box height={listHeight} overflow="hidden">
-        <Box width={layout.listWidth} flexShrink={0}>{list}</Box>
-        {split && <>{divider}{preview}</>}
-        {layout.statsWidth>0&&<>
-          {divider}
-          <StatsPanel stats={stats} columns={layout.statsWidth} rows={listHeight} overflowed={sessions.overflowed}/>
-        </>}
-      </Box>
-      {layout.mode==='stack'&&<Text dimColor>{'─'.repeat(Math.min(MAX_DISPLAY_COLUMNS,terminalWidth))}</Text>}
-      {!split && preview}
-    </Box>}
-    {split && <Text dimColor>{'─'.repeat(Math.min(MAX_DISPLAY_COLUMNS,terminalWidth))}</Text>}
-    <Text wrap="truncate-end">{fitKeys(keys,terminalWidth).map(([key,label],index)=><React.Fragment key={key}>
-      {index?'   ':''}<Text color={accent}>{key}</Text> <Text dimColor={key!=='enter'||!primary?.enabled}>{label}</Text>
-    </React.Fragment>)}</Text>
-  </Box>
+  // Without a preview to carry it, a launch problem still has to be seen before enter is pressed.
+  const previewLess=layout.preview==='hidden'||layout.preview==='line'
+  const status:HeaderPart[]=[
+    {text:refreshWarning,color:'yellow',rank:0},
+    ...(sessions.searchError?[{text:sessions.searchError,color:'red',rank:0}]:[]),
+    ...(previewLess&&selectedRow&&availabilityProblem?[{text:availabilityText,color:'yellow',rank:0}]:[]),
+    {text:note,color:'yellow',rank:1},
+    {text:filterLabel,color:accent,rank:3},
+    ...(previewLess&&badge?[{text:badge,color:'yellow',rank:3}]:[]),
+    {text:sessions.scope?projectName(sessions.scope):'everywhere',dim:!sessions.scope,rank:2},
+    ...(sessions.client?[{text:sessions.client,color:clientColor(sessions.client),rank:3}]:[]),
+    ...(sessions.pending?[{text:'Searching…',dim:true,rank:3}]:[]),
+    {text:found,rank:2},
+    ...(indexAge&&indexedAt!==undefined?[{text:indexAge,color:SEVERITY_COLOR[indexAgeSeverity(now-indexedAt)],dim:indexAgeSeverity(now-indexedAt)==='fresh',rank:4}]:[]),
+  ].map(part=>({...part,text:boundedDisplayText(part.text,terminalWidth)}))
+  const empty=<>
+    {sessions.pending?<Text dimColor>Searching…</Text>:sessions.searchError?<Text color="red">Search unavailable; restart the picker.</Text>:<EmptyState indexedEmpty={sessions.snapshot.length===0} searching={Boolean(sessions.text)} narrowed={sessions.scope!==null} timeFiltered={timeFiltered}/>}
+    {suggestions.map((item,index)=><Text key={item.label} wrap="truncate-end">{`${index+1}. ${item.label} (Actions)`}</Text>)}
+    <Text dimColor wrap="truncate-end">Ctrl+K Actions · Ctrl+G edit/reset filters · Ctrl+R refresh</Text>
+  </>
+  const footer=<Line line={fitKeys(keys,terminalWidth-1).flatMap(([key,label],index)=>[
+    {text:index?'   ':' ',tone:'plain'},{text:key,tone:'accent'},{text:` ${label}`,tone:key==='enter'&&primary?.enabled?'plain':'dim'},
+  ])}/>
+  return <Browse layout={layout} columns={terminalWidth} rows={terminalHeight} now={now} search={sessions.text} status={status}
+    sessions={sessions.rows} selected={sessions.selected} query={sessions.queryText} grouping={grouping} bookmarks={bookmarkUids}
+    detail={rich} evidence={evidence} launch={{text:availabilityText,problem:availabilityProblem}}
+    stats={stats} overflowed={sessions.overflowed} empty={empty} footer={footer}/>
 }

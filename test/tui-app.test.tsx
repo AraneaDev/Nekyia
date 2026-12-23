@@ -9,10 +9,9 @@ import { buildAdapter, type Adapter } from '../src/core/adapter'
 import { IndexDb } from '../src/core/db'
 import { validateManifest } from '../src/manifests/load'
 import {
-  App, fitKeys, indexAgeSeverity, previewLines, safeCommandForClipboard,
+  App, fitKeys, indexAgeSeverity, safeCommandForClipboard,
   SEVERITY_COLOR, type CommandCopyWork,
 } from '../src/tui/App'
-import { shareLines } from '../src/tui/Preview'
 import {
   createHostClipboard, releaseTerminal, writeTtySequence, type ClipboardRuntime,
 } from '../src/tui/clipboard'
@@ -50,7 +49,8 @@ const tick = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms))
 /** Everything below the rule that separates the list from the preview. */
 function previewOf(frame: string): string {
   const lines = frame.split('\n')
-  const rule = lines.findIndex((line) => /^─+$/u.test(line.trim()) && line.trim().length > 10)
+  // The first rule closes the header; the second one opens the preview.
+  const rule = lines.findIndex((line, index) => index > 2 && /^─+$/u.test(line.trim()) && line.trim().length > 10)
   return rule === -1 ? '' : lines.slice(rule + 1).join('\n')
 }
 
@@ -91,11 +91,11 @@ test('the stacked preview stays full-width below the list and compact stats at e
 
   for (const columns of [40, 60, 80, 120, 160, 220]) {
     const view = render(
-      <App db={db} cfg={DEFAULT_CONFIG} adapters={adapters} onExec={() => {}} {...opts} rows={30} columns={columns} initialState={{text:"", filters:clearedFilters(),selectedUid:null,selectedIndex:0,listTop:0,reader:null,stacked:true}} />,
+      <App db={db} cfg={DEFAULT_CONFIG} adapters={adapters} onExec={() => {}} {...opts} rows={30} columns={columns} initialState={{text:"", filters:clearedFilters(),selectedUid:null,selectedIndex:0,reader:null,stacked:true}} />,
     )
     await tick()
     const lines = view.lastFrame()!.split('\n')
-    const rule=lines.findIndex(line=>/^─+$/u.test(line.trim()))
+    const rule=lines.findIndex((line,index)=>index>2&&/^─+$/u.test(line.trim()))
     expect(rule).toBeGreaterThan(0)
     expect(Bun.stringWidth(lines[rule]!)).toBe(columns)
     expect(lines[rule+1]).toContain('Fix the SSE reconnect race')
@@ -130,8 +130,9 @@ test('the picker lists a session and shows a deterministic preview', () => {
   const view = render(<App db={db} cfg={DEFAULT_CONFIG} adapters={adapters} onExec={() => {}} {...opts} />)
   const frame = view.lastFrame()!
   expect(frame).toContain('Fix the SSE reconnect race')
-  expect(frame).toContain('main · 2 files')
-  expect(frame).toContain('Prompt text')
+  expect(frame).toContain('claude · proj · main · now')
+  expect(frame).toContain('FILES  2')
+  expect(frame).toContain('PROMPT TEXT')
   expect(frame).toContain('fix the sse reconnect')
   view.unmount()
   db.close()
@@ -595,11 +596,11 @@ test('arrow keys move the preview selection and ctrl-c never executes a row', as
   await tick()
   // The gutter rail marks the row under the cursor, and the preview below the
   // rule follows it rather than staying on the row the picker opened with.
-  expect(view.lastFrame()!).toContain('│ claude     now proj           alpha')
+  expect(view.lastFrame()!).toMatch(/^ {2}now {2}claude +alpha$/mu)
   expect(previewOf(view.lastFrame()!)).toContain('beta')
   view.stdin.write('\u001b[A')
   await tick()
-  expect(view.lastFrame()!).toContain('▌ claude     now proj           alpha')
+  expect(view.lastFrame()!).toMatch(/^▌ now {2}claude +alpha$/mu)
   expect(previewOf(view.lastFrame()!)).toContain('alpha')
   view.stdin.write('\u0003')
   await tick()
@@ -835,14 +836,6 @@ test('runPick closes the database and never checks a plan when Ink exit fails', 
   expect(events).toEqual(['wait', 'unmount', 'close', 'error:picker failed: Ink failed  [2J'])
 })
 
-test('the preview budget never outgrows the terminal', () => {
-  for (const rows of [4, 8, 12, 24, 40, 100]) {
-    const lines = previewLines(rows)
-    expect(lines).toBeGreaterThanOrEqual(2)
-    expect(lines).toBeLessThanOrEqual(Math.max(2, rows))
-  }
-})
-
 test('the preview drops a first prompt that only restates the title', async () => {
   const db = IndexDb.open(':memory:')
   // Longer than the 120 columns the prompt is bounded to and shorter than the
@@ -881,7 +874,7 @@ test('an empty project filter offers a counterfactual action that widens scope',
   const db = IndexDb.open(':memory:')
   seed(db, { uid: 'claude:only', nativeId: 'only' })
   const view = render(<App db={db} cfg={DEFAULT_CONFIG} adapters={adapters} onExec={() => {}} {...opts} rows={24}
-    initialState={{ text: '', filters: { scope: '/empty/project', client: null, time: { kind: 'preset', preset: 'all' }, sort: 'auto', bookmarkedOnly: false }, selectedUid: null, selectedIndex: 0, listTop: 0, reader: null }} />)
+    initialState={{ text: '', filters: { scope: '/empty/project', client: null, time: { kind: 'preset', preset: 'all' }, sort: 'auto', bookmarkedOnly: false }, selectedUid: null, selectedIndex: 0, reader: null }} />)
   await tick()
   expect(view.lastFrame()).toContain('Show all projects')
   expect(view.lastFrame()).not.toContain('Fix the SSE reconnect race')
@@ -908,30 +901,6 @@ test('typing lights the matching span inside a title', async () => {
   view.unmount()
 })
 
-test('the preview takes about a third of the screen and leaves the list the rest', () => {
-  for (const rows of [100, 60, 34, 24]) {
-    const preview = previewLines(rows)
-    expect(preview).toBeGreaterThanOrEqual(Math.floor(rows / 3) - 1)
-    expect(preview).toBeLessThanOrEqual(Math.floor(rows / 3))
-    // The list must survive: it never drops below what is left after the pane.
-    expect(rows - preview).toBeGreaterThan(preview)
-  }
-  // A short terminal keeps a floor rather than collapsing to nothing.
-  for (const rows of [4, 8, 12]) expect(previewLines(rows)).toBeGreaterThanOrEqual(4)
-})
-
-test('a long reply cannot crowd out what was asked or which files moved', () => {
-  // 3 lines to split between a short ask, a long reply and a short file list.
-  expect(shareLines(3, [1, 40, 1])).toEqual([1, 1, 1])
-  // Slack from a block that wants little falls to the ones that want more.
-  expect(shareLines(10, [1, 40, 1])).toEqual([1, 8, 1])
-  // Nothing to give, nothing given.
-  expect(shareLines(0, [5, 5])).toEqual([0, 0])
-  expect(shareLines(-3, [5, 5])).toEqual([0, 0])
-  // Never more than a block actually has.
-  expect(shareLines(100, [2, 3])).toEqual([2, 3])
-})
-
 test('a search that matches nothing says what to do about it', async () => {
   const db = IndexDb.open(':memory:')
   seed(db)
@@ -946,7 +915,8 @@ test('a search that matches nothing says what to do about it', async () => {
   expect(frame).toContain('Try fewer words')
   // The rule and the empty preview are noise once there is nothing to preview.
   expect(frame).not.toContain('nothing selected')
-  expect(frame.split('\n').some((line) => /^─+$/u.test(line.trim()))).toBe(false)
+  // What is left are the rules that close the header and the footer.
+  expect(frame.split('\n').filter((line) => /^─+$/u.test(line.trim()))).toHaveLength(2)
   view.unmount()
 })
 
@@ -978,7 +948,7 @@ test('the footer names its keys rather than drawing them', async () => {
   expect(frame).toContain('ctrl+k Actions')
   for (const glyph of ['⇥', '↵']) expect(frame).not.toContain(glyph)
   // Whatever is shown is shown whole; a hint cut in half helps nobody.
-  expect(frame).not.toContain('…')
+  expect(frame.split('\n').at(-1)).not.toContain('…')
   view.stdin.write('\u000b'); await tick()
   view.stdin.write('Inspect history'); await tick()
   expect(view.lastFrame()).toContain('Inspect history (ctrl+o)')
@@ -1388,7 +1358,7 @@ test('runPick reports a client that could not be launched', async () => {
 
 /** Counts the session rows actually on screen; each one opens with the gutter glyph. */
 function listRowsOf(frame: string): number {
-  return frame.split('\n').filter((line) => /^[▌│]\s/u.test(line)).length
+  return frame.split('\n').filter((line) => /^[▌┃ ] *(?:now|\d+[mhdwy]) {2}/u.test(line)).length
 }
 
 test('tab, backspace and delete cannot change browse state until history is explicitly closed', async () => {
@@ -1529,7 +1499,7 @@ test('a long query keeps its tail on one row instead of taking rows from the lis
   // The tail is what stayed: the end of what was just typed, with the overflow
   // fallen off the left rather than the other way round.
   expect(lines[1]!).toContain('…')
-  expect(lines[1]!.trimEnd().endsWith('session')).toBe(true)
+  expect(lines[1]!.trimEnd().endsWith('session █')).toBe(true)
   view.unmount()
   db.close()
 })
@@ -1566,7 +1536,7 @@ test('a count past the query limit is reported as such, and one session is one',
     <App db={db} cfg={DEFAULT_CONFIG} adapters={adapters} onExec={() => {}} {...opts} rows={24} />,
   )
   await tick()
-  expect(one.lastFrame()!).toContain('1 session ')
+  expect(one.lastFrame()!).toMatch(/1 session\b/u)
   expect(one.lastFrame()!).not.toContain('1 sessions')
   one.unmount()
 
@@ -1793,7 +1763,7 @@ test('a session that just ended is not described as "now ago"', async () => {
   />)
   await tick()
   expect(view.lastFrame()).not.toContain('now ago')
-  expect(view.lastFrame()).toMatch(/claude\s+now\s/u)
+  expect(view.lastFrame()).toMatch(/^▌ now {2}claude/mu)
   view.unmount()
   db.close()
 })
@@ -1910,7 +1880,7 @@ test('ctrl+d cycles activity windows against the injected picker time', async ()
   }
   const view = render(<App
     db={db} cfg={DEFAULT_CONFIG} adapters={adapters} onExec={() => {}}
-    {...opts} rows={30} columns={100}
+    {...opts} rows={40} columns={100}
   />)
   try {
     await tick()

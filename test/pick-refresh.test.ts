@@ -19,7 +19,7 @@ function setup() {
   const writer = IndexDb.open(path)
   writer.upsertRef(ref('selected')); writer.upsertRef(ref('reader')); writer.close()
   const snapshots: AppProps[] = [], messages: string[] = [], events: string[] = []
-  const state: PickerRestore = { text: 'retry ten', filters: { ...clearedFilters(), scope: '/project', branch: 'main', file: { path: 'file.ts', exact: true }, bookmarkedOnly: true }, selectedUid: 'selected', selectedIndex: 3, listTop: 2, reader: { anchor: { uid: 'reader', ordinal: 90, offset: 5, fallbackLine: 8 }, findText: 'needle', hitIndex: 2 } }
+  const state: PickerRestore = { text: 'retry ten', filters: { ...clearedFilters(), scope: '/project', branch: 'main', file: { path: 'file.ts', exact: true }, bookmarkedOnly: true }, selectedUid: 'selected', selectedIndex: 3, reader: { anchor: { uid: 'reader', ordinal: 90, offset: 5, fallbackLine: 8 }, findText: 'needle', hitIndex: 2 } }
   let now = 5000
   const deps: PickDependencies = {
     isTTY: () => true, needsConsent: () => false, indexExists: () => true,

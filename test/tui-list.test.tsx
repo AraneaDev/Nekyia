@@ -10,14 +10,15 @@ import {
   clientColor,
   ageEmphasis,
   railThumb,
+  DefaultListRow,
   List,
   matchSpans,
   projectColor,
   ROW_FIXED_COLUMNS,
   titleColumns,
   type ListRowProps,
-  visibleWindow,
 } from '../src/tui/List'
+import { accent } from '../src/tui/theme'
 import { boundedDisplayText, type DisplayWork } from '../src/tui/text'
 import { useSessions, type SessionsState } from '../src/tui/useSessions'
 import type { SessionRef } from '../src/types'
@@ -56,33 +57,65 @@ function seed(db: IndexDb, over: Partial<SessionRef>): void {
   db.upsertDoc({ ref, prompts: [], prose: [], files: [], truncated: false })
 }
 
-test('visibleWindow keeps a normalized selection on screen', () => {
-  expect(visibleWindow(0, 100, 10)).toEqual([0, 10])
-  expect(visibleWindow(50, 100, 10)).toEqual([41, 51])
-  expect(visibleWindow(99, 100, 10)).toEqual([90, 100])
-  expect(visibleWindow(0, 3, 10)).toEqual([0, 3])
-  expect(visibleWindow(-4, 100, 10)).toEqual([0, 10])
-  expect(visibleWindow(999, 100, 10)).toEqual([90, 100])
+/** The drawn lines, without terminal styling. */
+function drawn(rows: Row[], props: Partial<React.ComponentProps<typeof List>> = {}): string[] {
+  const columns = props.columns ?? 92
+  return renderToString(<List rows={rows} selected={0} height={20} now={NOW} {...props} columns={columns} />, { columns })
+    .split('\n').map(line => Bun.stripANSI(line))
+}
+
+test('a session is one line: age, client, project, title', () => {
+  const rows = [row(0), { ...row(1), cwd: '/w/other', client: 'codex', endedAt: NOW - 22 * 60_000, title: 'retry budget' }]
+  expect(drawn(rows, { selected: 1 }).map(line => line.trimEnd())).toEqual([
+    ' TODAY', '  now  claude    proj           session 0', '▌ 22m  codex     other          retry budget',
+  ])
 })
 
-test('selected titles wrap while the list remains within its row budget',async()=>{
- const rows=Array.from({length:20},(_,i)=>row(i))
- rows[19]={...rows[19]!,title:'Readable title '.repeat(5)+'VISIBLE_END'}
- const view=render(<List rows={rows} selected={19} height={4} now={NOW} columns={80} wrapSelected/>)
-  await new Promise(resolve=>setTimeout(resolve,30))
- expect(view.lastFrame()).toContain('VISIBLE_END')
- expect(view.lastFrame()!.split('\n').length).toBeLessThanOrEqual(4)
- view.unmount()
+test('the project column goes only when every session shares one directory', () => {
+  expect(drawn([row(0), row(1)])[1]!.trimEnd()).toBe('▌ now  claude    session 0')
+  expect(drawn([row(0), { ...row(1), cwd: '/elsewhere/proj' }])[1]).toContain('claude    proj ')
 })
 
-test('visibleWindow safely handles empty, zero, negative, fractional and non-finite inputs', () => {
-  expect(visibleWindow(0, 0, 10)).toEqual([0, 0])
-  expect(visibleWindow(0, 100, 0)).toEqual([0, 0])
-  expect(visibleWindow(0, 100, -2)).toEqual([0, 0])
-  expect(visibleWindow(5.9, 100.8, 3.7)).toEqual([3, 6])
-  expect(visibleWindow(Number.NaN, 100, 5)).toEqual([0, 5])
-  expect(visibleWindow(5, Number.POSITIVE_INFINITY, 5)).toEqual([0, 0])
-  expect(visibleWindow(5, 100, Number.NaN)).toEqual([0, 0])
+test('two columns stay empty at the end, whatever is in the row', () => {
+  const rows = [
+    { ...row(0), title: '海'.repeat(200) }, { ...row(1), title: 'y'.repeat(400), cwd: '/w/海海海海海海海海海', collapsed: 12 },
+    { ...row(2), title: '👩‍👩‍👧'.repeat(90), client: '海海海海海海海' }, { ...row(3), title: null },
+  ]
+  for (const columns of [44, 60, 150]) for (let selected = 0; selected < rows.length; selected++) {
+    for (const line of drawn(rows, { columns, selected, bookmarks: new Set(['claude:1']) })) {
+      expect(Bun.stringWidth(line.trimEnd())).toBeLessThanOrEqual(columns - 2)
+    }
+  }
+  const marked = drawn(rows, { columns: 60, bookmarks: new Set(['claude:1']) })[2]!
+  expect(marked.trimEnd()).toEndWith('… ★  +12')
+})
+
+test('a session without a title says so and is never a match', () => {
+  const styles = new Map<string, Record<string, unknown>>()
+  /** Walks what the row returns, because a rendered test frame carries no colour. */
+  const walk = (node: React.ReactNode): void => React.Children.forEach(node, child => {
+    if (!React.isValidElement(child)) return
+    const props = child.props as Record<string, unknown> & { children?: React.ReactNode }
+    if (typeof props.children === 'string') styles.set(props.children, props)
+    walk(props.children)
+  })
+  for (const title of [null, '']) {
+    styles.clear()
+    walk(DefaultListRow({ row: { ...row(0), title }, index: 0, active: false, now: NOW, columns: 92, query: 'prompt', onThumb: false, showProject: true }))
+    expect(styles.get('no prompt recorded')?.dimColor).toBe(true)
+    expect([...styles.values()].some(style => style.backgroundColor === accent)).toBe(false)
+  }
+})
+
+test('the thumb shows only when there is more than fits, headings included', () => {
+  const rows = Array.from({ length: 30 }, (_, i) => row(i))
+  expect(drawn(rows.slice(0, 5)).join('')).not.toContain('┃')
+  const top = drawn(rows, { height: 10 })
+  expect(top).toHaveLength(10)
+  expect(top[0]).toStartWith('┃TODAY')
+  const end = drawn(rows, { height: 10, selected: 29 })
+  expect(end.at(-1)).toStartWith('▌')
+  expect(end.at(-2)).toStartWith('┃')
 })
 
 test('the list mounts only O(height) row components for a large corpus', () => {
@@ -107,15 +140,13 @@ test('the selected row, collapsed count and client color render', () => {
   ]
   const { lastFrame, unmount } = render(<List rows={rows} selected={1} height={5} now={NOW} />)
   const frame = lastFrame()!
-  // Selection is marked in the gutter; the row itself is no longer inverted and
-  // a search-tier client is dimmed rather than given a glyph of its own.
-  expect(frame).toContain('▌ codex')
-  // Unselected rows sit on the track; the selected row takes the rail.
-  expect(frame.split('\n')[0]).toMatch(/^│ claude/)
+  // Selection is marked in the gutter; a search-tier client is dimmed rather than given a glyph of its own.
+  expect(frame).toContain('▌ now  codex')
+  expect(frame.split('\n')[1]).toMatch(/^ {2}now {2}claude/)
   expect(frame).toContain('+4')
   expect(clientColor('codex')).toBe('cyan')
   expect(clientColor('unknown')).toBe('white')
-  expect(frame.split('\n')).toHaveLength(2)
+  expect(frame.split('\n')).toHaveLength(3)
   unmount()
 
   const active: number[] = []
@@ -136,7 +167,8 @@ test('empty lists render nothing and an out-of-range selection is clamped', () =
   empty.unmount()
 
   const bounded = render(<List rows={[row(0), row(1)]} selected={99} height={5} now={NOW} />)
-  expect(bounded.lastFrame()?.split('\n')).toHaveLength(2)
+  expect(bounded.lastFrame()?.split('\n')).toHaveLength(3)
+  expect(bounded.lastFrame()?.split('\n')[2]).toStartWith('▌')
   bounded.unmount()
 })
 
@@ -179,10 +211,11 @@ test('oversized client and cwd fields are bounded before Ink sees them', () => {
   const hugeCwd = `project-start-${'p'.repeat(1024 * 1024)}-project-tail`
   const frame = renderToString(
     <List
-      rows={[{ ...row(0), client: hugeClient, cwd: hugeCwd, title: 'safe title' }]}
+      rows={[{ ...row(0), client: hugeClient, cwd: hugeCwd, title: 'safe title' }, row(1)]}
       selected={0}
       height={1}
       now={NOW}
+      columns={80}
     />,
     { columns: 80 },
   )
@@ -201,7 +234,7 @@ test('bidi formatting controls are stripped from every untrusted display field',
     cwd: `/root/pro\u2066ject\u2069`,
     title: `alpha${bidi}omega`,
   }
-  const frame = renderToString(<List rows={[unsafe]} selected={0} height={1} now={NOW} />, { columns: 80 })
+  const frame = renderToString(<List rows={[unsafe, row(1)]} selected={0} height={1} now={NOW} />, { columns: 80 })
 
   for (const control of bidi) expect(frame).not.toContain(control)
   expect(frame).toContain('codex')
@@ -468,10 +501,10 @@ test('equivalent config identities do not rerun the query', () => {
 })
 
 test('the title column grows with the pane instead of a fixed 60', () => {
-  // 92 was the old row width: 32 fixed columns plus a hardcoded 60 for the title.
-  expect(titleColumns(ROW_FIXED_COLUMNS + 60)).toBe(60)
-  expect(titleColumns(200)).toBe(200 - ROW_FIXED_COLUMNS)
-  expect(titleColumns(120)).toBe(120 - ROW_FIXED_COLUMNS)
+  expect(titleColumns(200)).toBe(200 - ROW_FIXED_COLUMNS - 2)
+  expect(titleColumns(120)).toBe(120 - ROW_FIXED_COLUMNS - 2)
+  // Without the project the title gets its fifteen columns.
+  expect(titleColumns(120, false)).toBe(titleColumns(120) + 15)
   // Narrow panes keep a readable floor rather than collapsing to nothing.
   expect(titleColumns(10)).toBe(8)
   expect(titleColumns(0)).toBe(8)
@@ -480,7 +513,7 @@ test('the title column grows with the pane instead of a fixed 60', () => {
 
 test('a wide list renders titles past the old 92 column row', () => {
   const wide: Row = { ...row(0), title: 'y'.repeat(300) }
-  const view = render(<List rows={[wide]} selected={0} height={1} now={NOW} columns={300} />)
+  const view = render(<List rows={[wide]} selected={0} height={2} now={NOW} columns={300} />)
   const rendered = view.lastFrame()!.split('\n').find((line) => line.includes('y'))!
   expect(rendered.length).toBeGreaterThan(92)
   view.unmount()
@@ -574,7 +607,7 @@ test('picker restore follows UID and atomic filters retain query', async () => {
   function Probe(){
     state=useSessions(db,DEFAULT_CONFIG,'/',undefined,NOW,{
       text:'',filters:{scope:null,client:null,time:{kind:'preset',preset:'all'},sort:'auto',bookmarkedOnly:false},
-      selectedUid:'claude:a',selectedIndex:0,listTop:0,reader:null,
+      selectedUid:'claude:a',selectedIndex:0,reader:null,
     })
     return <Text>{state.rows[state.selected]?.uid}</Text>
   }

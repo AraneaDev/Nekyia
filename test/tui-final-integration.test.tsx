@@ -25,7 +25,7 @@ function setup(extra:Record<string,unknown>={}){
  db.upsertRef(ref);db.upsertDoc({ref,prompts:['tenant retries private retained text'],prose:['retained reply'],files:['src/legacy.ts'],truncated:false,...extra})
  return {db,ref}
 }
-const restore=(uid='claude:a'):PickerRestore=>({text:'',filters:clearedFilters(),selectedUid:uid,selectedIndex:0,listTop:0,reader:{anchor:{uid,ordinal:null,offset:0,fallbackLine:0},findText:'',hitIndex:-1}})
+const restore=(uid='claude:a'):PickerRestore=>({text:'',filters:clearedFilters(),selectedUid:uid,selectedIndex:0,reader:{anchor:{uid,ordinal:null,offset:0,fallbackLine:0},findText:'',hitIndex:-1}})
 function mount(db:IndexDb,extra:Partial<React.ComponentProps<typeof App>>={}){return render(<App db={db} cfg={DEFAULT_CONFIG} adapters={[native]} cwd="/" now={now} rows={30} columns={100} onExec={()=>{}} checkResumePlan={()=>({ok:true})} checkHandoffPlan={()=>({ok:true})} {...extra}/>)}
 test('mounted Filters Ctrl+U clears draft without clearing committed time or abandoning dialog',async()=>{
  const {db}=setup();let state:PickerRestore|undefined

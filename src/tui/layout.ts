@@ -1,26 +1,5 @@
 import type { LayoutState } from '../core/layout-state'
 
-/** Space assigned to the virtual list and selected preview, excluding chrome. */
-export interface PaneLayout {
-  mode: 'stack' | 'compact' | 'split'
-  listWidth: number
-  previewWidth: number
-  bodyRows: number
-  statsWidth: number
-}
-
-/** Reserve stats first so opening them never displaces a side preview. */
-export function paneLayout(columns: number, rows: number, chromeRows: number, showStats = true, stacked = false): PaneLayout {
-  const bodyRows = Math.max(1, rows - chromeRows)
-  const statsWidth = showStats && columns >= 140 && rows >= 18 ? 26 : 0
-  const available = columns - (statsWidth ? statsWidth + 2 : 0)
-  if (!stacked && available >= 112 && rows >= 18) {
-    const listWidth = Math.floor(available * 0.53)
-    return { mode: 'split', listWidth, previewWidth: available - listWidth - 2, bodyRows, statsWidth }
-  }
-  return { mode: rows < 12 ? 'compact' : 'stack', listWidth: available, previewWidth: columns, bodyRows, statsWidth }
-}
-
 /** Where every part of the browse view goes. Pane widths leave out the one-column separators between them. */
 export interface BrowseLayout {
   /** Title, search and status share one line, or search has a line of its own. */
@@ -43,6 +22,8 @@ const MIN_PREVIEW = 30
 /** 100 columns of text and one of padding on either side: longer lines are hard to read. */
 const WIDEST_AUTO_PREVIEW = 102
 const FILES_WIDTH = 64
+/** Rows a preview can put to use before a longer list is the better use of them. */
+const LONGEST_PREVIEW = 20
 
 /** Decides the browse view from the terminal size and the user's own arrangement. */
 export function browseLayout(columns: number, rows: number, state: LayoutState): BrowseLayout {
@@ -76,9 +57,10 @@ export function moveRule(layout: BrowseLayout, delta: number): number {
 /**
  * Divides the body between a list and the preview below it. The list takes what
  * its content needs, within limits, so a short list leaves the preview room.
+ * One row goes to the rule between them, also where the frame has no other rules.
  */
-export function stackRows(bodyRows: number, listLines: number, rules: boolean): { list: number; preview: number } {
-  const list = Math.max(1, Math.min(Math.floor(bodyRows / 2), 12, Math.max(5, listLines)))
-  const preview = bodyRows - list - (rules ? 1 : 0)
+export function stackRows(bodyRows: number, listLines: number): { list: number; preview: number } {
+  const list = Math.max(1, Math.min(Math.floor(bodyRows / 2), Math.max(12, bodyRows - LONGEST_PREVIEW), Math.max(5, listLines)))
+  const preview = bodyRows - list - 1
   return preview > 0 ? { list, preview } : { list: bodyRows, preview: 0 }
 }
