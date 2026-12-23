@@ -11,7 +11,7 @@ import { readerLayout, type ReaderLayout } from './layout'
 import { Line, Lines } from './Line'
 import { clientColor } from './List'
 import {
-  anchorLine, buildHistoryLines, findHistory, HEADING_OFFSET, hitRowsOf, lastUpTo, litLine, looseLines, nextHit, promptRows, rail, readerTurns,
+  anchorLine, buildHistoryLines, findHistory, HEADING_OFFSET, hitRowsOf, lastUpTo, litLine, looseLines, nextHit, promptRows, rail, readerTurns, splitVowels,
   type HistoryHit, type HistoryLine, type ReaderTurn,
 } from './reader-lines'
 import { cutLine, lineWidth, wrapLine, type RichLine, type Segment } from './rich-text'
@@ -180,7 +180,7 @@ export function History({
   const layout = readerLayout(width, height, height >= 4 ? notices.length : 0, turns.some(turn => turn.number !== undefined))
   const { textColumns, bodyRows, bodyWidth, roomy, airy, margin, gap } = layout
   const padding = roomy ? 1 : 0
-  const title = session?.title ? ellipsizedDisplayText(session.title, textColumns) : ''
+  const title = session?.title ? ellipsizedDisplayText(splitVowels(session.title), textColumns) : ''
   const head: RichLine[] = session && layout.titled ? [[{ text: title || 'Untitled session', tone: 'bold' }], cutLine(metaLine(session, now), textColumns), []] : []
   const room = Math.max(1, bodyRows - 2 * padding - head.length)
   // Two columns before the text, where a prompt has its bar.
@@ -217,7 +217,7 @@ export function History({
       const at = lastUpTo(prompts.length, index => prompts[index]!.row, row)
       if (at >= 0) counts[at]!++
     }
-    return prompts.map(({ number, row }, at) => ({ number, row, text: (texts.get(number) ?? '').replace(/\s+/gu, ' ').trim(), hits: counts[at]! }))
+    return prompts.map(({ number, row }, at) => ({ number, row, text: splitVowels(texts.get(number) ?? '').replace(/\s+/gu, ' ').trim(), hits: counts[at]! }))
   }, [turns, prompts, hitRows])
 
   /** The position of a rendered row. */
@@ -237,8 +237,9 @@ export function History({
       const row = anchorLine(lines, previous)
       const own = promptAt(row)
       // From the middle of an answer, back is the start of its own prompt first.
+      if (delta > 0 && own === prompts.length - 1) return previous
       const next = delta < 0 && own >= 0 && row > prompts[own]!.row ? own : own + delta
-      const target = prompts[Math.min(prompts.length - 1, next)]
+      const target = prompts[next]
       return target ? at(target.row) : next < 0 && lines.length ? at(0) : previous
     })
   }

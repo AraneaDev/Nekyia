@@ -50,11 +50,13 @@ export function readerTurns(turns: readonly RetainedTurn[]): { turns: ReaderTurn
   turns.forEach((turn, index) => {
     const prompt = typed.get(turn.ordinal)
     const previous = shown.at(-1)
-    const next = turns[index + 1]
-    // Of a prompt that was stored twice the last one counts, and of a reply the first.
-    if (!prompt && next && turn.role === 'user' && typed.has(next.ordinal) && typedPrompt(turn.text) === typed.get(next.ordinal)!.text) {
-      aliases.set(turn.ordinal, next.ordinal)
-      return
+    // Of a prompt that was stored more than once the last one counts, and of a reply the first.
+    if (!prompt && turn.role === 'user') {
+      const text = typedPrompt(turn.text)
+      let next = index + 1
+      while (text && turns[next]?.role === 'user' && !typed.has(turns[next]!.ordinal) && typedPrompt(turns[next]!.text) === text) next++
+      const kept = text ? turns[next] : undefined
+      if (kept && typed.get(kept.ordinal)?.text === text) { aliases.set(turn.ordinal, kept.ordinal); return }
     }
     const copy = !prompt && index > 0 && turns[index - 1]!.role === turn.role && turns[index - 1]!.text === turn.text
     if (copy || !turn.text.trim()) { if (previous) aliases.set(turn.ordinal, previous.ordinal); return }
@@ -66,14 +68,62 @@ export function readerTurns(turns: readonly RetainedTurn[]): { turns: ReaderTurn
   return { turns: shown, aliases }
 }
 
-/** Literal Unicode matching retains the database text's UTF-16 offsets. */
+/** The text of a turn as it shows, in stretches that know where they start in the stored turn. */
+interface ShownText { ordinal: number; text: string; parts: { index: number; at: number }[] }
+
+/** Wide enough that hardly a line wraps, which leaves little to put together again. */
+const SEARCH_COLUMNS = 512
+const shownTexts = new WeakMap<readonly ReaderTurn[], ShownText[]>()
+
+/**
+ * Collects what the reader shows of each turn, without the marks it leaves
+ * out: what can be read can be found, and nothing else is.
+ */
+function shownText(turns: readonly ReaderTurn[]): ShownText[] {
+  const known = shownTexts.get(turns)
+  if (known) return known
+  const sources = new Map(turns.map(turn => [turn.ordinal, turn]))
+  const texts = new Map<number, ShownText>()
+  let end = 0
+  for (const { line, ordinal, kind } of buildHistoryLines(turns, SEARCH_COLUMNS)) {
+    if (ordinal === null || kind === 'heading' || kind === 'spacer') continue
+    let shown = texts.get(ordinal)
+    const first = !shown
+    if (!shown) { shown = { ordinal, text: '', parts: [] }; texts.set(ordinal, shown) }
+    let join = ''
+    if (!first) {
+      const { text, from = 0 } = sources.get(ordinal)!
+      const next = line.find(part => part.at !== undefined)?.at ?? end
+      // A row ends at a line break, at a space, or in the middle of a long word.
+      join = next <= end ? '' : text.slice(end - from, next - from).includes('\n') ? '\n' : ' '
+    }
+    for (const part of line) {
+      if (part.at === undefined) { if (part !== line[0]) join = '\n'; continue }
+      if (join) { shown.parts.push({ index: shown.text.length, at: end }); shown.text += join; join = '' }
+      shown.parts.push({ index: shown.text.length, at: part.at })
+      shown.text += part.text
+      end = part.at + part.text.length
+    }
+  }
+  const all = [...texts.values()]
+  shownTexts.set(turns, all)
+  return all
+}
+
+/** Literal Unicode matching in what shows, with UTF-16 offsets into the stored text. */
 export function findHistory(turns: readonly ReaderTurn[], text: string): HistoryHit[] {
   if (!text) return []
-  const escaped = text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
-  const expression = new RegExp(escaped, 'giu')
-  return turns.flatMap(turn => [...turn.text.matchAll(expression)].map(match => ({
-    ordinal: turn.ordinal, start: (turn.from ?? 0) + match.index, end: (turn.from ?? 0) + match.index + match[0].length,
-  })))
+  const expression = new RegExp(splitVowels(text).replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'), 'giu')
+  return shownText(turns).flatMap(({ ordinal, text: shown, parts }) => {
+    /** Where a shown character stands in the stored turn. */
+    const source = (index: number): number => {
+      const part = parts[lastUpTo(parts.length, at => parts[at]!.index, index)]!
+      return part.at + index - part.index
+    }
+    return [...shown.matchAll(expression)].map(match => ({
+      ordinal, start: source(match.index), end: source(match.index + match[0].length - 1) + 1,
+    }))
+  })
 }
 
 /** Move through hits with wraparound; an empty result has no selected hit. */
@@ -85,8 +135,19 @@ export function nextHit(index: number, count: number, direction: 1 | -1): number
 
 const bidi = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u206f\ufeff]/u
 const control = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u
+/**
+ * Two vowels that the drawing library counts a column short. Written as the two
+ * marks they consist of they look the same, and everyone agrees on their width.
+ */
+const VOWELS: Readonly<Record<string, string>> = { '\u0e33': '\u0e4d\u0e32', '\u0eb3': '\u0ecd\u0eb2' }
+
+/** Writes the vowels that are measured wrong as their two marks. */
+export function splitVowels(text: string): string {
+  return text.replace(/[\u0e33\u0eb3]/gu, vowel => VOWELS[vowel]!)
+}
+
 /** Text that shows as it is stored. */
-const CLEAN = /^[^\u0000-\u0009\u000b-\u001f\u007f-\u009f\u2028\u2029\u061c\u200e\u200f\u202a-\u202e\u2066-\u206f\ufeff]*$/u
+const CLEAN = /^[^\u0e33\u0eb3\u0000-\u0009\u000b-\u001f\u007f-\u009f\u2028\u2029\u061c\u200e\u200f\u202a-\u202e\u2066-\u206f\ufeff]*$/u
 
 /** Text that shows as it is stored has every character in its own place. */
 const same = (at: number): number => at
@@ -99,7 +160,7 @@ function safeText(text: string): { safe: string; locate: (at: number) => number 
   for (let index = 0; index < text.length;) {
     const char = String.fromCodePoint(text.codePointAt(index)!)
     if (!bidi.test(char) && !(char === '\r' && text[index + 1] === '\n')) {
-      const replacement = char === '\n' ? '\n' : char === '\t' ? '  ' : control.test(char) ? ' ' : char
+      const replacement = char === '\n' ? '\n' : char === '\t' ? '  ' : control.test(char) ? ' ' : VOWELS[char] ?? char
       safe += replacement
       for (let unit = 0; unit < replacement.length; unit++) offsets.push(index + Math.min(unit, char.length - 1))
     }
@@ -143,7 +204,10 @@ export function buildHistoryLines(turns: readonly ReaderTurn[], columns: number,
     if (turn.label) lines.push({ line: [{ text: turn.label, tone: 'title' }], ordinal, offset: HEADING_OFFSET, endOffset: HEADING_OFFSET, kind: 'heading' })
     if (prompt && airy) blank(HEADING_OFFSET, 'prompt')
     const { safe, locate } = safeText(turn.text)
-    const rows = layoutRows(safe, prompt ? Math.max(1, width - PROMPT_COLUMNS) : width, true)
+    const room = prompt ? Math.max(1, width - PROMPT_COLUMNS) : width
+    let rows = layoutRows(safe, room, true)
+    // Text that is nothing but marks, such as an empty block of code, shows as it is.
+    if (!rows.length) rows = wrapLine([{ text: safe.trim().replaceAll('\n', ' '), tone: 'plain', at: safe.length - safe.trimStart().length }], room).map(line => ({ line, at: line[0]?.at ?? 0 }))
     rows.forEach((row, index) => {
       const line = row.line.flatMap(part => located(part, locate, from))
       const last = line.findLast(part => part.at !== undefined)
@@ -165,8 +229,8 @@ export function looseLines(texts: readonly string[], columns: number, kind: Hist
 }
 
 /** Lights the hits inside one row, the current one brighter than the rest. */
-export function litLine({ line, ordinal }: HistoryLine, hits: readonly HistoryHit[], current: HistoryHit | undefined): RichLine {
-  const own = hits.filter(hit => hit.ordinal === ordinal)
+export function litLine({ line, ordinal, legacyOrdinal }: HistoryLine, hits: readonly HistoryHit[], current: HistoryHit | undefined): RichLine {
+  const own = hits.filter(hit => hit.ordinal === (legacyOrdinal ?? ordinal))
   if (!own.length) return line
   return line.flatMap((part): Segment[] => {
     if (part.at === undefined) return [part]
