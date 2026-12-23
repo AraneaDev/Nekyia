@@ -8,7 +8,7 @@ import {Details} from '../src/tui/Details'
 import {clearedFilters} from '../src/tui/state'
 import type {SessionDetail} from '../src/core/session-detail'
 const tick=()=>new Promise(resolve=>setTimeout(resolve,15))
-const detail:SessionDetail={uid:'legacy:a',turns:[],latestUser:'😀'.repeat(100),latestReply:'retained reply\n'.repeat(25),ordered:false,fileCount:null,fileCountCapped:false,reasons:['source-missing','legacy-text','reader-cap']}
+const detail:SessionDetail={uid:'legacy:a',turns:[],latestUser:'😀'.repeat(100),latestReply:'retained reply\n'.repeat(25),ordered:false,fileCount:null,fileCountCapped:false,files:{recorded:false,atLeast:false,edited:0,read:0,unknown:0,entries:[]},prompts:{atLeast:false,total:0,lines:[]},reasons:['source-missing','legacy-text','reader-cap']}
 for(const columns of [40,60,80,120,160])for(const rows of [8,12,16,24,40]){
  test(`action, filter, capped legacy history and missing-source details fit ${columns} columns by ${rows} rows`,async()=>{
   const variants=[

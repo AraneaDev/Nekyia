@@ -47,6 +47,8 @@ export const TURN_SCHEMA_VERSION = 3
  * index opened by a path that cannot migrate may still be stamped below this.
  */
 export const FILE_EVENT_SCHEMA_VERSION = 4
+/** What the stored operations say became of one file. */
+export type FileState = 'edited' | 'read' | 'unknown'
 /** How long a statement waits for another process's lock; SQLite otherwise gives up instantly. */
 const BUSY_TIMEOUT_MS = 5_000
 
@@ -1118,6 +1120,45 @@ export class IndexDb {
       WHERE uid = ? ORDER BY path COLLATE BINARY LIMIT ?
     `).all(uid, rowLimit + 1) as Array<{ path: string }>
     return { paths: rows.slice(0, rowLimit).map(row => row.path), capped: rows.length > rowLimit }
+  }
+
+  /**
+   * What became of each file in one session, decided over every stored
+   * operation: a file is edited when any of them changed it, whatever else
+   * happened to it. The counts are exact; only the list of files is limited.
+   */
+  fileSummaryForUid(uid: string, limit = 200): {
+    files: Array<{ path: string; state: FileState }>; edited: number; read: number; unknown: number
+  } {
+    const events = this.schemaVersion() >= FILE_EVENT_SCHEMA_VERSION
+      ? `SELECT path, CASE WHEN kind IN ('write', 'edit', 'delete', 'move') THEN 2 WHEN kind = 'read' THEN 1 ELSE 0 END AS weight
+         FROM session_file_event WHERE uid = ?1 UNION ALL`
+      : ''
+    const rows = this.db.query(`
+      WITH operation AS (${events} SELECT path, 0 AS weight FROM session_file WHERE uid = ?1),
+      file AS (SELECT path, MAX(weight) AS weight FROM operation GROUP BY path)
+      SELECT substr(path, 1, 2048) AS path, weight,
+        SUM(weight = 2) OVER () AS edited, SUM(weight = 1) OVER () AS read, SUM(weight = 0) OVER () AS unknown
+      FROM file ORDER BY weight DESC, path COLLATE BINARY LIMIT ?2
+    `).all(uid, Math.max(1, Math.floor(limit))) as Array<{ path: string; weight: number; edited: number; read: number; unknown: number }>
+    const states: FileState[] = ['unknown', 'read', 'edited']
+    return {
+      files: rows.map(row => ({ path: row.path, state: states[row.weight]! })),
+      edited: rows[0]?.edited ?? 0, read: rows[0]?.read ?? 0, unknown: rows[0]?.unknown ?? 0,
+    }
+  }
+
+  /** The start of each of the newest prompts, numbered from the first prompt in the session. */
+  promptLines(uid: string, limit = 200): { total: number; prompts: Array<{ number: number; text: string }> } {
+    if (this.schemaVersion() < TURN_SCHEMA_VERSION) return { total: 0, prompts: [] }
+    const { total } = this.db.query(`
+      SELECT COUNT(*) AS total FROM session_turn WHERE uid = ? AND role = 'user'
+    `).get(uid) as { total: number }
+    const rows = this.db.query(`
+      SELECT substr(text, 1, 512) AS text FROM session_turn
+      WHERE uid = ? AND role = 'user' ORDER BY ordinal DESC LIMIT ?
+    `).all(uid, Math.max(1, Math.floor(limit))) as Array<{ text: string }>
+    return { total, prompts: rows.map((row, at) => ({ number: total - at, text: row.text })).reverse() }
   }
 
   /** One session's recorded file facets, as stored. */
