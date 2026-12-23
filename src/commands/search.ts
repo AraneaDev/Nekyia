@@ -1,11 +1,13 @@
 import { existsSync } from 'node:fs'
-import { indexPath, loadConfigChecked } from '../config'
+import { indexPath, loadConfigChecked, type Config } from '../config'
 import { IndexDb } from '../core/db'
 import { defaultOnPath, presentations } from '../core/launcher'
-import { query } from '../core/query'
+import { filterRows, query, readSessionSnapshot, type QueryOpts } from '../core/query'
 import { loadManifests } from '../manifests/load'
 import { formatRow } from '../render'
 import { serializeSearchRow } from '../agent-contract'
+import { boundedDisplayText } from '../tui/text'
+import { shortId } from './find-session'
 
 /** Everything the search command accepts, mirroring its flags. */
 export interface SearchOptions {
@@ -50,6 +52,15 @@ export function publicRow(
   return serializeSearchRow({ ...row, ...quality }, sourcePaths)
 }
 
+/** How much a search without an answer went through, so that it can be told from an index that does not go back far enough. */
+function searchedText(db: IndexDb, cfg: Config, wanted: QueryOpts): string {
+  if (!wanted.text) return ''
+  const searched = filterRows(db, cfg, readSessionSnapshot(db), { ...wanted, cwd: undefined })
+  if (!searched.length) return ''
+  const oldest = searched.reduce((least, { endedAt }) => endedAt > 0 && endedAt < least ? endedAt : least, Date.now())
+  return `; searched ${searched.length} session${searched.length === 1 ? '' : 's'}, the oldest from ${new Date(oldest).toISOString().slice(0, 10)}`
+}
+
 /** Searches from the terminal, printing a table or machine-readable JSON. */
 export async function runSearch(opts: SearchOptions = {}): Promise<number> {
   // A search is never stopped by a config it cannot read, but it does say so:
@@ -70,7 +81,7 @@ export async function runSearch(opts: SearchOptions = {}): Promise<number> {
   // that suppresses the first-run consent flow.
   const db = IndexDb.openReadonly(path)
   try {
-    const rows = query(db, cfg, {
+    const wanted: QueryOpts = {
       text: opts.text,
       cwd: opts.cwd,
       client: opts.client,
@@ -81,7 +92,8 @@ export async function runSearch(opts: SearchOptions = {}): Promise<number> {
       since: opts.since,
       until: opts.until,
       presentation: presentations(loadManifests().manifests, cfg, defaultOnPath()),
-    })
+    }
+    const rows = query(db, cfg, wanted)
     if (opts.json) {
       // The search itself reads the narrow row shape, which leaves provenance
       // unread. Only the rows that are actually printed are read back in full,
@@ -109,10 +121,14 @@ export async function runSearch(opts: SearchOptions = {}): Promise<number> {
       // pipeline wants from an empty result.
       for (const row of rows) console.log(row.uid)
     } else if (rows.length === 0) {
-      console.error('no sessions matched')
+      // An empty answer in one directory reads as "it does not exist", so it says where it does.
+      const elsewhere = opts.cwd === undefined ? 0 : query(db, cfg, { ...wanted, cwd: undefined, limit: undefined }).length
+      console.error(elsewhere ? `no sessions matched in this directory; --all finds ${elsewhere} elsewhere` : `no sessions matched${searchedText(db, cfg, wanted)}`)
     } else {
       const now = Date.now()
-      for (const row of rows) console.log(formatRow(row, now))
+      const ids = rows.map((row) => boundedDisplayText(shortId(db, row.nativeId), 64))
+      const width = Math.max(...ids.map((id) => id.length))
+      rows.forEach((row, at) => { console.log(formatRow(row, now, ids[at]!.padEnd(width))) })
     }
     return 0
   } finally {

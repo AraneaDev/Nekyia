@@ -1,0 +1,14 @@
+{
+  "name": "nekyia",
+  "displayName": "Nekyia",
+  "version": "1.6.1",
+  "description": "Lets the agent search your earlier sessions, from every agent CLI on this machine, with the nek command.",
+  "author": {
+    "name": "AraneaDev",
+    "url": "https://github.com/AraneaDev"
+  },
+  "homepage": "https://aranea.dev/tools/nekyia",
+  "repository": "https://github.com/AraneaDev/Nekyia",
+  "license": "MIT",
+  "keywords": ["sessions", "search", "history", "resume", "handoff"]
+}

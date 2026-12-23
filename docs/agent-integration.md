@@ -6,6 +6,19 @@ only after checking the result's quality state. This document describes the
 stable, versioned machine-readable interface; for the human-facing CLI workflow,
 see the [resume guide](./resume.md).
 
+## Teach your agent
+
+`nek skill` prints a skill: instructions that tell a coding agent when and how to search your earlier sessions. Save it where your agent looks for skills. Claude Code reads the first directory, Codex and several others the second:
+
+```bash
+mkdir -p ~/.claude/skills/nekyia && nek skill > ~/.claude/skills/nekyia/SKILL.md
+mkdir -p ~/.agents/skills/nekyia && nek skill > ~/.agents/skills/nekyia/SKILL.md
+```
+
+Then ask for earlier work as you would ask a colleague: "what did we decide about the retry budget last month?" Run the same line again after an update of Nekyia to get the new version.
+
+The agent reads parts of your old sessions, and what it reads goes to its model provider like the rest of your conversation. That can include sessions you had with another provider. [Exclude directories](./privacy.md) that no agent should see.
+
 ## Search
 
 ```bash
@@ -33,6 +46,8 @@ on human-readable messages:
 }
 ```
 
+`nek list --json` returns rows of the same shape without a query, newest first.
+
 Important limitation codes include:
 
 - `source-missing`: the original transcript is gone, but the indexed copy remains;
@@ -59,6 +74,21 @@ the budget.
 This is historical evidence, not a resumed native session. It does not contain
 tool output, file snapshots, or native tool state. The current repository and
 current instructions take precedence over it.
+
+The start of a uid is enough. If it fits several sessions, the error code is
+`session-ambiguous`.
+
+## Figures
+
+```bash
+nek stats --all --json
+```
+
+The response adds up one directory, or everything with `--all`: `sessions`,
+`thisWeek`, `days` (the last 28 local calendar days), `clients` with their
+share, `prompts`, `filesEdited` and `busiest`. `prompts` and `filesEdited` are
+null when no client recorded them, and have `complete: false` when some sessions
+did not.
 
 ## Handoff
 

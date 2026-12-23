@@ -11,67 +11,18 @@ import { parseTimeBound, validateTimeRange, type TimeRange } from './core/time-r
 import type { ResumeOptions } from './commands/resume'
 import type { DoctorOptions } from './commands/doctor'
 import type { PruneOptions } from './commands/privacy'
-import { isSafeClientId, parseUid, UNSAFE_UID_TEXT } from './types'
+import { isSafeClientId, UNSAFE_UID_TEXT } from './types'
 import { boundedDisplayText } from './tui/text'
 import { emitAgentError } from './agent-contract'
+import { commandHelp, isCommand, USAGE, type CommandName } from './cli-help'
+import { SHELLS, type Shell } from './completion'
+import type { StatsOptions } from './commands/stats'
+import { isUidText } from './commands/find-session'
 
-/** The help text, and the single source of truth for the command surface. */
-export const USAGE = `nekyia - search every agent CLI session on your machine and resume the right one
+export { USAGE }
 
-usage:
-  nekyia                        open the picker
-  nekyia search <query>         search without the picker
-  nekyia blame <path>           list recent sessions that touched this file
-  nekyia timeline [--dir <p>]   what happened to files in a directory, in order
-  nekyia last                   resume or re-brief the latest session here
-  nekyia resume <uid>           resume or re-brief one session; the start of its uid is enough
-  nekyia repair <file.jsonl> [--apply]  preview malformed rows or back up and remove them
-  nekyia index [--rebuild]      refresh the index
-  nekyia show <uid>             print a deterministic handover as markdown or JSON
-  nekyia handoff <uid> --to <client>  start a fresh client with indexed context
-  nekyia doctor                 report what was found and what could not be read
-  nekyia forget <uid>           remove one session from the index
-  nekyia prune --missing        remove sessions whose source is gone
-  nekyia exclude <glob>         never index a directory again
-  nekyia --version              print the version and where this came from
-
-options:
-  --client <id>     only this client
-  --file <path>     only sessions that touched a matching path
-  --sort <mode>     auto | recent | relevance
-  --all             ignore the current directory scope
-  --limit <n>       maximum rows (default 40)
-  --json            machine-readable output
-  --ids             print only session ids, one per line, for show and forget
-  --max-chars <n>   brief budget for show/handoff (default 40000; prompts retained)
-  --to <client>     target client for handoff
-  --dry-run         print the planned command, including context (handoff, resume)
-  --intent <mode>   continue (default) or review, for handoff
-  --note <text>     custom framing for the target, in place of --intent (handoff, 2000 chars max)
-  --sniff           inspect likely unsupported stores (doctor only)
-  --emit-manifest <path>  write a draft for the first sniffed store (doctor only)
-  --dir <path>      directory a timeline covers (default: the current one)
-  --since <when>    inclusive session bound (search, blame, timeline)
-  --until <when>    exclusive session bound (search, blame, timeline)
-
-Time bounds accept 30m, 12h, 2d, 3w, UTC dates such as 2026-10-01, or ISO times
-with a timezone such as 2026-10-07T14:00:00+02:00. Sessions match when their
-activity overlaps the window; undated sessions are excluded only when filtered.
-Use --until 2026-10-08 to include October 7.
-
-blame takes --client, --limit, --ids, --json, --since, and --until: it always
-searches every directory, newest first, for the one file the path resolves to.
-
-timeline groups events by session because ordering inside a session is exact
-and ordering between them is by end time only. It reads the index, never a
-transcript. Time bounds select whole session groups, not individual operations.
-
-handoff uses the last indexed context. The target may send it to its configured
-model provider. --dry-run does not check installation; its output contains the
-brief. Use --dry-run --json for { cmd, args, cwd, briefChars } without launching.
---intent review asks the target to critique the session rather than continue
-it; --note replaces that framing with your own text.
-`
+/** Rows `list` prints when it is not told how many. */
+const LIST_ROWS = 20
 
 /** Represents an error originating from CLI argument parsing or command validation. */
 class CliError extends Error {}
@@ -99,9 +50,6 @@ const OPTIONS = {
   since: { type: 'string' },
   until: { type: 'string' },
 } as const
-
-/** Every subcommand the CLI answers to; anything else is an unknown command. */
-const COMMANDS = ['repair', 'index', 'search', 'blame', 'timeline', 'last', 'resume', 'show', 'handoff', 'doctor', 'forget', 'prune', 'exclude']
 
 /** Parses CLI arguments into typed options and positional arguments. */
 function parse(args: string[]) {
@@ -151,6 +99,10 @@ function timeRange(values: { since?: string; until?: string }, now: number): Tim
  */
 export type CliPlan =
   | { kind: 'usage' }
+  | { kind: 'help'; command: CommandName }
+  | { kind: 'skill' }
+  | { kind: 'completion'; shell: Shell }
+  | { kind: 'stats'; options: StatsOptions }
   | { kind: 'version' }
   | { kind: 'pick' }
   | { kind: 'unknown'; command: string }
@@ -181,7 +133,18 @@ export function planCli(argv: string[], cwd: string = process.cwd(), now: number
     return { kind: 'version' }
   }
   if (!subcommand) return { kind: 'pick' }
-  if (!COMMANDS.includes(subcommand)) return { kind: 'unknown', command: subcommand }
+  if (!isCommand(subcommand)) return { kind: 'unknown', command: subcommand }
+  // Looked for before anything is judged, so that a call that is still wrong can ask how it should be.
+  const end = argv.indexOf('--')
+  if (argv.slice(1, end < 0 ? undefined : end).some((arg) => arg === '--help' || arg === '-h')) {
+    return { kind: 'help', command: subcommand }
+  }
+  if (subcommand === 'help') {
+    const [name, ...more] = argv.slice(1)
+    if (more.length || name?.startsWith('-')) throw new CliError('help takes the name of one command')
+    if (name === undefined) return { kind: 'usage' }
+    return isCommand(name) ? { kind: 'help', command: name } : { kind: 'unknown', command: name }
+  }
 
   if (subcommand === 'repair') {
     let args
@@ -218,9 +181,7 @@ export function planCli(argv: string[], cwd: string = process.cwd(), now: number
     if (UNSAFE_UID_TEXT.test(uid)) {
       throw new CliError('uid must not contain control characters')
     }
-    try {
-      parseUid(uid)
-    } catch {
+    if (!isUidText(uid)) {
       throw new CliError(`malformed uid: ${boundedDisplayText(uid, 128)}`)
     }
     if (!values.to) throw new CliError('handoff requires --to <client>')
@@ -247,6 +208,37 @@ export function planCli(argv: string[], cwd: string = process.cwd(), now: number
         dryRun: values['dry-run'] === true, json: values.json === true,
         intent: values.intent as HandoffIntent | undefined, note: values.note,
       },
+    }
+  }
+
+  if (subcommand === 'skill') {
+    if (positionals.length > 0 || present(values, ALL)) throw new CliError('skill does not accept arguments')
+    return { kind: 'skill' }
+  }
+  if (subcommand === 'completion') {
+    const shell = SHELLS.find((name) => name === positionals[0])
+    if (!shell || positionals.length !== 1) throw new CliError('completion needs a shell: bash, zsh or fish')
+    if (present(values, ALL)) throw new CliError('completion does not accept options')
+    return { kind: 'completion', shell }
+  }
+  if (subcommand === 'list' || subcommand === 'stats') {
+    if (positionals.length > 0) {
+      throw new CliError(`${subcommand} takes no query; use "nekyia search" to search`)
+    }
+    const known = ['client', 'all', 'dir', 'since', 'until', 'json', ...(subcommand === 'list' ? ['limit', 'ids'] : [])]
+    if (present(values, ALL.filter((key) => !known.includes(key)))) {
+      throw new CliError(`only ${known.map((key) => `--${key}`).join(', ')} can be used with ${subcommand}`)
+    }
+    if (values.all === true && values.dir !== undefined) throw new CliError('--all and --dir cannot be combined')
+    if (values.ids === true && values.json === true) throw new CliError('--ids cannot be combined with --json')
+    const options = {
+      cwd: values.all ? undefined : resolve(cwd, values.dir ?? '.'),
+      client: values.client, json: values.json === true, ...timeRange(values, now),
+    }
+    if (subcommand === 'stats') return { kind: 'stats', options }
+    return {
+      kind: 'search',
+      options: { ...options, sort: 'recent', limit: positiveLimit(values.limit) ?? LIST_ROWS, ids: values.ids === true },
     }
   }
 
@@ -319,9 +311,7 @@ export function planCli(argv: string[], cwd: string = process.cwd(), now: number
     if (/[\u0000-\u001f\u007f-\u009f]/u.test(positionals[0])) {
       throw new CliError('uid must not contain control characters')
     }
-    try {
-      parseUid(positionals[0])
-    } catch {
+    if (!isUidText(positionals[0])) {
       throw new CliError(`malformed uid: ${positionals[0]}`)
     }
     if (present(values, ['client', 'file', 'sort', 'limit', 'all', 'ids', 'rebuild', 'yes', 'quiet', 'sniff', 'emit-manifest', 'missing', 'dir', 'since'])) {
@@ -461,6 +451,23 @@ async function dispatch(argv: string[]): Promise<number> {
     case 'usage':
       console.log(USAGE)
       return 0
+    case 'help':
+      console.log(commandHelp(plan.command))
+      return 0
+    case 'skill': {
+      const { runSkill } = await import('./commands/skill')
+      return runSkill()
+    }
+    case 'completion': {
+      const { completionScript } = await import('./completion')
+      const { loadManifests } = await import('./manifests/load')
+      process.stdout.write(completionScript(plan.shell, loadManifests().manifests.map(({ id }) => id)))
+      return 0
+    }
+    case 'stats': {
+      const { runStats } = await import('./commands/stats')
+      return runStats(plan.options)
+    }
     case 'version': {
       const pkg = await import('../package.json', { with: { type: 'json' } })
         .then((module) => module.default as { version?: string })
@@ -523,7 +530,7 @@ export async function main(argv: string[]): Promise<number> {
   try {
     return await dispatch(argv)
   } catch (error) {
-    const jsonCommands = new Set(['search', 'blame', 'show', 'handoff', 'timeline', 'doctor'])
+    const jsonCommands = new Set(['search', 'list', 'stats', 'blame', 'show', 'handoff', 'timeline', 'doctor'])
     const json = jsonCommands.has(argv[0] ?? '') && argv.some((arg) => arg === '--json')
     if (error instanceof CliError) {
       if (json) {

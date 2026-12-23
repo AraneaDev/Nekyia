@@ -43,8 +43,8 @@ test('show names control characters as the reason it refused a uid', async () =>
 
 test('show names a malformed uid, and quotes back the value it rejected', async () => {
   const errors = captureErrors()
-  expect(await runShow({ uid: 'no-separator' })).toBe(2)
-  expect(errors).toEqual(['error: malformed uid: no-separator'])
+  expect(await runShow({ uid: 'no-session:' })).toBe(2)
+  expect(errors).toEqual(['error: malformed uid: no-session:'])
 })
 
 test('show rejects a uid with an empty half rather than treating it as absent', async () => {
