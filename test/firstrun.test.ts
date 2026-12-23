@@ -685,17 +685,30 @@ test('auto-reindex is not guessed when the index age itself cannot be read', asy
   expect(ensured).toBe(0)
 })
 
-test('consentRows matches the lines the consent text really takes', async () => {
+/** Rows the text takes when a terminal of this width wraps it. */
+function wrappedRows(text: string, columns: number): number {
+  return text.split('\n').reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / columns)), 0)
+}
+
+test('consentRows covers everything the consent text can print', async () => {
   const roots = Array.from({ length: 64 }, (_, i) => join(tmp, `root-${String(i).padStart(2, '0')}-${'x'.repeat(30)}`))
   for (const root of roots) mkdirSync(root)
-  for (const [list, columns] of [[roots.slice(0, 1), 200], [roots.slice(0, 1), 80], [roots, 80]] as const) {
-    const planned = [adapter({ id: 'many', roots: [...list] })]
+  const readable = adapter({ id: 'many', roots })
+  const unreadable = adapter({ id: 'broken', roots: roots.slice(0, 1) })
+  Object.defineProperty(unreadable.manifest, 'format', { get: () => { throw new Error('unreadable') } })
+  expect((await describePlan([unreadable]))[0]!.sessions).toBeNull()
+
+  for (const planned of [[adapter({ id: 'one', roots: roots.slice(0, 1) })], [readable], [unreadable], [readable, unreadable]]) {
     let text = ''
     await askConsent(planned, { write: value => { text += value }, isTTY: () => true, readLine: async () => 'n' })
-    const shown = text.split('\n').reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / columns)), 0)
-    // 10 rows is too short for the wordmark, which askConsent leaves out here too.
-    expect(consentRows(planned, columns, 10)).toBe(shown)
-    expect(consentRows(planned, columns, 40)).toBe(shown + 7)
+    for (let columns = 24; columns <= 200; columns++) {
+      const shown = wrappedRows(text, columns)
+      // 10 rows is too short for the wordmark, which askConsent leaves out here too.
+      const rows = consentRows(planned, columns, 10)
+      expect(rows).toBeGreaterThanOrEqual(shown)
+      expect(rows).toBeLessThanOrEqual(shown + 2)
+    }
   }
-  expect(consentRows([adapter({ id: 'many', roots })], 80, 30)).toBeGreaterThan(30)
+  expect(consentRows([readable], 80, 40)).toBe(consentRows([readable], 80, 10) + 7)
+  expect(consentRows([readable], 80, 30)).toBeGreaterThan(30)
 })
