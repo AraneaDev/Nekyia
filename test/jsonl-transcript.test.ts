@@ -1909,3 +1909,46 @@ test('a corrupt compressed copy beside its plain transcript is not read', async 
     expect(diagnostics.filter(item => item.level !== 'ok')).toEqual([])
   })
 })
+
+/** Discovers and hydrates one Claude transcript holding these user rows. */
+async function claudePrompts(rows: Array<{ text: string } & Record<string, unknown>>) {
+  let result!: { title: string | null; prompts: string[]; dialogue: string[] }
+  await inTempDir(async (root) => {
+    mkdirSync(join(root, 'projects', 'p'), { recursive: true })
+    writeJsonl(join(root, 'projects', 'p', 'aaaaaaaa-0000-4000-8000-000000000000.jsonl'), rows.map(({ text, ...marks }) => ({
+      type: 'user', cwd: '/p', timestamp: '2026-12-01T10:00:00Z', ...marks, message: { role: 'user', content: text },
+    })))
+    const { refs } = await jsonlTranscript.discover(claude, root)
+    const doc = await jsonlTranscript.hydrate(claude, root, refs[0]!, DEFAULT_CONFIG)
+    result = { title: refs[0]!.title, prompts: doc.prompts, dialogue: (doc.dialogue ?? []).map(turn => turn.text) }
+  })
+  return result
+}
+
+for (const [name, marks] of [
+  ['agent messages are not prompts', { origin: { kind: 'peer' }, promptSource: 'system', isMeta: true }],
+  ['task notifications are not prompts', { origin: { kind: 'task-notification' }, promptSource: 'system' }],
+  ['isMeta alone is enough', { isMeta: true }],
+] as const) {
+  test(name, async () => {
+    expect(await claudePrompts([{ text: 'not typed', ...marks }, { text: 'my question' }]))
+      .toEqual({ title: 'my question', prompts: ['my question'], dialogue: ['my question'] })
+  })
+}
+
+test('script prompts still count', async () => {
+  expect(await claudePrompts([{ text: 'run the check', promptSource: 'sdk' }]))
+    .toEqual({ title: 'run the check', prompts: ['run the check'], dialogue: ['run the check'] })
+})
+
+test('queued and suggested prompts still count', async () => {
+  const human = { origin: { kind: 'human' } }
+  expect((await claudePrompts([
+    { text: 'a', ...human, promptSource: 'queued' }, { text: 'b', ...human, promptSource: 'suggestion_accepted' },
+  ])).prompts).toEqual(['a', 'b'])
+})
+
+test('an unreadable origin counts as unmarked', async () => {
+  expect((await claudePrompts([{ text: 'a', origin: 'peer' }, { text: 'b', origin: { kind: 3 } }])).prompts)
+    .toEqual(['a', 'b'])
+})

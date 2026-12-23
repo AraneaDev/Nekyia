@@ -137,6 +137,19 @@ function firstLine(value: string): string {
 }
 
 /**
+ * Whether a Claude Code user row holds a prompt rather than something the
+ * client put there itself, such as a message from an agent or a skill body.
+ *
+ * Only a mark that says so excludes a row. Older transcripts carry none, and a
+ * prompt sent by a script names no origin, so both still count.
+ */
+function typedByUser(row: Record<string, unknown>): boolean {
+  if (row.isMeta === true || row.promptSource === 'system') return false
+  const kind = isObject(row.origin) ? row.origin.kind : undefined
+  return typeof kind !== 'string' || kind === 'human'
+}
+
+/**
  * Checks if the provided text starts with a known injected input prefix.
  */
 function isInjectedInput(value: string): boolean {
@@ -419,7 +432,7 @@ function discoverClaude(
     }
     if (title === null && row.toolUseResult === undefined) {
       const message = isObject(row.message) ? row.message : undefined
-      if (message?.role === 'user') {
+      if (message?.role === 'user' && typedByUser(row)) {
         const text = userPromptText(textOf(message.content))
         if (text) title = firstLine(text)
       }
@@ -985,6 +998,7 @@ function hydrateClaude(
   }
   const text = textOf(message.content)
   if (message.role === 'user') {
+    if (!typedByUser(row)) return 0
     const asked = userPromptText(text)
     if (!asked) return 0
     prompts.push(asked)
