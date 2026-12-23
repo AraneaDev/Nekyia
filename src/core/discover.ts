@@ -36,10 +36,11 @@ const EXTRACTION_VERSION = 1
  * sessions is re-read for a change they cannot see.
  *
  * JSONL 3: archive discovery and retained assistant byte budgets.
+ * JSONL 4: titles from late prompts, and no prompts the user did not type.
  */
 function readerVersion(manifest: Manifest): number {
   return manifest.format === 'jsonl-transcript'
-    ? 3
+    ? 4
     : EXTRACTION_VERSION
 }
 

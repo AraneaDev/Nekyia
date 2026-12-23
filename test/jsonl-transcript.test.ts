@@ -11,6 +11,10 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_CONFIG } from '../src/config'
+import { buildAdapter } from '../src/core/adapter'
+import { IndexDb } from '../src/core/db'
+import { extractionFingerprint, scan } from '../src/core/discover'
+import { hydrateAll } from '../src/core/hydrate'
 import { jsonlTranscript } from '../src/formats/jsonl-transcript'
 import { collectPatchEntries, collectPatchPaths, collectPaths } from '../src/formats/paths'
 import { validateManifest } from '../src/manifests/load'
@@ -1952,3 +1956,37 @@ test('an unreadable origin counts as unmarked', async () => {
   expect((await claudePrompts([{ text: 'a', origin: 'peer' }, { text: 'b', origin: { kind: 3 } }])).prompts)
     .toEqual(['a', 'b'])
 })
+
+for (const [manifest, path, rows] of [
+  [claude, ['projects', 'p', 'bbbbbbbb-0000-4000-8000-000000000000.jsonl'], [
+    { type: 'attachment', cwd: '/p', timestamp: '2026-12-01T10:00:00Z', text: 'x'.repeat(20 * 1024) },
+    { type: 'user', cwd: '/p', timestamp: '2026-12-01T10:00:01Z', message: { role: 'user', content: 'late question' } },
+  ]],
+  [codex, ['sessions', '2026', 'rollout-2026-12-01T10-00-00-cccccccc-0000-4000-8000-000000000000.jsonl'], [
+    { type: 'session_meta', timestamp: '2026-12-01T10:00:00Z', payload: { id: 'cccccccc-0000-4000-8000-000000000000', cwd: '/p' } },
+    { type: 'event_msg', timestamp: '2026-12-01T10:00:00Z', payload: { type: 'other', text: 'x'.repeat(80 * 1024) } },
+    ...['<environment_context>\n<cwd>/p</cwd>\n</environment_context>', 'late question'].map(text => ({
+      type: 'response_item', timestamp: '2026-12-01T10:00:01Z',
+      payload: { type: 'message', role: 'user', content: [{ type: 'input_text', text }] },
+    })),
+  ]],
+] as const) {
+  test(`${manifest.id}: a first prompt beyond the discovery window still titles the session, and a later scan keeps it`, async () => {
+    await inTempDir(async (root) => {
+      mkdirSync(join(root, ...path.slice(0, -1)), { recursive: true })
+      writeJsonl(join(root, ...path), [...rows])
+      const adapter = buildAdapter({ ...manifest, roots: [root] })
+      const db = IndexDb.open(':memory:')
+      const first = await scan(db, DEFAULT_CONFIG, [adapter])
+      expect(first.changed.map(ref => ref.title)).toEqual([null])
+      await hydrateAll(db, DEFAULT_CONFIG, [adapter], first.changed)
+      db.setExtraction(adapter.id, extractionFingerprint(adapter.manifest, DEFAULT_CONFIG))
+
+      const uid = first.changed[0]!.uid
+      expect(db.getRef(uid)?.title).toBe('late question')
+      expect((await scan(db, DEFAULT_CONFIG, [adapter])).changed).toEqual([])
+      expect(db.getRef(uid)?.title).toBe('late question')
+      db.close()
+    })
+  })
+}

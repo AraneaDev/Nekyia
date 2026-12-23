@@ -511,4 +511,7 @@ test('a JSONL reader change re-reads JSONL clients while other readers stay unch
   expect(others).toEqual(unchanged)
   expect(codex).not.toBe(codexBefore)
   expect(claude).not.toBe('193734f9650a5629517a47ff29beccdd3d5ed2ba69dbafd9ff115a18932665aa')
+  // Version 3 dropped late titles and counted agent messages as prompts.
+  expect(claude).not.toBe('ac82cb7736a1229fa71e710f25481a2070d9f5457a8f0f56aa1949563b7cd531')
+  expect(codex).not.toBe('84d60d0800f7be221beb7ccd89319c33642eaa1bed6c80ef039e215fec5aa041')
 })
