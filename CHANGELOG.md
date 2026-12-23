@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.1](https://github.com/AraneaDev/Nekyia/compare/v1.6.0...v1.6.1) (2026-12-23)
+
+
+### Fixes
+
+* make the demo media in a private directory, whatever the PATH holds ([94d48e0](https://github.com/AraneaDev/Nekyia/commit/94d48e0f9785c6baa409d19e0e208ee52b2869fa))
+* show the scan again after fg, and find from where you are in older sessions ([6a8c09a](https://github.com/AraneaDev/Nekyia/commit/6a8c09a43dd09239ddd78cbfb8c3a9aeb63802e1))
+
 ## [1.6.0](https://github.com/AraneaDev/Nekyia/compare/v1.5.1...v1.6.0) (2026-12-23)
 
 
