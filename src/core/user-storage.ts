@@ -500,11 +500,14 @@ export async function withUserStorageLock<T>(path: string, action: () => T | Pro
 }
 
 /** Performs a locked JSON read-modify-write; undefined means the file does not exist. */
-export async function updateUserJson(path: string, update: (current: unknown) => unknown): Promise<void> {
+export async function updateUserJson(
+  path: string, update: (current: unknown) => unknown, { replaceInvalid = false } = {},
+): Promise<void> {
   await withUserStorageLock(path, () => {
     let current: unknown
     try { current = readUserJson(path, 1024 * 1024) } catch (error) {
-      if (errorCode(error) !== 'ENOENT') throw error
+      // Only a caller whose file can be rebuilt from nothing may discard it.
+      if (errorCode(error) !== 'ENOENT' && !(replaceInvalid && error instanceof SyntaxError)) throw error
     }
     const bytes = Buffer.from(`${JSON.stringify(update(current), null, 2)}\n`)
     if (bytes.length > 1024 * 1024) throw new Error('user state exceeds the size limit')
