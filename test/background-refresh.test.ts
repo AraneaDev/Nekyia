@@ -1,0 +1,102 @@
+import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { startRefresh, type RefreshEvent } from '../src/commands/background-refresh'
+import { IndexDb } from '../src/core/db'
+
+const saved = { ...process.env }
+let dir: string
+const index = () => join(dir, 'data/nekyia/index.db')
+
+beforeEach(() => {
+  dir = mkdtempSync(join(realpathSync(tmpdir()), 'nekyia-background-'))
+  process.env.XDG_DATA_HOME = join(dir, 'data')
+  process.env.XDG_CONFIG_HOME = join(dir, 'config')
+  process.env.NEKYIA_ROOT_OVERRIDE = join(dir, 'roots')
+  const project = join(dir, 'roots/claude/projects/-w-api')
+  mkdirSync(project, { recursive: true })
+  mkdirSync(join(dir, 'data/nekyia'), { recursive: true })
+  for (const id of ['0000000a', '0000000b']) {
+    const sessionId = `${id}-0000-4000-8000-000000000001`
+    writeFileSync(join(project, `${sessionId}.jsonl`), `${JSON.stringify({
+      type: 'user', sessionId, cwd: '/w/api', uuid: 'u', parentUuid: null, timestamp: '2026-12-01T10:00:00.000Z',
+      message: { role: 'user', content: 'why is the queue full' },
+    })}\n`)
+  }
+})
+afterEach(() => {
+  for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key]
+  Object.assign(process.env, saved)
+  rmSync(dir, { recursive: true, force: true })
+})
+
+/** Collects everything up to and including the last event. */
+function events(command?: string[]): Promise<RefreshEvent[]> {
+  const seen: RefreshEvent[] = []
+  return new Promise(resolve => { startRefresh(event => { seen.push(event); if (event.kind !== 'progress') resolve(seen) }, command) })
+}
+const consent = () => writeFileSync(join(dir, 'data/nekyia/consent-v1'), 'nekyia-index-consent-v1\n', { mode: 0o600 })
+
+test('the process gets the environment of this moment, never the one Nekyia was started with', async () => {
+  const mark = join(dir, 'home')
+  await events([process.execPath, '-e', `require('fs').writeFileSync(${JSON.stringify(mark)}, String(process.env.XDG_DATA_HOME))`])
+  expect(await Bun.file(mark).text()).toBe(join(dir, 'data'))
+}, 20_000)
+
+test('the index is refreshed in a process of its own, which tells how far it is', async () => {
+  consent()
+  const seen = await events()
+  expect(seen[0]).toEqual({ kind: 'progress', done: 0, total: 2 })
+  expect(seen.filter(event => event.kind === 'progress').at(-1)).toEqual({ kind: 'progress', done: 2, total: 2 })
+  expect(seen.at(-1)).toEqual({ kind: 'done', errors: false })
+  const db = IndexDb.openReadonly(index())
+  expect(db.searchRefs()).toHaveLength(2)
+  db.close()
+  expect((await events())[0]).toEqual({ kind: 'progress', done: 0, total: 0 })
+}, 20_000)
+
+test('without consent nothing is read or created', async () => {
+  const last = (await events()).at(-1)!
+  expect(last.kind).toBe('failed')
+  expect(existsSync(index())).toBe(false)
+}, 20_000)
+
+test('a configuration that cannot be honoured is the reason that is given', async () => {
+  consent()
+  mkdirSync(join(dir, 'config/nekyia'), { recursive: true })
+  writeFileSync(join(dir, 'config/nekyia/config.json'), '{ broken')
+  const last = (await events()).at(-1)!
+  expect(last.kind === 'failed' && last.reason).toContain('refusing to index')
+}, 20_000)
+
+test('a process that ends or cannot start without a word has failed', async () => {
+  expect(await events([process.execPath, '-e', 'process.exit(3)'])).toEqual([{ kind: 'failed', reason: 'the refresh stopped early' }])
+  expect((await events([join(dir, 'missing')])).map(event => event.kind)).toEqual(['failed'])
+}, 20_000)
+
+test('stopping ends the process and says nothing more', async () => {
+  const mark = join(dir, 'pid')
+  const seen: RefreshEvent[] = []
+  const stop = startRefresh(event => { seen.push(event) }, [process.execPath, '-e', `require('fs').writeFileSync(${JSON.stringify(mark)}, String(process.pid)); setInterval(() => {}, 1000)`])
+  for (let i = 0; i < 200 && !existsSync(mark); i++) await Bun.sleep(20)
+  const pid = Number(await Bun.file(mark).text())
+  stop(); stop()
+  let alive = true
+  for (let i = 0; i < 100 && alive; i++) { try { process.kill(pid, 0) } catch { alive = false } await Bun.sleep(20) }
+  expect(alive).toBe(false)
+  expect(seen).toEqual([])
+}, 20_000)
+
+test('the process does not outlive a picker that was killed', async () => {
+  consent()
+  const mark = join(dir, 'pid')
+  const child = `require('fs').writeFileSync(${JSON.stringify(mark)}, String(process.pid)); process.on('disconnect', () => process.exit()); setInterval(() => {}, 1000)`
+  const parent = Bun.spawn([process.execPath, '-e', `const { startRefresh } = await import(${JSON.stringify(join(import.meta.dir, '../src/commands/background-refresh.ts'))}); startRefresh(() => {}, [process.execPath, '-e', ${JSON.stringify(child)}]); setInterval(() => {}, 1000)`], { stdout: 'ignore', stderr: 'ignore' })
+  for (let i = 0; i < 300 && !existsSync(mark); i++) await Bun.sleep(20)
+  const pid = Number(await Bun.file(mark).text())
+  parent.kill('SIGKILL')
+  let alive = true
+  for (let i = 0; i < 200 && alive; i++) { try { process.kill(pid, 0) } catch { alive = false } await Bun.sleep(20) }
+  expect(alive).toBe(false)
+}, 20_000)
