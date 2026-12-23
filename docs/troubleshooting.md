@@ -8,7 +8,7 @@ Run `nek doctor` to see which roots and manifests Nekyia found. Check the config
 
 ## A session has no title
 
-A title is the first line of the first prompt you typed. Sessions without a recorded prompt have none, such as those that hold only messages from other agents. If older Claude Code or Codex sessions lack a title after an update, run `nek index` once. The first run after an update may reread every transcript of those two clients, so it can take longer than usual.
+A title is the first line of the first prompt you typed. Commands that only change the client, such as `/clear` or `/login`, do not count. Sessions without a recorded prompt have no title, such as those that hold only messages from other agents. If older Claude Code or Codex sessions lack a title after an update, run `nek index` once. The first run after an update may reread every transcript of those two clients, so it can take longer than usual.
 
 ## A refresh failed
 
