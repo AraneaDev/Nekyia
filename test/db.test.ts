@@ -733,3 +733,49 @@ test('selected bounded file events retain ordinals and disclose omitted events',
   expect(db.fileEventsForUid('gone', 2)).toEqual({ events: [], capped: false })
   db.close()
 })
+
+/** An indexed session as it stands before its title is filled. */
+function untitled(over: { title?: string; prompts?: string[]; dialogue?: DialogueTurn[]; missing?: boolean } = {}) {
+  const db = IndexDb.open(':memory:'); const r = ref({ title: over.title ?? null })
+  db.upsertHydrated(doc(r, { prompts: over.prompts ?? ['old question'], prose: ['hi'], dialogue: over.dialogue }))
+  if (over.missing !== false) db.markMissing([r.uid])
+  return db
+}
+const facts = (db: IndexDb) => ({
+  turns: db.raw().query('SELECT * FROM session_turn ORDER BY ordinal').all(),
+  files: db.raw().query('SELECT * FROM session_file').all(),
+  missing: db.getRef('claude:abc')?.missing,
+  prompts: db.raw().query('SELECT prompts, prose FROM session_text').all(),
+})
+
+test('fillMissingTitles titles a session whose source is gone from its first stored prompt', () => {
+  const db = untitled({ dialogue: [{ role: 'assistant', text: 'hi' }, { role: 'user', text: '\nold question' }, { role: 'user', text: 'later' }] })
+  const before = facts(db)
+  expect(db.fillMissingTitles()).toBe(1)
+  expect(db.getRef('claude:abc')?.title).toBe('old question')
+  expect(db.raw().query('SELECT title FROM session_text').get()).toEqual({ title: 'old question' })
+  expect(db.raw().query("SELECT title FROM session_passage WHERE title <> ''").all()).toEqual([{ title: 'old question' }])
+  expect(db.raw().query("SELECT count(*) AS n FROM passage_fts WHERE passage_fts MATCH 'title:question'").get()).toEqual({ n: 1 })
+  expect(db.ftsSearch('question').map(h => h.uid)).toEqual(['claude:abc'])
+  expect(facts(db)).toEqual(before)
+  expect(db.fillMissingTitles()).toBe(0)
+  db.close()
+})
+test('fillMissingTitles falls back to grouped prompts when no turns are stored', () => {
+  const db = untitled({ prompts: ['legacy question', 'second'] })
+  expect(db.fillMissingTitles()).toBe(1); expect(db.getRef('claude:abc')?.title).toBe('legacy question'); db.close()
+})
+test('fillMissingTitles skips stored text the user did not write', () => {
+  const db = untitled({ dialogue: [
+    { role: 'user', text: '<environment_context>\n<cwd>/p</cwd>\n</environment_context>' }, { role: 'user', text: 'real question' },
+  ] })
+  expect(db.fillMissingTitles()).toBe(1); expect(db.getRef('claude:abc')?.title).toBe('real question'); db.close()
+})
+test('fillMissingTitles leaves every other session alone', () => {
+  for (const [over, title] of [
+    [{ prompts: [] }, null], [{ missing: false }, null], [{ title: 'kept' }, 'kept'],
+  ] as const) {
+    const db = untitled({ ...over, prompts: 'prompts' in over ? [] : undefined })
+    expect(db.fillMissingTitles()).toBe(0); expect(db.getRef('claude:abc')?.title).toBe(title); db.close()
+  }
+})

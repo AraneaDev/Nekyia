@@ -2,7 +2,8 @@ import Database from 'bun:sqlite'
 import { lstatSync, mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { DialogueTurn, SessionDoc, SessionRef } from '../types'
-import { legacySearchTurns, writePassages } from './passages'
+import { legacySearchTurns, searchableText, writePassages, writeTitlePassages } from './passages'
+import { titleFromPrompts } from './title'
 
 /**
  * A session as the index holds it: the discovered reference, whether its source
@@ -1260,6 +1261,37 @@ export class IndexDb {
       const update = this.db.query('UPDATE session SET missing = 1 WHERE uid = ?')
       for (const uid of values) update.run(uid)
     })(uids)
+  }
+
+  /**
+   * Titles sessions whose source is gone from the prompts the index still
+   * holds, and returns how many it titled.
+   *
+   * Hydration does this for every session it can read, but these have nothing
+   * left to read. Only the opening prompts are looked at, and only their start.
+   */
+  fillMissingTitles(): number {
+    const untitled = this.db.query('SELECT uid FROM session WHERE missing = 1 AND title IS NULL')
+      .all() as Array<{ uid: string }>
+    const turns = this.db.query(`
+      SELECT substr(text, 1, 8192) AS text FROM session_turn
+      WHERE uid = ? AND role = 'user' ORDER BY ordinal LIMIT 20
+    `)
+    const grouped = this.db.query('SELECT substr(prompts, 1, 8192) AS text FROM session_text WHERE uid = ?')
+    let filled = 0
+    this.db.transaction(() => {
+      for (const { uid } of untitled) {
+        const stored = turns.all(uid) as Array<{ text: string }>
+        const prompts = stored.length ? stored : grouped.all(uid) as Array<{ text: string }>
+        const title = titleFromPrompts(prompts.map(prompt => searchableText(prompt.text)))
+        if (title === null) continue
+        this.db.query('UPDATE session SET title = ? WHERE uid = ?').run(title, uid)
+        this.db.query('UPDATE session_text SET title = ? WHERE uid = ?').run(title, uid)
+        writeTitlePassages(this.db, uid, title)
+        filled++
+      }
+    })()
+    return filled
   }
 
   /** The schema version of the open index, which is below SCHEMA_VERSION only on a path that cannot migrate. */

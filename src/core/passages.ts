@@ -68,15 +68,26 @@ function* boundedChunks(text: string): Generator<string> {
   }
 }
 
-/** Atomically replaced alongside the original session text and ordered history. */
-export function writePassages(db: Database, uid: string, title: string, dialogue: readonly DialogueTurn[]): void {
-  db.query('DELETE FROM session_passage WHERE uid = ?').run(uid)
-  const insert = db.query('INSERT INTO session_passage (uid, title, prompt, reply) VALUES (?, ?, ?, ?)')
-  // Titles get the same bounds as dialogue: no passage over the window size, and
-  // no oversized token left searchable to manufacture phrase adjacency.
+const INSERT_PASSAGE = 'INSERT INTO session_passage (uid, title, prompt, reply) VALUES (?, ?, ?, ?)'
+
+/**
+ * Makes a title searchable, in rows of its own beside the dialogue.
+ *
+ * Titles get the same bounds as dialogue: no passage over the window size, and
+ * no oversized token left searchable to manufacture phrase adjacency.
+ */
+export function writeTitlePassages(db: Database, uid: string, title: string): void {
+  const insert = db.query(INSERT_PASSAGE)
   for (const heading of chunks(searchableText(title))) {
     if (heading.trim()) insert.run(uid, heading, '', '')
   }
+}
+
+/** Atomically replaced alongside the original session text and ordered history. */
+export function writePassages(db: Database, uid: string, title: string, dialogue: readonly DialogueTurn[]): void {
+  db.query('DELETE FROM session_passage WHERE uid = ?').run(uid)
+  const insert = db.query(INSERT_PASSAGE)
+  writeTitlePassages(db, uid, title)
   const seen = new Set<string>()
   for (const turn of dialogue) {
     if (turn.role !== 'user' && turn.role !== 'assistant') continue
