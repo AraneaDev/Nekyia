@@ -120,6 +120,7 @@ const BOX: Record<string, [boolean, boolean, boolean, boolean]> = {
   '━': [true, true, false, false],
   '─': [true, true, false, false],
   '│': [false, false, true, true],
+  '┃': [false, false, true, true],
   '┌': [false, true, false, true],
   '┐': [true, false, false, true],
   '└': [false, true, true, false],
@@ -140,13 +141,28 @@ function boxSegments(char: string, cellX: number, cellTop: number, colour: strin
   const out: string[] = []
   const line = (x1: number, y1: number, x2: number, y2: number) => out.push(
     `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"`
-    + ` stroke="${colour}" stroke-width="${char === '━' ? 3 : 1}" shape-rendering="crispEdges"/>`,
+    + ` stroke="${colour}" stroke-width="${'━┃'.includes(char) ? 3 : 1}" shape-rendering="crispEdges"/>`,
   )
   if (left) line(cellX, midY, midX, midY)
   if (right) line(midX, midY, cellX + CELL_W, midY)
   if (up) line(midX, cellTop, midX, midY)
   if (down) line(midX, midY, midX, cellTop + CELL_H)
   return out
+}
+
+/**
+ * Blocks fill a known part of their cell, which fonts do not agree on, so charts
+ * and edges are drawn as rectangles too. Equal neighbors share one, without seams.
+ */
+function block(char: string, count: number, cellX: number, cellTop: number, colour: string): string | null {
+  const code = char.codePointAt(0)!
+  // From one eighth up to the full cell, then from seven eighths down to one, measured from the left.
+  const [across, up] = code >= 0x2581 && code <= 0x2588 ? [1, (code - 0x2580) / 8]
+    : code >= 0x2589 && code <= 0x258f ? [(0x2590 - code) / 8, 1] : [0, 0]
+  if (!across || (across < 1 && count > 1)) return null
+  const height = CELL_H * up
+  return `<rect x="${cellX.toFixed(1)}" y="${(cellTop + CELL_H - height).toFixed(2)}" width="${(CELL_W * (across < 1 ? across : count)).toFixed(1)}"`
+    + ` height="${height.toFixed(2)}" fill="${colour}" shape-rendering="crispEdges"/>`
 }
 
 const captured = Bun.spawnSync(['tmux', 'capture-pane', '-t', session, '-e', '-p', '-N'])
@@ -200,7 +216,16 @@ lines.forEach((line, rowIndex) => {
       }
       run = ''
     }
-    for (const char of span.text) {
+    for (const [part] of span.text.matchAll(/([▁-█])\1*|[^]/gu)) {
+      const char = String.fromCodePoint(part.codePointAt(0)!)
+      const filled = block(char, part.length / char.length, PAD + column * CELL_W, y - 13, fg)
+      if (filled) {
+        flush()
+        body.push(filled)
+        column += part.length
+        runStart = column
+        continue
+      }
       if (BOX[char]) {
         flush()
         body.push(...boxSegments(char, PAD + column * CELL_W, y - 13, fg))
