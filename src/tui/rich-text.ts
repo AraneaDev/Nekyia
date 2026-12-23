@@ -13,7 +13,10 @@ interface Cell { text: string; width: number; tone: Tone }
 /** Text read per call: moving the cursor must never reflow a whole transcript. */
 const READ_CODE_UNITS = 8192
 const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
-const FENCE = /^\s*(?:```|~~~)/u
+/** A fence has nothing after it but a language; with a backtick following, it is text. */
+const FENCE = /^\s*(?:`{3,}[^`]*|~{3,}.*)$/u
+/** Code between fences on a single line. */
+const FENCED_LINE = /^\s*(`{3,})([^`]+)\1\s*$/u
 const HEADING = /^#{1,6}\s+(?=\S)/u
 const ITEM = /^(\s*)(?:([-*+])|(\d{1,4}[.)]))\s+(?=\S)/u
 const DEEPEST_INDENT = 8
@@ -153,12 +156,13 @@ function proseRows(line: string, columns: number): RichLine[] {
  * Makes transcript markdown readable in a pane: bold, inline code, headings,
  * lists and tables lose their punctuation, and everything else is kept as typed.
  *
- * Returns at most `maxLines` rows. A cut text ends with how much is left, or
- * without a number when not all of it was read.
+ * Wraps the text once and returns a function that gives at most `maxLines` rows
+ * of it, so asking for several heights costs no more than asking for one. A cut
+ * text ends with how much is left, or without a number when not all was read.
  */
-export function richLines(text: string, columns: number, maxLines: number, partlyRead = false): RichLine[] {
+export function richText(text: string, columns: number, partlyRead = false): (maxLines: number) => RichLine[] {
   const width = Number.isFinite(columns) ? Math.floor(columns) : 0
-  if (width < 1 || maxLines < 1) return []
+  if (width < 1) return () => []
   const { sample, truncated } = prefixByCodeUnits(text, READ_CODE_UNITS)
   const source = sample.split(/\r?\n/u)
   const rows: RichLine[] = []
@@ -168,6 +172,8 @@ export function richLines(text: string, columns: number, maxLines: number, partl
     if (FENCE.test(raw)) { fenced = !fenced; inTable = false; return }
     if (fenced) { rows.push(...wrapLine([{ text: sanitizeDisplaySample(raw.replaceAll('\t', '  ')), tone: 'plain' }], width, 0)); return }
     const line = sanitizeDisplaySample(raw)
+    const code = FENCED_LINE.exec(line)
+    if (code) { inTable = false; rows.push(...wrapLine([{ text: code[2]!.trim(), tone: 'code' }], width, 0)); return }
     if (!line.trim()) {
       inTable = false
       if (rows.at(-1)?.length) rows.push([])
@@ -184,10 +190,18 @@ export function richLines(text: string, columns: number, maxLines: number, partl
   })
   while (rows.length && !rows.at(-1)!.length) rows.pop()
   const incomplete = truncated || partlyRead
-  if (rows.length <= maxLines && !incomplete) return rows
-  const kept = rows.slice(0, Math.min(rows.length, maxLines - 1))
-  const left = rows.length - kept.length
-  const count = incomplete ? '' : `${left} `
-  const notice = `… ${count}more line${!incomplete && left === 1 ? '' : 's'}, ctrl+o opens the history`
-  return [...kept, [{ text: boundedDisplayText(notice, width), tone: 'dim' }]]
+  return maxLines => {
+    if (maxLines < 1) return []
+    if (rows.length <= maxLines && !incomplete) return rows
+    const kept = rows.slice(0, Math.min(rows.length, maxLines - 1))
+    const left = rows.length - kept.length
+    const count = incomplete ? '' : `${left} `
+    const notice = `… ${count}more line${!incomplete && left === 1 ? '' : 's'}, ctrl+o opens the history`
+    return [...kept, [{ text: boundedDisplayText(notice, width), tone: 'dim' }]]
+  }
+}
+
+/** At most `maxLines` rows of a text that is needed at one height only. */
+export function richLines(text: string, columns: number, maxLines: number, partlyRead = false): RichLine[] {
+  return richText(text, columns, partlyRead)(maxLines)
 }

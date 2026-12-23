@@ -134,6 +134,27 @@ test('without a preview beside the list there is no rule to move', async () => {
   picker.close()
 })
 
+test('the header names a project the way the sidebar does', async () => {
+  db.upsertHydrated({
+    ref: { uid: 'claude:9', client: 'claude', nativeId: '9', cwd: '/old/web', gitBranch: 'main', title: 'other web', startedAt: 1, endedAt: NOW - 9000, turns: 1, parentNativeId: null, tier: 'resume', origin: 'manifest', sourcePaths: [], fingerprint: 'x' },
+    prompts: [], prose: [], files: [], truncated: false,
+  })
+  const picker = await open()
+  await picker.type(LEFT)
+  expect(picker.screen()[0]).toContain('old/web · 1 session')
+  picker.close()
+})
+
+test('the project column leaves only when the list is narrowed to a project', async () => {
+  const picker = await open()
+  const row = () => picker.screen().find(line => line.includes('codex'))!
+  await picker.type('other')
+  expect(row()).toMatch(/codex +api +other/u)
+  await picker.type(RIGHT)
+  expect(row()).toMatch(/codex +other/u)
+  picker.close()
+})
+
 test('hidden projects leave the header and the keys', async () => {
   const picker = await open()
   await picker.type(...action('Hide projects'))

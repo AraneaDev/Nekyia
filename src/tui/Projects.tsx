@@ -10,9 +10,18 @@ export type ProjectCount = Project & { count: number }
 
 const STRIP_LABEL = 24
 
-/** A label that fits, keeping its end because that is where the project's own name is. */
+/**
+ * A label that fits. A name keeps its end; a label with a parent also keeps the
+ * parent, because that is there to tell projects of one name apart.
+ */
 function shownLabel(label: string, columns: number): string {
-  return boundedPathTail(sanitizeDisplaySample(label), Math.max(1, columns))
+  const text = sanitizeDisplaySample(label)
+  const room = Math.max(1, columns)
+  const slash = text.indexOf('/', 1)
+  if (Bun.stringWidth(text) <= room || slash < 0 || room < 8) return boundedPathTail(text, room)
+  const rest = text.slice(slash + 1)
+  const parent = boundedPathTail(text.slice(0, slash), Math.max(Math.floor(room / 2) - 1, room - 1 - Bun.stringWidth(rest)))
+  return `${parent}/${boundedPathTail(rest, room - 1 - Bun.stringWidth(parent))}`
 }
 
 /** Lists the projects from top to bottom, scrolled so the chosen one is in view. */

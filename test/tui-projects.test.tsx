@@ -38,6 +38,20 @@ test('the choice is always in the sidebar and the strip, and neither is ever too
   }
 })
 
+test('projects with one name stay apart when their labels are cut', () => {
+  const projects: ProjectCount[] = ['all', 'tim/customer-insights', 'root/customer-insights', 'work0/nekyia-website', 'work1/nekyia-website',
+    'a-very-long-parent-one/api', 'a-very-long-parent-two/api', 'one/src/packages/core', 'two/src/packages/core'].map((label, i) => ({ cwd: i ? `/${label}` : null, label, count: 1 }))
+  for (const columns of [19, 22]) {
+    const names = sidebar(projects, 0, 12, columns).slice(1).map(line => line.slice(2, -3).trim()).filter(Boolean)
+    expect(names).toHaveLength(projects.length)
+    expect(new Set(names).size).toBe(projects.length)
+  }
+  expect(sidebar(projects, 0, 12)[2]).toMatch(/^ {2}tim\/…/u)
+  const shared = 'an-extremely-long-project-name-here'
+  const line = strip([projects[0]!, { cwd: '/a', label: `tim/${shared}`, count: 1 }, { cwd: '/b', label: `root/${shared}`, count: 1 }], 0, 139)
+  expect(line).toMatch(/tim\/….*root\/…/u)
+})
+
 test('the strip marks what lies beyond either edge', () => {
   const projects = some(40)
   expect(strip(projects.slice(0, 3), 0, 139)).not.toMatch(/[‹›]/u)

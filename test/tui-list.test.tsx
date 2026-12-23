@@ -71,9 +71,10 @@ test('a session is one line: age, client, project, title', () => {
   ])
 })
 
-test('the project column goes only when every session shares one directory', () => {
-  expect(drawn([row(0), row(1)])[1]!.trimEnd()).toBe('▌ now  claude    session 0')
-  expect(drawn([row(0), { ...row(1), cwd: '/elsewhere/proj' }])[1]).toContain('claude    proj ')
+test('the project column goes only when the list is narrowed to one directory', () => {
+  expect(drawn([row(0), row(1)], { narrowed: true })[1]!.trimEnd()).toBe('▌ now  claude    session 0')
+  expect(drawn([row(0), row(1)])[1]).toContain('claude    proj ')
+  expect(drawn([row(0), { ...row(1), cwd: '/elsewhere/proj' }], { narrowed: true })[1]).toContain('claude    proj ')
 })
 
 test('two columns stay empty at the end, whatever is in the row', () => {

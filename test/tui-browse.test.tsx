@@ -4,7 +4,13 @@ import { render } from 'ink-testing-library'
 import { DEFAULT_CONFIG } from '../src/config'
 import type { Adapter } from '../src/core/adapter'
 import { IndexDb } from '../src/core/db'
+import { DEFAULT_LAYOUT } from '../src/core/layout-state'
+import { querySnapshot, readSessionSnapshot } from '../src/core/query'
+import { readSessionDetail } from '../src/core/session-detail'
 import { App, type AppProps } from '../src/tui/App'
+import { Browse } from '../src/tui/Browse'
+import { browseLayout } from '../src/tui/layout'
+import { resultStats } from '../src/tui/result-stats'
 import type { SessionDoc, SessionRef } from '../src/types'
 
 const NOW = new Date(2026, 11, 23, 15).getTime()
@@ -116,4 +122,24 @@ test('a notice goes at the next key, an index warning stays', async () => {
     expect(view.lastFrame()).not.toContain('Bookmark saved')
     expect(view.lastFrame()).toContain('Refresh failed')
   } finally { view.unmount() }
+})
+
+test('typing does not read the conversation again', () => {
+  full()
+  let reads = 0
+  const detail = new Proxy(readSessionDetail(db, 'claude:full'), { get: (target, key) => { if (key === 'latestReply') reads++; return Reflect.get(target, key) } })
+  const row = querySnapshot(db, DEFAULT_CONFIG, readSessionSnapshot(db), {})[0]!
+  const layout = browseLayout(150, 40, DEFAULT_LAYOUT)
+  const shared = {
+    layout, columns: 150, rows: 40, now: NOW, status: [], sessions: [row], selected: 0, query: '', grouping: 'day' as const, bookmarks: new Set<string>(),
+    detail, evidence: null, launch: { text: 'Resume', problem: false }, projects: [{ cwd: null, label: 'all', count: 1 }], projectIndex: 0,
+    stats: resultStats([row], NOW), overflowed: false, empty: null, footer: null,
+  }
+  const view = render(<Browse {...shared} search=""/>)
+  const once = reads
+  expect(once).toBeGreaterThan(0)
+  view.rerender(<Browse {...shared} search="n"/>)
+  expect(view.lastFrame()).toContain('▸ n')
+  expect(reads).toBe(once)
+  view.unmount()
 })

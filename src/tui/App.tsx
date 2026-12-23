@@ -1228,7 +1228,7 @@ export function App({
     {text:note,color:'yellow',rank:1},
     {text:filterLabel,color:accent,rank:3},
     ...(previewLess&&badge?[{text:badge,color:'yellow',rank:3}]:[]),
-    {text:sessions.scope?projectName(sessions.scope):'everywhere',dim:!sessions.scope,rank:2},
+    {text:sessions.scope?sessions.projects[sessions.projectIndex]!.label:'everywhere',dim:!sessions.scope,rank:2},
     ...(sessions.client?[{text:sessions.client,color:clientColor(sessions.client),rank:3}]:[]),
     ...(sessions.pending?[{text:'Searching…',dim:true,rank:3}]:[]),
     {text:found,rank:2},

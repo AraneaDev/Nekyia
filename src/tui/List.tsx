@@ -194,7 +194,7 @@ export function DefaultListRow({ row, active, now, columns, query, onThumb, book
  */
 export const List = React.memo(function List({
   rows, selected, height, now, columns = 92, query = '', grouping = 'day',
-  rowComponent: RowComponent = DefaultListRow, bookmarks,
+  rowComponent: RowComponent = DefaultListRow, bookmarks, narrowed = false,
 }: {
   bookmarks?: ReadonlySet<string>
   rows: Row[]
@@ -207,12 +207,14 @@ export const List = React.memo(function List({
   /** Width of the pane holding the list; the title claims whatever the fixed columns leave. */
   columns?: number
   grouping?: Grouping
+  /** Whether a project was chosen, which makes a column repeating it superfluous. */
+  narrowed?: boolean
   /** Injectable row component for structural virtualization tests. */
   rowComponent?: React.ComponentType<ListRowProps>
 }) {
   const spaced = height >= SPACED_ROWS
   const lines = useMemo(() => listLines(rows, grouping, now, spaced), [rows, grouping, now, spaced])
-  const showProject = useMemo(() => rows.some(row => row.cwd !== rows[0]!.cwd), [rows])
+  const showProject = useMemo(() => !narrowed || rows.some(row => row.cwd !== rows[0]!.cwd), [rows, narrowed])
   const active = boundedSelection(selected, rows.length)
   const [start, end] = lineWindow(lines, active, height)
   const [thumbFrom, thumbTo] = lines.length > end - start ? railThumb(start, end - start, lines.length) : [0, 0]
