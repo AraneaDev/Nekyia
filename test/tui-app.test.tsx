@@ -7,6 +7,7 @@ import { mountPicker, runPick, type PickDependencies } from '../src/commands/pic
 import { plainScreen } from './plain-screen'
 import { buildAdapter, type Adapter } from '../src/core/adapter'
 import { IndexDb } from '../src/core/db'
+import { DEFAULT_LAYOUT } from '../src/core/layout-state'
 import { validateManifest } from '../src/manifests/load'
 import {
   App, fitKeys, indexAgeSeverity, safeCommandForClipboard,
@@ -50,7 +51,7 @@ const tick = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms))
 function previewOf(frame: string): string {
   const lines = frame.split('\n')
   // The first rule closes the header; the second one opens the preview.
-  const rule = lines.findIndex((line, index) => index > 2 && /^─+$/u.test(line.trim()) && line.trim().length > 10)
+  const rule = lines.findIndex((line, index) => index > 4 && /^─+$/u.test(line.trim()) && line.trim().length > 10)
   return rule === -1 ? '' : lines.slice(rule + 1).join('\n')
 }
 
@@ -91,11 +92,11 @@ test('the stacked preview stays full-width below the list and compact stats at e
 
   for (const columns of [40, 60, 80, 120, 160, 220]) {
     const view = render(
-      <App db={db} cfg={DEFAULT_CONFIG} adapters={adapters} onExec={() => {}} {...opts} rows={30} columns={columns} initialState={{text:"", filters:clearedFilters(),selectedUid:null,selectedIndex:0,reader:null,stacked:true}} />,
+      <App db={db} cfg={DEFAULT_CONFIG} adapters={adapters} onExec={() => {}} {...opts} rows={30} columns={columns} initialState={{text:"", filters:clearedFilters(),selectedUid:null,selectedIndex:0,reader:null,layout:{...DEFAULT_LAYOUT,stacked:true,stats:true}}} />,
     )
     await tick()
     const lines = view.lastFrame()!.split('\n')
-    const rule=lines.findIndex((line,index)=>index>2&&/^─+$/u.test(line.trim()))
+    const rule=lines.findIndex((line,index)=>index>4&&/^─+$/u.test(line.trim()))
     expect(rule).toBeGreaterThan(0)
     expect(Bun.stringWidth(lines[rule]!)).toBe(columns)
     expect(lines[rule+1]).toContain('Fix the SSE reconnect race')

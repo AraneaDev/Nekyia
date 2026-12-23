@@ -23,6 +23,8 @@ test('layout action preserves active search and selection across resize and refr
     await wait()
     view.stdin.write('needle')
     await wait()
+    view.stdin.write('\x13')
+    await wait()
     const frame=view.lastFrame()!
     expect(frame).toContain('Current results')
     expect(frame).toContain('reply text')
@@ -41,7 +43,7 @@ test('layout action preserves active search and selection across resize and refr
     }
     view.stdin.write('\x12')
     await wait()
-    expect(saved).toMatchObject({stacked:true,text:'needle',selectedUid:ref.uid})
+    expect(saved).toMatchObject({layout:{stacked:true},text:'needle',selectedUid:ref.uid})
     const restored=render(picker(140,saved))
     await wait()
     expect(restored.lastFrame()).toContain('─'.repeat(140))

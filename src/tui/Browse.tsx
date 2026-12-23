@@ -8,6 +8,7 @@ import { stackRows, type BrowseLayout } from './layout'
 import { Line, Lines } from './Line'
 import { List } from './List'
 import { listLines, type Grouping } from './list-lines'
+import { ProjectSidebar, ProjectStrip, type ProjectCount } from './Projects'
 import type { ResultStats } from './result-stats'
 import { StatsPanel } from './StatsPanel'
 import { previewPane, type PreviewPane } from './summary'
@@ -32,6 +33,8 @@ export interface BrowseProps {
   evidence: MatchEvidence | null
   /** What enter would do, or why it cannot. */
   launch: { text: string; problem: boolean }
+  projects: readonly ProjectCount[]
+  projectIndex: number
   stats: ResultStats
   overflowed: boolean
   /** Shown instead of the list and the preview when there is nothing to list. */
@@ -89,8 +92,13 @@ export function Browse(props: BrowseProps) {
   return <Box flexDirection="column" height={rows} width={columns} overflow="hidden">
     {headerLines({ search: props.search, parts: props.status, columns, lines: layout.header === 'one' ? 1 : 2 })
       .map((line, index) => <Line key={index} line={line}/>)}
+    {layout.projects === 'strip' && <ProjectStrip projects={props.projects} selected={props.projectIndex} columns={columns}/>}
     {rules && <HorizontalRule columns={columns}/>}
     <Box height={split.list} flexShrink={0} overflow="hidden">
+      {layout.projects === 'sidebar' && <>
+        <ProjectSidebar projects={props.projects} selected={props.projectIndex} rows={split.list} columns={layout.sidebarWidth}/>
+        <VerticalRule rows={split.list}/>
+      </>}
       {sessions.length ? <>
         <Box width={layout.listWidth} flexShrink={0}>
           <List rows={sessions} selected={props.selected} height={split.list} now={now} columns={layout.listWidth}

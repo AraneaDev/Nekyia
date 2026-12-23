@@ -1,3 +1,4 @@
+import type { LayoutState } from '../core/layout-state'
 import { parseTimeBound, validateTimeRange, type TimePreset, type TimeRange } from '../core/time-range'
 
 /** Presets resolve at refresh; custom bounds stay fixed after Apply. */
@@ -36,9 +37,8 @@ export interface PickerRestore {
   filters: PickerFilters
   selectedUid: string | null
   selectedIndex: number
-  /** Only the current refresh run retains this presentation preference. */
-  statsVisible?: boolean
-  stacked?: boolean
+  /** Kept across a refresh even when it could not be saved. */
+  layout?: LayoutState
   reader: null | { anchor: ReaderAnchor; findText: string; hitIndex: number }
 }
 

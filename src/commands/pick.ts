@@ -3,8 +3,9 @@ import React from 'react'
 import { render } from 'ink'
 import { buildAdapters } from '../core/adapter'
 import { IndexDb } from '../core/db'
+import { layoutStore } from '../core/layout-state'
 import { checkPlan, runPlan, type RunResult } from '../core/resume'
-import { indexPath, loadConfigChecked, type Config } from '../config'
+import { configDir, indexPath, loadConfigChecked, type Config } from '../config'
 import { App, type AppProps } from '../tui/App'
 import { SEARCH_SETTLE_MS } from '../tui/useSessions'
 import { openIndexScreen, type IndexScreen } from '../tui/index-screen'
@@ -303,6 +304,7 @@ async function runLifecycle(deps: PickDependencies, terminal: IndexTerminal): Pr
         onStateChange: captureState,
         initialNotice,
         searchSettleMs: SEARCH_SETTLE_MS,
+        layoutStore: layoutStore(configDir()),
         /** Captures the chosen execution plan and optional copy task when the user selects a session. */
         onExec: (plan, copy) => {
           if (pending) return
