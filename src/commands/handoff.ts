@@ -6,7 +6,8 @@ import { buildHandoffPlan, preambleForIntent, type HandoffIntent, type HandoffRe
 import { checkPlan, runPlan, shellQuote, type RunResult } from '../core/resume'
 import { boundedDisplayText, boundedErrorMessage as message } from '../tui/text'
 import type { Diagnostic, ExecPlan } from '../types'
-import { isSafeClientId, parseUid, UNSAFE_UID_TEXT } from '../types'
+import { isSafeClientId, UNSAFE_UID_TEXT } from '../types'
+import { findSession, isUidText, type FoundSession } from './find-session'
 import { needsConsent } from './firstrun'
 
 /** Options accepted by `nekyia handoff <uid> --to <client>`. */
@@ -29,6 +30,7 @@ export interface HandoffDependencies {
   needsConsent(): boolean
   buildAdapters(): { adapters: Adapter[]; diagnostics: Diagnostic[] }
   openDb(path: string): IndexDb
+  findSession(db: IndexDb, uid: string, now: number): FoundSession
   buildHandoffPlan(
     db: IndexDb,
     uid: string,
@@ -50,6 +52,7 @@ const defaults: HandoffDependencies = {
   buildAdapters,
   /** Opens the index database in readonly mode: a handoff never writes to the index. */
   openDb: (path) => IndexDb.openReadonly(path),
+  findSession,
   buildHandoffPlan,
   checkPlan,
   runPlan,
@@ -75,9 +78,7 @@ export async function runHandoff(
     deps.error('error: uid must not contain control characters')
     return 2
   }
-  try {
-    parseUid(opts.uid)
-  } catch {
+  if (!isUidText(opts.uid)) {
     deps.error(`error: malformed uid: ${boundedDisplayText(opts.uid, 128)}`)
     return 2
   }
@@ -133,9 +134,12 @@ export async function runHandoff(
 
   let result: HandoffResult | undefined
   let failure: string | undefined
+  let unfound: Exclude<FoundSession, { target: unknown }> | undefined
   try {
     const preamble = opts.note ?? preambleForIntent(opts.intent ?? 'continue')
-    result = deps.buildHandoffPlan(db, opts.uid, opts.to, adapters, { maxChars: opts.maxChars, preamble })
+    const found = deps.findSession(db, opts.uid, Date.now())
+    if ('failure' in found) unfound = found
+    else result = deps.buildHandoffPlan(db, found.target.uid, opts.to, adapters, { maxChars: opts.maxChars, preamble })
   } catch (error) {
     failure = `could not plan this handoff: ${message(error)}`
   } finally {
@@ -147,6 +151,10 @@ export async function runHandoff(
     }
   }
 
+  if (unfound) {
+    deps.error(unfound.failure)
+    return unfound.code
+  }
   if (failure || !result) {
     deps.error(failure ?? 'could not plan this handoff')
     return 1

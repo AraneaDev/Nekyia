@@ -63,7 +63,7 @@ test('handoff flags are rejected by every other command before any mutations', (
 test('handoff rejects malformed identifiers, missing targets, incompatible flags, and bad budgets', () => {
   const cases: [string[], string][] = [
     [[], 'exactly one uid'], [['claude:a', 'extra'], 'exactly one uid'],
-    [['bad', '--to', 'codex'], 'malformed uid'],
+    [[':bad', '--to', 'codex'], 'malformed uid'],
     [['claude:a\u001b', '--to', 'codex'], 'control characters'],
     [['claude:a'], 'requires --to'],
     [['claude:a', '--to', 'codex', '--json'], '--json requires --dry-run'],
@@ -98,7 +98,7 @@ test('handoff dry-run exports indexed context for another client without changin
   expect(dry.stdout.toString()).toContain('cd /home/dev/work/proj && codex')
   for (const [source, target, error] of [
     [uid, 'unknown-target', 'no adapter for unknown-target'],
-    ['claude:missing', 'codex', 'no session with uid claude:missing'],
+    ['claude:missing', 'codex', 'no session matches claude:missing'],
   ]) {
     const result = run(['handoff', source!, '--to', target!, '--dry-run'], env)
     expect(result.exitCode).toBe(1)
@@ -264,7 +264,7 @@ test('json runtime failures are parseable and stay on stdout', () => {
 })
 
 test('json argument failures are parseable with status two', () => {
-  const result = run(['show', 'not-a-uid', '--json'])
+  const result = run(['show', ':not-a-uid', '--json'], environment())
   expect(result.exitCode).toBe(2)
   expect(JSON.parse(result.stdout.toString())).toMatchObject({
     version: 1,
@@ -507,13 +507,12 @@ test('show without an index is non-creating and unknown sessions are reported', 
   expect(run(['index', '--yes', '--quiet'], env).exitCode).toBe(0)
   const unknown = run(['show', 'claude:nope'], env)
   expect(unknown.exitCode).toBe(1)
-  expect(unknown.stderr.toString()).toContain('no session with uid claude:nope')
+  expect(unknown.stderr.toString()).toContain('no session matches claude:nope')
 })
 
 test('show rejects missing or malformed uids and invalid budgets cleanly', () => {
   for (const args of [
     ['show'],
-    ['show', 'malformed'],
     ['show', ':empty-client'],
     ['show', 'empty-native:'],
     ['show', 'claude:bad\u001b[2J'],
@@ -951,7 +950,6 @@ const REJECTED: [string[], string][] = [
   [['doctor', '--sniff', '--emit-manifest', '/tmp/d.json', '--json'], '--json cannot be combined with --emit-manifest'],
   [['show', 'claude:a', 'extra'], 'show accepts exactly one uid'],
   [['show', 'claude:bad\u001b[2J'], 'uid must not contain control characters'],
-  [['show', 'malformed'], 'malformed uid: malformed'],
   [['show', ':empty-client'], 'malformed uid: :empty-client'],
   [['show', 'empty-native:'], 'malformed uid: empty-native:'],
   // A bare negative is intercepted by parseArgs before the rule can fire, so

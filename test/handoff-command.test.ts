@@ -11,6 +11,7 @@ function dependencies(over: Partial<HandoffDependencies> = {}): HandoffDependenc
     needsConsent: () => false,
     buildAdapters: () => ({ adapters: [], diagnostics: [] }),
     openDb: () => opened as never,
+    findSession: (_db, uid) => ({ target: { uid } as never }),
     buildHandoffPlan: () => ({
       ok: true,
       plan: { kind: 'brief', cmd: 'opencode', args: ['brief'], cwd: '/work/project', prompt: 'brief' },
@@ -193,9 +194,9 @@ test('handoff asks for a uid and a target when either is missing', async () => {
 test('handoff rejects a malformed uid and an invalid character budget', async () => {
   const errors: string[] = []
   expect(await runHandoff(
-    { uid: 'malformed', to: 'codex' }, dependencies({ error: (m) => errors.push(m) }),
+    { uid: ':malformed', to: 'codex' }, dependencies({ error: (m) => errors.push(m) }),
   )).toBe(2)
-  expect(errors).toEqual(['error: malformed uid: malformed'])
+  expect(errors).toEqual(['error: malformed uid: :malformed'])
 
   errors.length = 0
   expect(await runHandoff(

@@ -55,7 +55,7 @@
 <rect x="49.6" y="75.0" width="327.6" height="18" fill="#191d26"/>
 <rect x="394.0" y="75.0" width="260.4" height="18" fill="#191d26"/>
 <rect x="394.0" y="75.00" width="2.1" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
-<rect x="646.0" y="75.00" width="8.4" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="637.6" y="75.00" width="8.4" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
 <rect x="654.4" y="75.0" width="92.4" height="18" fill="#191d26"/>
 <rect x="763.6" y="75.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="763.6" y="75.00" width="2.1" height="18.00" fill="#d68cff" shape-rendering="crispEdges"/>
@@ -73,8 +73,7 @@
 <rect x="66.4" y="93.0" width="310.8" height="18" fill="#191d26"/>
 <rect x="394.0" y="93.0" width="260.4" height="18" fill="#191d26"/>
 <rect x="394.0" y="93.00" width="2.1" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
-<rect x="620.8" y="106.50" width="25.2" height="4.50" fill="#3bff9e" shape-rendering="crispEdges"/>
-<rect x="646.0" y="93.00" width="8.4" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="637.6" y="93.00" width="8.4" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
 <rect x="654.4" y="93.0" width="92.4" height="18" fill="#191d26"/>
 <rect x="763.6" y="93.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="763.6" y="93.00" width="2.1" height="18.00" fill="#d68cff" shape-rendering="crispEdges"/>
@@ -173,20 +172,21 @@
 <rect x="394.0" y="111.0" width="260.4" height="18" fill="#191d26"/>
 <rect x="394.0" y="111.00" width="2.1" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
 <rect x="419.2" y="126.75" width="25.2" height="2.25" fill="#3bff9e" shape-rendering="crispEdges"/>
-<rect x="444.4" y="117.75" width="8.4" height="11.25" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="444.4" y="120.00" width="8.4" height="9.00" fill="#3bff9e" shape-rendering="crispEdges"/>
 <rect x="452.8" y="126.75" width="25.2" height="2.25" fill="#3bff9e" shape-rendering="crispEdges"/>
-<rect x="478.0" y="117.75" width="8.4" height="11.25" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="478.0" y="120.00" width="8.4" height="9.00" fill="#3bff9e" shape-rendering="crispEdges"/>
 <rect x="486.4" y="126.75" width="25.2" height="2.25" fill="#3bff9e" shape-rendering="crispEdges"/>
-<rect x="511.6" y="117.75" width="8.4" height="11.25" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="511.6" y="120.00" width="8.4" height="9.00" fill="#3bff9e" shape-rendering="crispEdges"/>
 <rect x="520.0" y="126.75" width="16.8" height="2.25" fill="#3bff9e" shape-rendering="crispEdges"/>
-<rect x="536.8" y="117.75" width="8.4" height="11.25" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="536.8" y="120.00" width="8.4" height="9.00" fill="#3bff9e" shape-rendering="crispEdges"/>
 <rect x="545.2" y="126.75" width="8.4" height="2.25" fill="#3bff9e" shape-rendering="crispEdges"/>
-<rect x="553.6" y="117.75" width="8.4" height="11.25" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="553.6" y="120.00" width="8.4" height="9.00" fill="#3bff9e" shape-rendering="crispEdges"/>
 <rect x="562.0" y="126.75" width="8.4" height="2.25" fill="#3bff9e" shape-rendering="crispEdges"/>
-<rect x="570.4" y="117.75" width="16.8" height="11.25" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="570.4" y="120.00" width="16.8" height="9.00" fill="#3bff9e" shape-rendering="crispEdges"/>
 <rect x="587.2" y="126.75" width="8.4" height="2.25" fill="#3bff9e" shape-rendering="crispEdges"/>
-<rect x="595.6" y="117.75" width="25.2" height="11.25" fill="#3bff9e" shape-rendering="crispEdges"/>
-<rect x="620.8" y="111.00" width="33.6" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="595.6" y="120.00" width="16.8" height="9.00" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="612.4" y="111.00" width="33.6" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="646.0" y="126.75" width="8.4" height="2.25" fill="#3bff9e" shape-rendering="crispEdges"/>
 <rect x="654.4" y="111.0" width="92.4" height="18" fill="#191d26"/>
 <rect x="763.6" y="111.0" width="109.2" height="18" fill="#191d26"/>
 <rect x="763.6" y="111.00" width="2.1" height="18.00" fill="#d68cff" shape-rendering="crispEdges"/>

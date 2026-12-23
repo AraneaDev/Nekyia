@@ -50,9 +50,10 @@ const TITLE_COLUMNS = 120
  * terminal only through `boundedDisplayText`: an escape sequence or a bidi
  * override in a pasted prompt would otherwise clear the screen or reverse the
  * line. Bounding by display width rather than code units is also what keeps
- * the project column aligned when the name is CJK or carries an emoji.
+ * the project column aligned when the name is CJK or carries an emoji. `id` is
+ * the start of the session id, already padded by a caller that knows its rows.
  */
-export function formatRow(row: Row, now: number = Date.now()): string {
+export function formatRow(row: Row, now: number = Date.now(), id?: string): string {
   const suffix = row.collapsed ? `  +${row.collapsed}` : ''
   const project = boundedDisplayText(projectName(row.cwd), PROJECT_COLUMNS)
   const title = boundedDisplayText(row.title ?? '(no title)', TITLE_COLUMNS)
@@ -60,6 +61,7 @@ export function formatRow(row: Row, now: number = Date.now()): string {
     tierGlyph(row.tier),
     (row.clientLabel ?? row.client).padEnd(9),
     relTime(row.endedAt, now).padStart(4),
+    ...(id === undefined ? [] : [id]),
     padColumns(project, PROJECT_COLUMNS),
     title + suffix,
   ].join('  ')
