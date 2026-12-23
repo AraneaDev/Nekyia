@@ -15,7 +15,7 @@
  */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { prepareSandbox, shellSetup } from './demo-sandbox'
+import { prepareSandbox, shellSetup, workDirectory } from './demo-sandbox'
 
 const root = join(import.meta.dir, '..')
 const out = join(root, 'docs', 'media', 'demo.gif')
@@ -117,7 +117,7 @@ mkdirSync(join(work, 'frames'), { recursive: true })
 Bun.spawnSync(['tmux', 'kill-session', '-t', SESSION])
 run([
   'tmux', 'new-session', '-d', '-s', SESSION,
-  '-x', String(COLUMNS), '-y', String(ROWS), '-c', '/home',
+  '-x', String(COLUMNS), '-y', String(ROWS), '-c', workDirectory(sandbox),
 ])
 run(['tmux', 'send-keys', '-t', SESSION, shellSetup(sandbox), 'Enter'])
 Bun.sleepSync(800)

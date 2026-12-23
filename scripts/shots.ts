@@ -16,7 +16,7 @@
  */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { prepareSandbox, shellSetup, type Sandbox } from './demo-sandbox'
+import { prepareSandbox, shellSetup, workDirectory, type Sandbox } from './demo-sandbox'
 
 const root = join(import.meta.dir, '..')
 const media = join(root, 'docs', 'media')
@@ -125,7 +125,7 @@ function capture(shot: Shot, sandbox: Sandbox): void {
   Bun.spawnSync(['tmux', 'kill-session', '-t', SESSION])
   run([
     'tmux', 'new-session', '-d', '-s', SESSION,
-    '-x', String(shot.columns), '-y', String(shot.rows), '-c', '/home',
+    '-x', String(shot.columns), '-y', String(shot.rows), '-c', workDirectory(sandbox),
   ])
   const indexing = shot.name === 'indexing'
   const command = indexing ? `bun "${join(root, 'scripts', 'index-frame.ts')}"` : 'nek'

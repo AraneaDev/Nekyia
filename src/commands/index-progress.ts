@@ -1,4 +1,4 @@
-import { indexScreenAway } from '../tui/index-screen'
+import { indexScreenAway, whenContinued } from '../tui/index-screen'
 import { accentCode } from '../tui/theme'
 import type { Progress } from '../core/hydrate'
 import { boundedDisplayText } from '../tui/text'
@@ -7,6 +7,8 @@ const STALL_MS = 10_000
 
 /** Runtime inputs for a transient stderr display and its monotonic clock. */
 interface Options {
+  /** Calls back when the process continues after being suspended. */
+  onContinue?: (repaint: () => void) => () => void
   quiet?: boolean
   picker?: boolean
   /** Whether a screen of our own is open, which may be cleared and drawn on anywhere. */
@@ -59,6 +61,7 @@ export class IndexProgress {
   private rate = 0
   private report: Progress = { done: 0, total: 0, client: '' }
   private stop?: () => void
+  private forget?: () => void
 
   /** Use stderr alone to decide whether cursor positioning is safe. */
   constructor(private options: Options = {}) {
@@ -71,6 +74,10 @@ export class IndexProgress {
   /** No total exists until discovery finishes. */
   scan(): void {
     if (!this.interactive || this.options.quiet) return
+    if (this.options.screen) {
+      // Coming back from the shell the screen is empty, and nothing else draws while folders are scanned.
+      this.forget = (this.options.onContinue ?? whenContinued)(() => { this.lines = 0; this.draw(this.now()) })
+    }
     this.draw(this.now())
   }
 
@@ -170,6 +177,7 @@ export class IndexProgress {
   /** Clear before any diagnostic, including errors raised during discovery. */
   close(): void {
     this.stop?.()
+    this.forget?.()
     if (this.lines && !indexScreenAway()) this.stream.write(this.erase())
     if (this.percent >= 0) this.stream.write('\n')
     this.lines = 0

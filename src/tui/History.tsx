@@ -265,7 +265,8 @@ export function History({
     setFindText(text)
     const matches = findHistory(turns, text)
     const { ordinal, offset } = anchor
-    const next = ordinal === null ? 0 : matches.findIndex(hit => hit.ordinal > ordinal || (hit.ordinal === ordinal && hit.start >= offset))
+    // Without a turn to compare with, the rows say what comes after the view.
+    const next = ordinal === null ? hitRowsOf(lines, matches).findIndex(row => row >= reached) : matches.findIndex(hit => hit.ordinal > ordinal || (hit.ordinal === ordinal && hit.start >= offset))
     hitIndexRef.current = matches.length ? Math.max(0, next) : -1
     setHitIndex(hitIndexRef.current)
     const hit = matches[hitIndexRef.current]

@@ -36,6 +36,14 @@ export function indexScreenAway(): boolean {
   return away
 }
 
+/** Calls back when the process continues with the terminal in hand, until the returned function is called. */
+export function whenContinued(repaint: () => void): () => void {
+  /** The index screen listens first, so it has already come back when the shell gave the terminal up. */
+  const listener = (): void => { if (!away) repaint() }
+  process.on('SIGCONT', listener)
+  return () => { process.off('SIGCONT', listener) }
+}
+
 /**
  * Uses stderr, the stream the consent prompt and the progress display already
  * write to, so their output cannot overtake the switch between screens.

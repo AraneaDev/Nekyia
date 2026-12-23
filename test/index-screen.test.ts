@@ -107,6 +107,23 @@ test('continuing in the background leaves the terminal to the shell', () => {
   expect(log).toEqual([ENTER, LEAVE, 'kill SIGSTOP'])
 })
 
+test('the scan shows again after coming back from the shell, until it closes', () => {
+  let drawn = ''
+  let repaint = () => {}
+  let forgotten = 0
+  const progress = new IndexProgress({
+    screen: true, onContinue: again => { repaint = again; return () => { forgotten++ } },
+    stream: { isTTY: true, columns: 80, rows: 24, write: text => { drawn += text; return true } },
+  })
+  progress.scan()
+  drawn = ''
+  repaint()
+  expect(drawn).toStartWith('\x1b[2J\x1b[H')
+  expect(drawn).toContain('Scanning local session folders')
+  progress.close()
+  expect(forgotten).toBe(1)
+})
+
 test('coming to the front from the background brings the screen back', () => {
   const screen = openIndexScreen(print, runtime)
   listeners.get('SIGTSTP')!()
