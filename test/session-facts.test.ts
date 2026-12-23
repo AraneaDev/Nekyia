@@ -1,0 +1,110 @@
+import { expect, test } from 'bun:test'
+import { IndexDb } from '../src/core/db'
+import { readSessionDetail } from '../src/core/session-detail'
+import type { SessionDoc, SessionRef } from '../src/types'
+
+const ref: SessionRef = {
+  uid: 'a', client: 'claude', nativeId: 'a', cwd: '/w', gitBranch: null, title: 'Title', startedAt: 1, endedAt: 2,
+  turns: 2, parentNativeId: null, tier: 'resume', origin: 'manifest', sourcePaths: [], fingerprint: 'x',
+}
+
+/** An index holding one session with these facts. */
+function indexed(over: Partial<SessionDoc>): IndexDb {
+  const db = IndexDb.open(':memory:')
+  db.upsertHydrated({ ref, prompts: [], prose: [], files: [], truncated: false, ...over })
+  return db
+}
+
+/** A recorded log of `[kind, path]` operations. */
+function logged(events: Array<[string, string]>, over: Partial<SessionDoc> = {}): IndexDb {
+  return indexed({
+    fileDetail: 'ordered', files: [...new Set(events.map(([, path]) => path))],
+    fileEvents: events.map(([kind, path]) => ({ kind, path, turn: 0 })) as SessionDoc['fileEvents'], ...over,
+  })
+}
+
+test('one change anywhere in the log makes a file edited, however often it was read', () => {
+  const db = logged([
+    ['read', 'b.ts'], ['read', 'a.ts'], ['edit', 'a.ts'], ['read', 'a.ts'],
+    ['write', 'w.ts'], ['delete', 'd.ts'], ['move', 'm.ts'], ['unknown', 'u.ts'], ['unknown', 'b.ts'],
+  ])
+  expect(readSessionDetail(db, 'a').files).toEqual({
+    recorded: true, atLeast: false, edited: 4, read: 1, unknown: 1,
+    entries: [
+      { path: 'a.ts', state: 'edited' }, { path: 'd.ts', state: 'edited' }, { path: 'm.ts', state: 'edited' }, { path: 'w.ts', state: 'edited' },
+      { path: 'b.ts', state: 'read' }, { path: 'u.ts', state: 'unknown' },
+    ],
+  })
+  db.close()
+})
+
+test('a late edit and more files than are listed still count exactly', () => {
+  const events: Array<[string, string]> = Array.from({ length: 1500 }, (_, i) => ['read', `f${String(i % 600).padStart(3, '0')}`])
+  const db = logged([...events, ['edit', 'f599']])
+  const files = readSessionDetail(db, 'a').files
+  expect(files).toMatchObject({ edited: 1, read: 599, unknown: 0, atLeast: false })
+  expect(files.entries).toHaveLength(200)
+  expect(files.entries[0]).toEqual({ path: 'f599', state: 'edited' })
+  db.close()
+})
+
+test('an incomplete log cannot prove that a file was only read', () => {
+  const db = logged([['edit', 'a.ts'], ['read', 'b.ts']], { fileEventsTruncated: true, files: ['a.ts', 'b.ts', 'c.ts'] })
+  expect(readSessionDetail(db, 'a').files).toMatchObject({ recorded: true, atLeast: true, edited: 1, read: 0, unknown: 2 })
+  db.close()
+})
+
+test('without recorded operations the paths are listed and nothing is claimed about them', () => {
+  const db = indexed({ files: ['b.ts', 'a.ts'] })
+  expect(readSessionDetail(db, 'a').files).toEqual({
+    recorded: false, atLeast: false, edited: 0, read: 0, unknown: 2,
+    entries: [{ path: 'a.ts', state: 'unknown' }, { path: 'b.ts', state: 'unknown' }],
+  })
+  db.raw().exec("DROP TABLE session_file_event; UPDATE meta SET value = '3' WHERE key = 'schema_version'")
+  expect(db.fileSummaryForUid('a')).toMatchObject({ edited: 0, read: 0, unknown: 2 })
+  db.close()
+})
+
+test('prompts are the newest ones with their own numbers', () => {
+  const dialogue = Array.from({ length: 300 }, (_, i) => [
+    { role: 'user' as const, text: `prompt ${i + 1} ${'x'.repeat(600)}` }, { role: 'assistant' as const, text: 'reply' },
+  ]).flat()
+  const db = indexed({ dialogue })
+  const { prompts } = readSessionDetail(db, 'a')
+  expect(prompts).toMatchObject({ total: 300, atLeast: false })
+  expect(prompts.lines).toHaveLength(200)
+  expect(prompts.lines[0]).toMatchObject({ number: 101 })
+  expect(prompts.lines.at(-1)).toMatchObject({ number: 300 })
+  expect(prompts.lines.at(-1)!.text).toStartWith('prompt 300 ')
+  expect(prompts.lines.at(-1)!.text).toHaveLength(512)
+  db.close()
+})
+
+test('incomplete history gives a lower bound, and grouped text has no prompts to number', () => {
+  const cut = indexed({ dialogue: [{ role: 'user', text: 'one' }, { role: 'user', text: 'two' }], truncated: true })
+  expect(readSessionDetail(cut, 'a').prompts).toMatchObject({ total: 2, atLeast: true })
+  cut.close()
+  const grouped = indexed({ prompts: ['one', 'two'] })
+  expect(readSessionDetail(grouped, 'a').prompts).toEqual({ total: 0, atLeast: false, lines: [] })
+  grouped.raw().exec("DROP TABLE session_turn; UPDATE meta SET value = '2' WHERE key = 'schema_version'")
+  expect(grouped.promptLines('a')).toEqual({ total: 0, prompts: [] })
+  grouped.close()
+})
+
+test('both reads find their session through an index', () => {
+  const db = indexed({})
+  const seen: string[] = []
+  const raw = db.raw()
+  const query = raw.query.bind(raw)
+  raw.query = ((sql: string) => { seen.push(sql); return query(sql) }) as typeof raw.query
+  db.fileSummaryForUid('a')
+  db.promptLines('a')
+  raw.query = query
+  const plans = seen.filter(sql => /session_(file|turn)/u.test(sql)).map(sql => {
+    const holes = Array.from({ length: raw.prepare(sql).paramsCount }, () => 'a')
+    return (query(`EXPLAIN QUERY PLAN ${sql}`).all(...holes) as Array<{ detail: string }>).map(row => row.detail).join('\n')
+  })
+  expect(plans.length).toBeGreaterThanOrEqual(2)
+  for (const plan of plans) expect(plan).not.toMatch(/SCAN session_(file|turn)/u)
+  db.close()
+})

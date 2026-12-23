@@ -1,4 +1,4 @@
-import type { IndexDb } from './db'
+import type { FileState, IndexDb } from './db'
 
 /**
  * Retained database text with its actual ordinal. Reader and match anchors use
@@ -14,6 +14,22 @@ export interface RetainedTurn {
 export type QualityReason =
   | 'source-missing' | 'truncated' | 'degraded' | 'legacy-text'
   | 'file-order' | 'reader-cap' | 'details-unavailable'
+/** Which files a session changed or only read; `atLeast` marks counts taken from an incomplete log. */
+export interface FileFacts {
+  /** False when the client recorded paths without saying what happened to them. */
+  recorded: boolean
+  atLeast: boolean
+  edited: number
+  read: number
+  unknown: number
+  entries: Array<{ path: string; state: FileState }>
+}
+/** The user's own prompts: the newest ones, with their place in the session. */
+export interface PromptFacts {
+  atLeast: boolean
+  total: number
+  lines: Array<{ number: number; text: string }>
+}
 /** Selected-session content and completeness facts, without launcher state. */
 export interface SessionDetail {
   uid: string
@@ -23,11 +39,23 @@ export interface SessionDetail {
   ordered: boolean
   fileCount: number | null
   fileCountCapped: boolean
+  files: FileFacts
+  prompts: PromptFacts
   reasons: QualityReason[]
 }
 
 const DETAIL_CACHE_LIMIT = 32
 const cache = new WeakMap<IndexDb, Map<string, SessionDetail>>()
+
+/** Reads the file facts. An incomplete log cannot prove that a file was only read, so that becomes unknown. */
+function fileFacts(db: IndexDb, uid: string, recorded: boolean, atLeast: boolean): FileFacts {
+  const found = db.fileSummaryForUid(uid)
+  if (!recorded || !atLeast) return { recorded, atLeast, edited: found.edited, read: found.read, unknown: found.unknown, entries: found.files }
+  return {
+    recorded, atLeast, edited: found.edited, read: 0, unknown: found.read + found.unknown,
+    entries: found.files.map(file => file.state === 'read' ? { ...file, state: 'unknown' } : file),
+  }
+}
 
 /** Trim any partial UTF-8 boundary without exceeding the database's byte budget. */
 function byteBound(text: string, maxBytes: number): string {
@@ -59,7 +87,11 @@ export function readSessionDetail(db: IndexDb, uid: string): SessionDetail {
     entries.set(uid, cached)
     return cached
   }
-  const detail: SessionDetail = { uid, turns: [], latestUser: null, latestReply: null, ordered: false, fileCount: null, fileCountCapped: false, reasons: [] }
+  const detail: SessionDetail = {
+    uid, turns: [], latestUser: null, latestReply: null, ordered: false, fileCount: null, fileCountCapped: false,
+    files: { recorded: false, atLeast: false, edited: 0, read: 0, unknown: 0, entries: [] },
+    prompts: { atLeast: false, total: 0, lines: [] }, reasons: [],
+  }
   try {
     const ref = db.getRef(uid)
     if (!ref) { detail.reasons.push('details-unavailable'); return detail }
@@ -75,6 +107,8 @@ export function readSessionDetail(db: IndexDb, uid: string): SessionDetail {
     })
     detail.ordered = detail.turns.length > 0
     if (detail.ordered) {
+      const prompts = db.promptLines(uid)
+      detail.prompts = { atLeast: Boolean(ref.truncated || ref.degraded), total: prompts.total, lines: prompts.prompts }
       const user = db.latestTurn(uid, 'user')
       const reply = db.latestTurn(uid, 'assistant')
       detail.latestUser = summary(user?.text)
@@ -92,6 +126,7 @@ export function readSessionDetail(db: IndexDb, uid: string): SessionDetail {
       detail.fileCount = count.count
       detail.fileCountCapped = count.capped || ref.truncated || ref.degraded || files.eventsTruncated
     }
+    detail.files = fileFacts(db, uid, files?.detail === 'ordered', Boolean(ref.truncated || ref.degraded || files?.eventsTruncated))
     if (files?.detail !== 'ordered' || files?.eventsTruncated) detail.reasons.push('file-order')
   } catch { detail.reasons.push('details-unavailable') }
   entries.set(uid, detail)
