@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react'
 import type { SessionFigures } from '../core/figures'
+import { HEADED_ROWS } from './layout'
 import { accent, clientPalette, onAccent, quiet, quietSelected, secondary, selection, selectedText, zebra } from './theme'
 import { Box, Text } from 'ink'
 import type { Row } from '../core/query'
@@ -129,8 +130,6 @@ const FIXED = 17
 /** Kept empty at the end of every row, so nothing touches what stands beside the list. */
 const MARGIN = 2
 const PROMPT_BAR = 8
-/** A list shorter than this has no line to spare for the names of its columns. */
-const HEADED_ROWS = 7
 
 /**
  * Divides a row over its columns. The figures and the branch appear when the

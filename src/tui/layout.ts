@@ -27,6 +27,8 @@ export interface BrowseLayout {
 }
 
 const MIN_LIST = 4
+/** Shorter lists leave out the names of the columns. */
+export const HEADED_ROWS = 7
 const MIN_PREVIEW = 6
 /** Below this width, files beside the text would leave neither enough room. */
 const FILES_BESIDE = 72
@@ -54,7 +56,7 @@ export function browseLayout(columns: number, rows: number, state: LayoutState, 
   if (!state.preview || shared < MIN_LIST + MIN_PREVIEW) {
     return { ...base, listRows: bodyRows, previewRows: 0, cards: { talk: 0, prompts: 0, files: 0 } }
   }
-  const automatic = Math.min(Math.max(MIN_LIST, listLines + (roomy ? 2 : 0)), Math.floor(shared / 2))
+  const automatic = Math.min(Math.max(airy ? HEADED_ROWS : MIN_LIST, listLines + (roomy ? 2 : 0)), Math.floor(shared / 2))
   const listRows = Math.max(MIN_LIST, Math.min(shared - MIN_PREVIEW, state.listShare === null ? automatic : Math.round(shared * state.listShare)))
   return { ...base, listRows, previewRows: shared - listRows, cards: cardWidths(mainWidth, gap) }
 }
