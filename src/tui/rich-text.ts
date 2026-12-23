@@ -35,7 +35,9 @@ export function cutLine(line: RichLine, columns: number, more = false): RichLine
     left -= Bun.stringWidth(text)
     if (text.length < part.text.length) break
   }
-  return columns < 1 ? [] : [...out, { text: '…', tone: 'dim' }]
+  const last = out.at(-1)
+  if (columns < 1) return []
+  return last ? [...out.slice(0, -1), { ...last, text: `${last.text}…` }] : [{ text: '…', tone: 'dim' }]
 }
 
 /** Splits on inline code, leaving a backtick without a partner as it is. */

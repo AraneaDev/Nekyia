@@ -12,7 +12,7 @@ import { ProjectSidebar, ProjectStrip, type ProjectCount } from './Projects'
 import type { ResultStats } from './result-stats'
 import { StatsPanel } from './StatsPanel'
 import { previewPane, type PreviewPane } from './summary'
-import { boundedDisplayText, MAX_DISPLAY_COLUMNS } from './text'
+import { ellipsizedDisplayText, MAX_DISPLAY_COLUMNS } from './text'
 
 /** Everything the browse view draws. It holds no state of its own. */
 export interface BrowseProps {
@@ -77,17 +77,20 @@ export function Browse(props: BrowseProps) {
   const width = previewColumns(layout, detail)
   // The launch line keeps its place at the bottom, except where the preview is a single line.
   const launchRows = split.preview > 1 ? 1 : 0
+  const textRows = split.preview - launchRows
   const pane: PreviewPane = previewPane(sessions[props.selected], detail, props.evidence, {
-    columns: Math.min(TEXT_COLUMNS, width.talk - 2), rows: split.preview - launchRows, filesColumns: Math.max(0, width.files - 2), now,
+    columns: Math.min(TEXT_COLUMNS, width.talk - 2), rows: textRows, filesColumns: Math.max(0, width.files - 2), now,
   })
-  const preview = split.preview > 0 && <>
-    <Box width={width.talk} height={split.preview} flexShrink={0} flexDirection="column" overflow="hidden">
-      <Lines lines={pane.talk} columns={width.talk} rows={split.preview - launchRows}/>
-      {launchRows > 0 && <Box paddingLeft={1}><Text dimColor={!launch.problem} color={launch.problem ? 'yellow' : undefined} wrap="truncate-end">
-        {boundedDisplayText(launch.text, width.talk - 2)}</Text></Box>}
+  const paneColumns = width.talk + (width.files ? width.files + 1 : 0)
+  const preview = split.preview > 0 && <Box width={paneColumns} height={split.preview} flexShrink={0} flexDirection="column" overflow="hidden">
+    <Box height={textRows} flexShrink={0}>
+      <Lines lines={pane.talk} columns={width.talk} rows={textRows}/>
+      {width.files > 0 && <><VerticalRule rows={textRows}/><Lines lines={pane.files} columns={width.files} rows={textRows}/></>}
     </Box>
-    {width.files > 0 && <><VerticalRule rows={split.preview}/><Lines lines={pane.files} columns={width.files} rows={split.preview}/></>}
-  </>
+    {/* Below both columns, because a reason cut in half does not explain anything. */}
+    {launchRows > 0 && <Box paddingLeft={1}><Text dimColor={!launch.problem} color={launch.problem ? 'yellow' : undefined} wrap="truncate-end">
+      {ellipsizedDisplayText(launch.text, paneColumns - 2)}</Text></Box>}
+  </Box>
   const besideList = layout.preview === 'side' ? layout.previewWidth + 1 + (layout.filesWidth ? layout.filesWidth + 1 : 0) : 0
   return <Box flexDirection="column" height={rows} width={columns} overflow="hidden">
     {headerLines({ search: props.search, parts: props.status, columns, lines: layout.header === 'one' ? 1 : 2 })
