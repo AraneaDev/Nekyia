@@ -1,3 +1,4 @@
+import { indexScreenAway } from '../tui/index-screen'
 import { accentCode } from '../tui/theme'
 import type { Progress } from '../core/hydrate'
 import { boundedDisplayText } from '../tui/text'
@@ -119,6 +120,7 @@ export class IndexProgress {
 
   /** Fit the current terminal, dropping decoration before the count and ETA. */
   private draw(now: number): void {
+    if (indexScreenAway()) return
     const { columns, rows } = this.stream
     const width = Math.max(1, Math.min(58, columns - 1))
     const margin = ' '.repeat(Math.max(0, Math.floor((Math.min(columns, 512) - width) / 2)))
@@ -168,7 +170,7 @@ export class IndexProgress {
   /** Clear before any diagnostic, including errors raised during discovery. */
   close(): void {
     this.stop?.()
-    if (this.lines) this.stream.write(this.erase())
+    if (this.lines && !indexScreenAway()) this.stream.write(this.erase())
     if (this.percent >= 0) this.stream.write('\n')
     this.lines = 0
     this.percent = -1

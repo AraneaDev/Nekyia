@@ -41,7 +41,8 @@ function chooseSession(db: IndexDb, uid: string, now: number): LaunchChoice {
   }
 
   const found = db.uidsStartingWith(uid)
-  const whole = found.filter((candidate) => parseUid(candidate).nativeId === uid)
+  const wanted = [uid, id].map((text) => text.toLowerCase())
+  const whole = found.filter((candidate) => wanted.includes(parseUid(candidate).nativeId.toLowerCase()))
   const matches = whole.length ? whole : found
   if (matches.length === 0) {
     return { failure: `no session matches ${boundedDisplayText(uid, 128)}; run "nekyia index" to pick up new ones` }

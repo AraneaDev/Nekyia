@@ -224,6 +224,9 @@ test('a long line is searched as one, also where it wraps', () => {
   expect(findHistory(turns, 'word word')).toHaveLength(150)
   expect(findHistory(turns, 'word end')).toHaveLength(1)
   expect(findHistory(turns, 'xy')).toHaveLength(1)
+  // A mark that is left out where a row ends is no space either.
+  const marked = readerTurns([{ ordinal: 1, role: 'assistant', text: `${'a'.repeat(512)}**b**` }]).turns
+  expect(findHistory(marked, 'ab')).toHaveLength(1)
 })
 
 test('a history without separate turns lights its hits too', async () => {

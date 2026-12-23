@@ -530,9 +530,9 @@ export function App({
   // whole brief. They depend on the selected row and launcher policy only, so
   // they run when the selection changes rather than on every keypress, and
   // they sit above the early returns so the input handler never reads them
-  // before they exist. The reader shows none of them, so it never pays for them.
+  // before they exist. The reader names what enter does too, and opening it
+  // changes neither the row nor the policy.
   const launchState=useMemo(()=>{
-    if(reading)return {selectedAdapter:undefined,resolved:null,native:false,launchReason:null,contextReason:null}
     const selectedAdapter=selectedRow?adapterFor(selectedRow.client):undefined
     const resolved=selectedRow&&selectedAdapter?resolveRowLauncher(selectedAdapter,selectedRow):null
     const resolutionReason=selectedRow?.missing?'Source missing':!selectedAdapter?'No adapter available':resolved?.kind==='unavailable'?resolved.message:null
@@ -565,7 +565,7 @@ export function App({
       }catch{return 'Could not validate the context launch'}
     })()
     return {selectedAdapter,resolved,native,launchReason,contextReason}
-  },[reading,selectedRow,adapters,liveCfg,pathCheck,checkResumePlan,db])
+  },[selectedRow,adapters,liveCfg,pathCheck,checkResumePlan,db])
   const {selectedAdapter,resolved,native,launchReason,contextReason}=launchState
   const grouping=groupingFor(sessions.queryText,sessions.filters.sort)
   const availabilityCache=useRef(new Map<string,string|null>())
@@ -765,7 +765,9 @@ export function App({
     if (thenActivate) {
       const uid=launcherAsk?.uid
       const ref=uid?db.getRef(uid):null
-      activate(name,ref?{...ref,score:0,collapsed:0}:undefined)
+      // The answer was about that session, so it must not start the selected one instead.
+      if(ref)activate(name,{...ref,score:0,collapsed:0})
+      else announce('the session is gone')
     }
     try {
       await saveLauncher(client, name)

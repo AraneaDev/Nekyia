@@ -2018,3 +2018,48 @@ test.each([false, true])('an archived named-launcher JSONL session starts a brie
   view.unmount()
   db.close()
 })
+
+test('the history says what enter does, as the list would do it', async () => {
+  for (const [tier, onPath, says] of [['resume', () => true, 'enter resumes this session'], ['search', () => true, 'enter starts fresh with this context']] as const) {
+    const db = IndexDb.open(':memory:')
+    seed(db, { tier })
+    const view = render(<App db={db} cfg={DEFAULT_CONFIG} adapters={adapters} onExec={() => {}} {...opts} onPath={onPath} rows={40} columns={200} />)
+    await tick()
+    view.stdin.write('\u000f'); await tick()
+    expect(view.lastFrame()).toContain(says)
+    view.unmount(); db.close()
+  }
+  const db = IndexDb.open(':memory:')
+  seedShared(db)
+  const view = render(<App db={db} cfg={DEFAULT_CONFIG} adapters={sharedAdapters} onExec={() => {}} onPath={both} {...opts} rows={40} columns={200} />)
+  await tick()
+  view.stdin.write('\u000f'); await tick()
+  expect(view.lastFrame()).toContain('enter asks which launcher to use')
+  view.unmount(); db.close()
+})
+
+test('a session that cannot be opened says why in its history, and offers no enter', async () => {
+  const db = IndexDb.open(':memory:')
+  seed(db)
+  const view = render(<App db={db} cfg={DEFAULT_CONFIG} adapters={adapters} onExec={() => {}} {...opts} checkResumePlan={() => ({ ok: false, reason: 'the directory is gone' })} rows={40} columns={200} />)
+  await tick()
+  view.stdin.write('\u000f'); await tick()
+  expect(view.lastFrame()).toContain('the directory is gone')
+  expect(view.lastFrame()).not.toContain('enter Resume')
+  view.unmount(); db.close()
+})
+
+test('choosing a launcher for a session that is gone starts nothing', async () => {
+  const db = IndexDb.open(':memory:')
+  seedShared(db)
+  const plans: ExecPlan[] = []
+  const view = render(<App db={db} cfg={DEFAULT_CONFIG} adapters={sharedAdapters} onExec={plan => plans.push(plan)} onPath={both} saveLauncher={async () => {}} {...opts} />)
+  await tick()
+  view.stdin.write('\r'); await tick()
+  expect(view.lastFrame()).toContain('Open with')
+  db.raw().query('DELETE FROM session WHERE uid = ?').run('codebuff:c1')
+  view.stdin.write('\r'); await tick()
+  expect(plans).toEqual([])
+  expect(view.lastFrame()).toContain('the session is gone')
+  view.unmount(); db.close()
+})

@@ -95,7 +95,8 @@ function shownText(turns: readonly ReaderTurn[]): ShownText[] {
       const { text, from = 0 } = sources.get(ordinal)!
       const next = line.find(part => part.at !== undefined)?.at ?? end
       // A row ends at a line break, at a space, or in the middle of a long word.
-      join = next <= end ? '' : text.slice(end - from, next - from).includes('\n') ? '\n' : ' '
+      const gap = text.slice(end - from, Math.max(end, next) - from)
+      join = gap.includes('\n') ? '\n' : /\s/u.test(gap) ? ' ' : ''
     }
     for (const part of line) {
       if (part.at === undefined) { if (part !== line[0]) join = '\n'; continue }
