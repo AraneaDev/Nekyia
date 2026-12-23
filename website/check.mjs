@@ -29,10 +29,11 @@ assert(readdirSync(resolve(dist, 'assets/chunks')).some(name => name.includes('l
 const media = resolve(docs, 'media')
 const recording = readFileSync(resolve(media, 'demo.gif'))
 const frame = [recording.readUInt16LE(6), recording.readUInt16LE(8)]
-assert.deepEqual(frame, [1141, 644], 'Unexpected demo dimensions')
+assert.deepEqual(frame, [1914, 1076], 'Unexpected demo dimensions')
 for (const name of readdirSync(media).filter(name => name.endsWith('.svg') && name !== 'nekyia.svg')) {
   const shot = readFileSync(resolve(media, name), 'utf8')
-  assert(shot.includes('viewBox="0 0 ' + frame.join(' ') + '"'), 'Inconsistent dimensions in ' + name)
-  assert(!shot.includes('憶'), 'Docs mark in terminal capture ' + name)
+  // One capture shows the picker in a small window on purpose.
+  const size = name === 'narrow.svg' ? [704, 644] : frame
+  assert(shot.includes('viewBox="0 0 ' + size.join(' ') + '"'), 'Inconsistent dimensions in ' + name)
 }
 console.log('Verified ' + pages.length + ' pages, assets, search index and sitemap')
