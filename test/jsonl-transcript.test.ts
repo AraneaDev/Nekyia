@@ -16,6 +16,7 @@ import { IndexDb } from '../src/core/db'
 import { extractionFingerprint, scan } from '../src/core/discover'
 import { hydrateAll } from '../src/core/hydrate'
 import { jsonlTranscript } from '../src/formats/jsonl-transcript'
+import { readTranscriptPrefix } from '../src/formats/transcript-stream'
 import { collectPatchEntries, collectPatchPaths, collectPaths } from '../src/formats/paths'
 import { validateManifest } from '../src/manifests/load'
 import { MAX_SESSION_FILE_EVENTS, MAX_SESSION_FILES } from '../src/types'
@@ -1872,7 +1873,6 @@ test('a BOM-prefixed transcript whose first row outgrows the head still falls ba
 
 test('a transcript prefix knows an exact-length file from a longer one', async () => {
   await inTempDir(async (root) => {
-    const { readTranscriptPrefix } = await import('../src/formats/transcript-stream')
     for (const [name, compress] of [['exact.jsonl', false], ['exact.jsonl.zst', true]] as const) {
       const exact = join(root, name)
       writeFileSync(exact, compress ? Bun.zstdCompressSync('0123456789') : '0123456789')
@@ -2013,4 +2013,39 @@ test('codex: injected AGENTS.md instructions do not title a session', async () =
     ])
     expect((await jsonlTranscript.discover(codex, root)).refs[0]!.title).toBe('real question')
   })
+})
+
+test('reading a large transcript lets timers and signals through', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'nekyia-breathe-'))
+  try {
+    const path = join(root, 'large.jsonl')
+    const row = JSON.stringify({ type: 'user', toolUseResult: 'x'.repeat(60_000), message: { role: 'user', content: 'hello' } })
+    writeFileSync(path, `${row}\n`.repeat(1500))
+    const ref = {
+      uid: 'claude:large', client: 'claude', nativeId: 'large', cwd: null, gitBranch: null, title: null, startedAt: 1, endedAt: 1, turns: null,
+      parentNativeId: null, tier: 'resume' as const, origin: 'manifest' as const, sourcePaths: [path], fingerprint: 'x',
+    }
+    let ticks = 0
+    const timer = setInterval(() => { ticks++ }, 1)
+    try { await jsonlTranscript.hydrate(claude, root, ref, DEFAULT_CONFIG) } finally { clearInterval(timer) }
+    expect(ticks).toBeGreaterThan(1)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('the start of a compressed transcript is read without the rest of it', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'nekyia-prefix-'))
+  try {
+    const path = join(root, 'long.jsonl.zst')
+    const text = Array.from({ length: 200_000 }, (_, i) => `${i} ${Bun.hash(String(i))}`).join('\n')
+    const compressed = Bun.zstdCompressSync(text)
+    // Damage far behind the prefix can only be noticed by a reader that got there.
+    compressed.fill(0xff, Math.floor(compressed.length * 0.8))
+    writeFileSync(path, compressed)
+    expect(await readTranscriptPrefix(path, 65_536)).toEqual({ text: text.slice(0, 65_536), truncated: true })
+    writeFileSync(path, Bun.zstdCompressSync('short'))
+    expect(await readTranscriptPrefix(path, 5)).toEqual({ text: 'short', truncated: false })
+    expect(await readTranscriptPrefix(path, 4)).toEqual({ text: 'shor', truncated: true })
+    writeFileSync(path, 'not zstd at all')
+    await expect(readTranscriptPrefix(path, 5)).rejects.toThrow()
+  } finally { rmSync(root, { recursive: true, force: true }) }
 })

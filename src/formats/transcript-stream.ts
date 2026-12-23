@@ -1,4 +1,9 @@
+import { closeSync, openSync, readSync } from 'node:fs'
+import { createZstdDecompress } from 'node:zlib'
+
 const MAX_TRANSCRIPT_BYTES = 2 * 1024 * 1024 * 1024
+/** Compressed bytes read at a time while only the start of a transcript is wanted. */
+const PREFIX_STEP = 16 * 1024
 
 /** Opens a plain file or Bun's native streaming zstd decoder. */
 function transcriptStream(path: string): ReadableStream<Uint8Array> {
@@ -19,30 +24,54 @@ export interface TranscriptHead {
   truncated: boolean
 }
 
-/** Reads only the decompressed prefix and cancels the upstream file reader. */
-export async function readTranscriptPrefix(path: string, maxBytes: number): Promise<TranscriptHead> {
-  const reader = transcriptStream(path).getReader()
-  const decoder = new TextDecoder()
-  let text = ''
-  let bytes = 0
-  let truncated = false
-  try {
-    while (true) {
-      const { value, done } = await reader.read()
-      if (done) break
-      const prefix = value.subarray(0, maxBytes - bytes)
-      bytes += prefix.byteLength
-      text += decoder.decode(prefix, { stream: true })
-      // A chunk with bytes left over proves the transcript continues. A prefix
-      // that ends exactly on a chunk boundary needs one more read to tell an
-      // exact-length file from a longer one.
-      if (prefix.byteLength < value.byteLength) { truncated = true; break }
+/**
+ * Decompresses until more than `maxBytes` came out, and reads no further.
+ *
+ * The streaming decoder takes a file in large chunks and unpacks each of them
+ * whole, which costs far more than the prefix when there are many archives.
+ */
+function decompressedStart(path: string, maxBytes: number): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    const file = openSync(path, 'r')
+    const decoder = createZstdDecompress()
+    const parts: Uint8Array[] = []
+    let bytes = 0
+    let settled = false
+    /** Releases the file and the decoder once, whichever way reading ends. */
+    const settle = (finish: () => void) => {
+      if (settled) return
+      settled = true
+      closeSync(file)
+      decoder.destroy()
+      finish()
     }
-    return { text: text + decoder.decode(), truncated }
-  } finally {
-    await reader.cancel()
-    reader.releaseLock()
-  }
+    /** Hands the decoder the next step, after it took the previous one. */
+    const next = () => {
+      if (settled) return
+      try {
+        const step = Buffer.alloc(PREFIX_STEP)
+        const length = readSync(file, step, 0, step.length, null)
+        if (length) decoder.write(step.subarray(0, length), next)
+        else decoder.end()
+      } catch (error) { settle(() => { reject(error as Error) }) }
+    }
+    decoder.on('data', (part: Uint8Array) => {
+      parts.push(part)
+      bytes += part.byteLength
+      if (bytes > maxBytes) settle(() => { resolve(Buffer.concat(parts)) })
+    })
+    decoder.on('end', () => { settle(() => { resolve(Buffer.concat(parts)) }) })
+    decoder.on('error', error => { settle(() => { reject(error) }) })
+    next()
+  })
+}
+
+/** Reads only the decompressed prefix, plus what it takes to know whether more follows. */
+export async function readTranscriptPrefix(path: string, maxBytes: number): Promise<TranscriptHead> {
+  const start = path.endsWith('.jsonl.zst')
+    ? await decompressedStart(path, maxBytes)
+    : await Bun.file(path).slice(0, maxBytes + 1).bytes()
+  return { text: new TextDecoder().decode(start.subarray(0, maxBytes)), truncated: start.byteLength > maxBytes }
 }
 
 /** Reads only the decompressed prefix as text. */
