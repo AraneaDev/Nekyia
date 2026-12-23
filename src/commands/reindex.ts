@@ -133,13 +133,14 @@ export async function reindexWith(
     // successfully hydrated replacement commits atomically, while a failure
     // leaves the previous fingerprint and searchable document available.
     db.markMissing(discovered.missing)
-    db.fillMissingTitles()
     changed = opts.rebuild ? discovered.refs : discovered.changed
 
     progress.start(changed.length)
     hydrationDiagnostics = await hydrateAll(
       db, cfg, adapterSet.adapters, changed, (report) => progress.progress(report),
     )
+    // After hydration, which knows better whenever it can read the source.
+    db.fillMissingTitles()
   } finally {
     progress.close()
   }

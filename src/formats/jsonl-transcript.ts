@@ -7,7 +7,7 @@ import type { Manifest } from '../manifests/load'
 import { MAX_SESSION_FILE_EVENTS, MAX_SESSION_FILES, isSafeNativeId, makeUid } from '../types'
 import type { Diagnostic, DialogueTurn, FileEvent, FileEventKind, SessionDoc, SessionRef } from '../types'
 import { collectPatchEntries, collectPaths, type PatchEntry } from './paths'
-import { firstLine } from '../core/title'
+import { titleFromPrompts } from '../core/title'
 import { userPromptText } from '../render'
 import { readTranscriptPrefix, transcriptChunks } from './transcript-stream'
 
@@ -124,13 +124,14 @@ function textOfType(
 
 /**
  * Whether a Claude Code user row holds a prompt rather than something the
- * client put there itself, such as a message from an agent or a skill body.
+ * client put there itself, such as a message from an agent, a skill body or a
+ * compaction summary.
  *
  * Only a mark that says so excludes a row. Older transcripts carry none, and a
  * prompt sent by a script names no origin, so both still count.
  */
 function typedByUser(row: Record<string, unknown>): boolean {
-  if (row.isMeta === true || row.promptSource === 'system') return false
+  if (row.isMeta === true || row.isCompactSummary === true || row.promptSource === 'system') return false
   const kind = isObject(row.origin) ? row.origin.kind : undefined
   return typeof kind !== 'string' || kind === 'human'
 }
@@ -420,7 +421,7 @@ function discoverClaude(
       const message = isObject(row.message) ? row.message : undefined
       if (message?.role === 'user' && typedByUser(row)) {
         const text = userPromptText(textOf(message.content))
-        if (text) title = firstLine(text)
+        if (text) title = titleFromPrompts([text])
       }
     }
   }
@@ -499,12 +500,12 @@ function discoverCodex(
     if (title === null && row.type === 'response_item' && payload?.type === 'message'
       && payload.role === 'user') {
       const text = codexInputText(payload.content)
-      if (text) title = firstLine(text)
+      if (text) title = titleFromPrompts([text])
     } else if (title === null && row.type === 'message' && row.role === 'user') {
       // Codex once wrote the response items themselves, one per line, with no
       // envelope around them.
       const text = codexInputText(row.content)
-      if (text) title = firstLine(text)
+      if (text) title = titleFromPrompts([text])
     }
   }
 
@@ -562,7 +563,7 @@ function discoverGeneric(
     if (title === null) {
       const role = get(row, spec?.rolePath)
       const text = textOf(get(row, spec?.textPath))
-      if (typeof role === 'string' && userRoles.has(role) && text) title = firstLine(text)
+      if (typeof role === 'string' && userRoles.has(role) && text) title = titleFromPrompts([text])
     }
   }
 

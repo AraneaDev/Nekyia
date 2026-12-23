@@ -773,9 +773,23 @@ test('fillMissingTitles skips stored text the user did not write', () => {
 })
 test('fillMissingTitles leaves every other session alone', () => {
   for (const [over, title] of [
-    [{ prompts: [] }, null], [{ missing: false }, null], [{ title: 'kept' }, 'kept'],
+    [{ prompts: [] }, null], [{ title: 'kept' }, 'kept'],
   ] as const) {
     const db = untitled({ ...over, prompts: 'prompts' in over ? [] : undefined })
     expect(db.fillMissingTitles()).toBe(0); expect(db.getRef('claude:abc')?.title).toBe(title); db.close()
+  }
+})
+test('fillMissingTitles also titles a session whose source is not marked missing', () => {
+  const db = untitled({ missing: false })
+  expect(db.fillMissingTitles()).toBe(1); expect(db.getRef('claude:abc')?.title).toBe('old question'); db.close()
+})
+test('fillMissingTitles reads past a long injected block', () => {
+  const long = `# AGENTS.md instructions for /p\n\n<INSTRUCTIONS>\n${'rule '.repeat(4000)}\n</INSTRUCTIONS>`
+  for (const dialogue of [
+    [{ role: 'user', text: long }, { role: 'user', text: 'real question' }],
+    [{ role: 'user', text: `${long}\n\nreal question` }],
+  ] as DialogueTurn[][]) {
+    const db = untitled({ dialogue })
+    expect(db.fillMissingTitles()).toBe(1); expect(db.getRef('claude:abc')?.title).toBe('real question'); db.close()
   }
 })

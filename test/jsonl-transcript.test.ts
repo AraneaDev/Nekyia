@@ -1990,3 +1990,27 @@ for (const [manifest, path, rows] of [
     })
   })
 }
+
+test('a compaction summary is not a prompt', async () => {
+  expect(await claudePrompts([{ text: 'This session is being continued', isCompactSummary: true }, { text: 'my question' }]))
+    .toEqual({ title: 'my question', prompts: ['my question'], dialogue: ['my question'] })
+})
+
+test('discovery titles a paste by its content', async () => {
+  expect((await claudePrompts([{ text: '<pasted_content id="4f2">\nTypeError: x\n</pasted_content>' }])).title).toBe('TypeError: x')
+})
+
+test('codex: injected AGENTS.md instructions do not title a session', async () => {
+  await inTempDir(async (root) => {
+    mkdirSync(join(root, 'sessions', '2026'), { recursive: true })
+    const id = 'dddddddd-0000-4000-8000-000000000000'
+    writeJsonl(join(root, 'sessions', '2026', `rollout-2026-12-01T10-00-00-${id}.jsonl`), [
+      { type: 'session_meta', timestamp: '2026-12-01T10:00:00Z', payload: { id, cwd: '/p' } },
+      ...['# AGENTS.md instructions for /p\n\n<INSTRUCTIONS>\nBe brief.\n</INSTRUCTIONS>', 'real question'].map(text => ({
+        type: 'response_item', timestamp: '2026-12-01T10:00:01Z',
+        payload: { type: 'message', role: 'user', content: [{ type: 'input_text', text }] },
+      })),
+    ])
+    expect((await jsonlTranscript.discover(codex, root)).refs[0]!.title).toBe('real question')
+  })
+})
