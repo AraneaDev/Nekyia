@@ -282,8 +282,9 @@ export function useSessions(
     return () => { current = false }
   }, [backgroundSearch, queryText, request])
   const searchPending = backgroundSearch && Boolean(queryText) && answer?.request !== request
-  const pending = typingPending || searchPending
   const answered = answer?.request.question === question ? answer : null
+  // Rows that answer the same question can be used while a refresh is worked in.
+  const pending = typingPending || (searchPending && !answered)
   const searchError = backgroundSearch ? answered?.error ?? null : null
   const found = useMemo(() => backgroundSearch && queryText
     ? answered?.value?.rows ?? []
@@ -315,12 +316,12 @@ export function useSessions(
   // Rows from another reading of the index: the cursor stays on its session, or
   // else on the conversation it belongs to, or else at its height in the list.
   const from = backgroundSearch && queryText && answered ? answered.request.snapshot : snapshot
-  const [drawn, setDrawn] = useState({ rows, from })
+  const [drawn, setDrawn] = useState({ rows, from, question })
   const [lost, setLost] = useState(0)
-  if (drawn.rows !== rows) {
-    setDrawn({ rows, from })
+  if (drawn.rows !== rows || drawn.question !== question) {
+    setDrawn({ rows, from, question })
     const uid = drawn.rows[clampSelection(selectedState, drawn.rows.length)]?.uid
-    if (drawn.from !== from && uid !== undefined && rows.length) {
+    if (drawn.question === question && drawn.from !== from && uid !== undefined && rows.length) {
       const same = rows.findIndex(row => row.uid === uid)
       const at = same >= 0 || !snapshot.some(ref => ref.uid === uid) ? same : rows.findIndex(row => chainOf(row.uid) === chainOf(uid))
       setSelectedState(at >= 0 ? at : clampSelection(selectedState, rows.length))

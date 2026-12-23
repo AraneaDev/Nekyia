@@ -1262,7 +1262,7 @@ export function App({
   const filterLabel=[timeFiltered?(sessions.filters.time.kind==='custom'?'Custom time':TIME_LABELS[sessions.timePreset]):'',sessions.filters.sort!=='auto'?sessions.filters.sort:'',
     sessions.filters.branch!==undefined?`branch:${sessions.filters.branch??'none'}`:'',sessions.filters.file?`file:${sessions.filters.file.path}`:'',sessions.filters.bookmarkedOnly?'Bookmarked':''].filter(Boolean).join(' · ')
   const found=sessions.overflowed?`${SESSION_DISPLAY_LIMIT}+ sessions`:`${sessions.own} session${sessions.own===1?'':'s'}`
-  const indexAge=indexedAt!==undefined&&Number.isFinite(indexedAt)?freshlyIndexed(indexedAt,now):''
+  const indexAge=indexedAt&&Number.isFinite(indexedAt)?freshlyIndexed(indexedAt,now):''
   const chains=refresh.fresh.size?new Set(sessions.scopeRefs.filter(ref=>refresh.fresh.has(ref.uid)).map(ref=>sessions.chainOf(ref.uid))).size:0
   const filled=refresh.total?Math.floor(HEADER_BAR*refresh.done/refresh.total):0
   const indexParts:HeaderPart[]=refresh.phase==='checking'?[{text:'checking for changes',dim:true,rank:1}]

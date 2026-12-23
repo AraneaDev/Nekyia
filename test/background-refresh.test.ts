@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { Database } from 'bun:sqlite'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { startRefresh, type RefreshEvent } from '../src/commands/background-refresh'
+import { runReindex } from '../src/commands/reindex'
+import type { Adapter } from '../src/core/adapter'
 import { IndexDb } from '../src/core/db'
 
 const saved = { ...process.env }
@@ -99,4 +102,45 @@ test('the process does not outlive a picker that was killed', async () => {
   let alive = true
   for (let i = 0; i < 200 && alive; i++) { try { process.kill(pid, 0) } catch { alive = false } await Bun.sleep(20) }
   expect(alive).toBe(false)
+}, 20_000)
+
+test('a refresh that is stopped takes the parts of transcripts it had set aside along', async () => {
+  consent()
+  const temp = join(dir, 'temp')
+  mkdirSync(temp)
+  process.env.TMPDIR = temp
+  const sessionId = '0000000c-0000-4000-8000-000000000001'
+  writeFileSync(join(dir, `roots/claude/projects/-w-api/${sessionId}.jsonl`), `${JSON.stringify({
+    type: 'user', sessionId, cwd: '/w/api', uuid: 'u', parentUuid: null, timestamp: '2026-12-01T10:00:00.000Z', message: { role: 'user', content: 'x'.repeat(90_000_000) },
+  })}\n`)
+  const seen: RefreshEvent[] = []
+  const stop = startRefresh(event => { seen.push(event) })
+  const parts = () => readdirSync(temp).filter(name => name.startsWith('nekyia-jsonl-spool-'))
+  for (let i = 0; i < 2000 && !parts().length; i++) await Bun.sleep(5)
+  expect(parts()).toHaveLength(1)
+  stop()
+  for (let i = 0; i < 200 && parts().length; i++) await Bun.sleep(20)
+  expect(parts()).toEqual([])
+}, 30_000)
+
+test('the first refresh of an index from an older version keeps its age until it is finished', async () => {
+  consent()
+  await events()
+  const raw = new Database(index())
+  raw.run("DELETE FROM meta WHERE key = 'refreshed_at'")
+  raw.close()
+  const written = new Date('2026-12-01T10:00:00Z')
+  utimesSync(index(), written, written)
+  const adapterSet = { adapters: [{ id: 'claude', manifest: { id: 'claude' }, detect: () => { throw new Error('x') }, discover: async () => { throw new Error('x') } } as unknown as Adapter], diagnostics: [] }
+  const during: Array<number | null> = []
+  await runReindex({ quiet: true, adapterSet, onProgress: () => { during.push(IndexDb.refreshedAt(index())) } })
+  expect(during[0]).toBe(written.getTime())
+}, 20_000)
+
+test('a first run that stops halfway does not count as a refresh', async () => {
+  consent()
+  const during: Array<number | null> = []
+  await runReindex({ quiet: true, adapterSet: { adapters: [], diagnostics: [] }, onProgress: () => { during.push(IndexDb.refreshedAt(index())) } })
+  expect(during[0]).toBe(0)
+  expect(IndexDb.refreshedAt(index())).toBeGreaterThan(0)
 }, 20_000)

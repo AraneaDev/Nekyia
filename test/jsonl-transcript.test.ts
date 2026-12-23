@@ -2049,3 +2049,17 @@ test('the start of a compressed transcript is read without the rest of it', asyn
     await expect(readTranscriptPrefix(path, 5)).rejects.toThrow()
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
+
+test('the start of a damaged archive is an error, not an empty transcript', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'nekyia-damaged-'))
+  try {
+    const whole = Bun.zstdCompressSync(Array.from({ length: 3000 }, (_, i) => `{"n":${i},"r":"${Bun.hash(String(i))}"}`).join('\n'))
+    const path = join(dir, 'a.jsonl.zst')
+    for (const bytes of [whole.subarray(0, whole.length >> 1), new Uint8Array(), Buffer.concat([whole, Buffer.from('junkjunk')])]) {
+      writeFileSync(path, bytes)
+      expect(readTranscriptPrefix(path, 1_000_000)).rejects.toThrow()
+    }
+    writeFileSync(path, Buffer.concat([whole, whole]))
+    expect((await readTranscriptPrefix(path, 1_000_000)).truncated).toBe(false)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})

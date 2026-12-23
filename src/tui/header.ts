@@ -19,7 +19,7 @@ const NAME_COLUMNS = 28
 
 /** Joins the facts with dots, leaving out the least important until they fit. */
 function statusLine(parts: readonly HeaderPart[], columns: number): RichLine {
-  let kept = parts.filter(part => part.text)
+  let kept = parts.filter(part => part.text || part.more?.length)
   /** Draws what is left. */
   const line = (): RichLine => kept.flatMap(({ text, color, dim, more = [], after = ' · ' }, index): Segment[] => [
     ...(index ? [{ text: after, tone: 'dim' } as Segment] : []), { text, tone: dim ? 'dim' : 'plain', ...(color ? { color } : {}) }, ...more,

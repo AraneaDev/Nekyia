@@ -29,8 +29,10 @@ export interface TranscriptHead {
  *
  * The streaming decoder takes a file in large chunks and unpacks each of them
  * whole, which costs far more than the prefix when there are many archives.
+ * Returns null for an archive that ends before that, because this decoder does
+ * not tell a complete archive from one that was cut off.
  */
-function decompressedStart(path: string, maxBytes: number): Promise<Uint8Array> {
+function decompressedStart(path: string, maxBytes: number): Promise<Uint8Array | null> {
   return new Promise((resolve, reject) => {
     const file = openSync(path, 'r')
     const decoder = createZstdDecompress()
@@ -60,16 +62,23 @@ function decompressedStart(path: string, maxBytes: number): Promise<Uint8Array> 
       bytes += part.byteLength
       if (bytes > maxBytes) settle(() => { resolve(Buffer.concat(parts)) })
     })
-    decoder.on('end', () => { settle(() => { resolve(Buffer.concat(parts)) }) })
+    decoder.on('end', () => { settle(() => { resolve(null) }) })
     decoder.on('error', error => { settle(() => { reject(error) }) })
     next()
   })
 }
 
+/** Unpacks an archive to its end; throws when it is damaged. */
+async function wholeArchive(path: string): Promise<Uint8Array> {
+  const parts: Uint8Array[] = []
+  for await (const part of transcriptStream(path)) parts.push(part)
+  return Buffer.concat(parts)
+}
+
 /** Reads only the decompressed prefix, plus what it takes to know whether more follows. */
 export async function readTranscriptPrefix(path: string, maxBytes: number): Promise<TranscriptHead> {
   const start = path.endsWith('.jsonl.zst')
-    ? await decompressedStart(path, maxBytes)
+    ? await decompressedStart(path, maxBytes) ?? await wholeArchive(path)
     : await Bun.file(path).slice(0, maxBytes + 1).bytes()
   return { text: new TextDecoder().decode(start.subarray(0, maxBytes)), truncated: start.byteLength > maxBytes }
 }

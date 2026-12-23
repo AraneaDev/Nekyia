@@ -922,13 +922,13 @@ export class IndexDb {
     this.db.query('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)').run('refreshed_at', String(time))
   }
 
-  /** When a refresh of this index was last finished; null when that was never recorded. */
+  /** When a refresh of this index was last finished: 0 for never, null when an older version wrote the index. */
   static refreshedAt(path: string): number | null {
     const db = IndexDb.openReadonly(path)
     try {
       const row = db.db.query("SELECT value FROM meta WHERE key = 'refreshed_at'").get() as { value: string | null } | null
       const time = Number(row?.value ?? NaN)
-      return Number.isFinite(time) && time > 0 ? time : null
+      return Number.isFinite(time) && time >= 0 ? time : null
     } finally { db.close() }
   }
 

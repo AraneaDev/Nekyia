@@ -90,7 +90,6 @@ export function LivePicker({ source, refreshOnOpen, ...props }: LivePickerProps)
   /** Starts a refresh unless one is running. */
   const start = useCallback(() => {
     if (stop.current) return
-    listed.current ??= new Set(current.current.searchRefs().map(({ uid }) => uid))
     setRefresh({ ...NO_REFRESH, started: true, phase: 'checking' })
     stop.current = source.refresh(event => {
       if (event.kind === 'progress') {
@@ -110,6 +109,7 @@ export function LivePicker({ source, refreshOnOpen, ...props }: LivePickerProps)
   }, [])
 
   useEffect(() => {
+    listed.current = new Set(current.current.searchRefs().map(({ uid }) => uid))
     if (refreshOnOpen) start()
     return () => { stop.current?.(); stop.current = null }
   }, [])

@@ -47,6 +47,8 @@ async function run(): Promise<void> {
 if (import.meta.main && process.send) {
   // Without a picker there is nobody left to refresh for.
   process.on('disconnect', () => process.exit(0))
+  // Exiting, unlike being killed, clears what was set aside on disk.
+  process.on('SIGTERM', () => process.exit(0))
   try { setPriority(10) } catch { /* Only a courtesy to whoever is typing. */ }
   await run()
   process.exit(0)

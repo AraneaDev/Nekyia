@@ -12,6 +12,17 @@ import { userPromptText } from '../render'
 import { breathe } from '../core/breathe'
 import { readTranscriptPrefix, transcriptChunks } from './transcript-stream'
 
+/** Directories that hold a row too long to keep in memory. */
+const setAside = new Set<string>()
+// They hold what was typed and answered, so a process that is told to stop takes them along.
+process.on('exit', () => { for (const directory of setAside) clearAside(directory) })
+
+/** Removes a row that was set aside. */
+function clearAside(directory: string): void {
+  setAside.delete(directory)
+  rmSync(directory, { recursive: true, force: true })
+}
+
 const HEAD_BYTES = 16 * 1024
 /**
  * How far into a Codex rollout discovery reads.
@@ -631,7 +642,7 @@ async function rowsFromStream(
         try {
           await file.delete()
         } finally {
-          rmSync(directory, { recursive: true, force: true })
+          clearAside(directory)
         }
       }
     } else {
@@ -650,6 +661,7 @@ async function rowsFromStream(
     scanner.feed(segment)
     const directory = mkdtempSync(join(tmpdir(), 'nekyia-jsonl-spool-'))
     spoolDir = directory
+    setAside.add(directory)
     chmodSync(directory, 0o700)
     const file = Bun.file(join(directory, 'row.jsonl'))
     spoolFile = file
@@ -676,7 +688,7 @@ async function rowsFromStream(
       try {
         if (file) await file.delete()
       } finally {
-        if (directory) rmSync(directory, { recursive: true, force: true })
+        if (directory) clearAside(directory)
       }
     }
   }

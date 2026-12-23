@@ -253,3 +253,15 @@ test('the age of the index is when a refresh was last finished, not when the fil
     expect(fixture.snapshots[0]!.indexedAt).toBe(finished)
   } finally { fixture.cleanup() }
 })
+
+test('an index that still has to be converted is never refreshed beside the picker', async () => {
+  const fixture = setup()
+  try {
+    fixture.deps.indexOutdated = () => true
+    fixture.deps.ensureIndex = async () => { throw new Error('disk full') }
+    const said: unknown[] = []
+    fixture.deps.mount = ({ source }) => ({ waitUntilExit: async () => { source.refresh(event => said.push(event)); await Bun.sleep(5) }, unmount: () => {} })
+    expect(await runPick(fixture.deps)).toBe(0)
+    expect(said).toEqual([{ kind: 'failed', reason: 'restart Nekyia to convert the index' }])
+  } finally { fixture.cleanup() }
+})
