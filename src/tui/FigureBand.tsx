@@ -48,8 +48,8 @@ function tiles(figures: ScopeFigures, columns: number, chartRows: number): Array
     { color: secondary, label: 'SESSIONS', lines: [big(count(sessions)), [{ text: `${count(thisWeek)} this week`, tone: thisWeek ? 'accent' : 'dim' }]] },
     { color: accent, label: `LAST ${shown.length} DAYS`, lines: Array.from({ length: chartRows }, (_, row): RichLine => [{ text: barRow(shown, chartRows, row), tone: 'accent' }]) },
     { color: clientPalette.claude ?? 'magenta', label: 'CLIENTS', lines: [clientBar(clients, columns), clientNames(clients, columns)] },
-    { color: clientPalette.codex ?? 'cyan', label: 'YOUR PROMPTS', lines: [big(prompts === null ? null : count(prompts)), dim(prompts && sessions ? `${count(Math.max(1, Math.round(prompts / sessions)))} per session` : '')] },
-    { color: warning, label: 'FILES EDITED', lines: [big(files === null ? null : count(files.count)), dim(files?.most ? `most: ${files.most}` : '')] },
+    { color: clientPalette.codex ?? 'cyan', label: 'YOUR PROMPTS', lines: [big(prompts === null ? null : count(prompts) + (figures.promptsAtLeast ? '+' : '')), dim(prompts && sessions ? `${count(Math.max(1, Math.round(prompts / sessions)))} per session` : '')] },
+    { color: warning, label: 'FILES EDITED', lines: [big(files === null ? null : count(files.count) + (figures.filesAtLeast ? '+' : '')), dim(files?.most ? `most: ${files.most}` : '')] },
     { color: clientPalette.opencode ?? 'green', label: 'BUSIEST', lines: [[{ text: busiest?.day ?? '-', tone: 'bold' }], dim(busiest ? `around ${String(busiest.hour).padStart(2, '0')}:00` : '')] },
   ]
 }

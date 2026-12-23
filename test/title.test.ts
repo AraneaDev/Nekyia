@@ -32,3 +32,10 @@ test('a paste is titled by its first line, not by the tag around it', () => {
   expect(titleFromPrompts(['<div>hello</div>'])).toBe('<div>hello</div>')
   expect(titleFromPrompts(['<pasted_content id="4f2">\n</pasted_content>'])).toBeNull()
 })
+
+test('a title is what was typed, not the marker or sentence around it', () => {
+  expect(titleFromPrompts(['[Image: source: /tmp/a.png]\nwhy is this button red?'])).toBe('why is this button red?')
+  expect(titleFromPrompts(['[Request interrupted by user]', 'go on'])).toBe('go on')
+  expect(titleFromPrompts(['Another Claude session sent a message: what does that mean?'])).toBe('Another Claude session sent a message: what does that mean?')
+  expect(titleFromPrompts(['Another Claude session sent a message:\nreview this', 'mine'])).toBe('mine')
+})

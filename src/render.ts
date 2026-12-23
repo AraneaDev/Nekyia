@@ -1,3 +1,4 @@
+import { withoutMarkers } from './core/passages'
 import type { Row } from './core/query'
 import type { TrackedFiles } from './core/git'
 import type { TimelineSession } from './core/timeline'
@@ -99,8 +100,6 @@ export function userPromptText(text: string): string {
 
 /** A command typed after `!`, which a client stores between tags and may store its output behind. */
 const SHELL_INPUT = /^\s*<bash-input>([\s\S]*?)<\/bash-input>/u
-/** Notes a client puts in front of what was typed, or leaves on their own. */
-const MARKERS = /^(?:\[(?:Image: (?:original|source)|Request interrupted by user)[^\]]*\]\s*)+/u
 /** Commands that change the client and ask nothing of the session. */
 const HOUSEKEEPING = /^\/(?:exit|quit|clear|sandbox|add-dir|agents|rewind|rename|export|copy|feedback|release-notes|compact|reload-plugins|plugins?|login|logout|model|fast|effort|config|settings|status|usage|cost|context|mcp|hooks|permissions|memory|resume|help|doctor|theme|statusline|terminal-setup|ide|vim|upgrade)$/u
 /** How messages start that a client writes into the transcript in the user's name. */
@@ -125,7 +124,7 @@ export function typedPrompt(text: string): string {
   if (command) return `! ${command}`
   // Tags in the middle of a sentence are what it is about, not a stored command.
   const quoted = COMMAND_NAME.test(text) && !/^\s*</u.test(text)
-  const prompt = (quoted ? text.trim() : userPromptText(text)).replace(MARKERS, '')
+  const prompt = withoutMarkers(quoted ? text.trim() : userPromptText(text))
   if (NOT_TYPED.some(pattern => pattern.test(prompt))) return ''
   return MID_TURN.test(prompt) ? prompt.replace(MID_TURN, '').replace(MID_TURN_NOTE, '').trim() : prompt
 }

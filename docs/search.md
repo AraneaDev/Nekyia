@@ -26,7 +26,7 @@ If you expected a match, try fewer words, widen the scope with Tab, then check t
 
 The list shows for each session its age, client, project, branch and title. **Activity** draws the length of the messages from the first to the last. **Prompts** counts what you typed, and **Files** the files the session edited. A dash means the client did not record it.
 
-The figures at the top cover the chosen project and the filters, whatever you type in the search field. **Ctrl+S** hides them. Below 112 columns or 32 rows they take one line, and below 18 rows they are left out.
+The figures at the top cover the chosen project and the filters, whatever you type in the search field. A `+` behind a number means that some sessions did not record it. **Ctrl+S** hides them. Below 112 columns or 32 rows they take one line, and below 18 rows they are left out.
 
 The projects stand in a sidebar from 140 columns, and on one line in a smaller window. With more than five folders that hold a single session, Nekyia leaves those out of the projects and shows how many there are. **Ctrl+K → Show one-off folders** lists them. A project with at most twenty sessions is followed by recent sessions from elsewhere, which you can open from there too.
 

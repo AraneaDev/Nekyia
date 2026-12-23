@@ -19,6 +19,7 @@ import {
   describePlan,
   needsConsent,
   readConsentLine,
+  wrappedLineRows,
 } from '../src/commands/firstrun'
 import { runReindex } from '../src/commands/reindex'
 import { runPick } from '../src/commands/pick'
@@ -733,4 +734,11 @@ test('consentRows also covers a partial count of a million sessions', async () =
   for (let columns = 24; columns <= 200; columns++) {
     expect(consentRows(planned, columns, 10)).toBeGreaterThanOrEqual(wrappedRows(text, columns))
   }
+})
+
+test('a wide character does not split over two rows of the consent text', () => {
+  // Thirty-five columns hold seventeen of them, so every full row leaves one column empty.
+  expect(wrappedLineRows('界'.repeat(35), 35)).toBe(3)
+  expect(wrappedLineRows('x'.repeat(70), 35)).toBe(2)
+  expect(wrappedLineRows('', 35)).toBe(1)
 })

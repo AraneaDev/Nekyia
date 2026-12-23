@@ -8,6 +8,8 @@ const STALL_MS = 10_000
 interface Options {
   quiet?: boolean
   picker?: boolean
+  /** Whether a screen of our own is open, which may be cleared and drawn on anywhere. */
+  screen?: boolean
   stream?: { isTTY?: boolean; columns: number; rows: number; write(text: string): unknown }
   color?: boolean
   now?: () => number
@@ -154,10 +156,10 @@ export class IndexProgress {
     }
     // Measured with every line the later phase adds, so the frame never jumps.
     const height = total ? lines.length : lines.length + (rows >= 5 && width >= 24 ? 2 : 1)
-    const above = this.options.picker ? Math.max(0, Math.floor((rows - height) / 2)) : 0
+    const above = this.options.screen ? Math.max(0, Math.floor((rows - height) / 2)) : 0
     const frame = [...Array.from({ length: above }, () => ''), ...lines.map(line => line ? margin + line : '')]
-    // The picker owns the whole screen, so what consent left there can go.
-    const start = this.lines ? this.erase() : this.options.picker ? '\x1b[2J\x1b[H' : ''
+    // What consent left on a screen of our own can go.
+    const start = this.lines ? this.erase() : this.options.screen ? '\x1b[2J\x1b[H' : ''
     this.stream.write(start + frame.join('\n'))
     this.lines = frame.length
     this.lastDraw = now

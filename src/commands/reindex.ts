@@ -12,6 +12,8 @@ import { IndexProgress } from './index-progress'
 /** Controls an index refresh, including whether to discard and rebuild. */
 export interface ReindexOptions {
   picker?: boolean
+  /** Whether the picker opened a screen of its own for the progress. */
+  screen?: boolean
   onNotice?: (message: string) => void
   /** Receives every line that would otherwise go to stderr; `quiet` still silences them. */
   error?: (message: string) => void

@@ -81,3 +81,9 @@ test('a code block opened and closed on one line keeps its text and the formatti
   expect(odd[0]).toMatch(/a`?b/u)
   expect(odd[1]).toBe('after bold')
 })
+
+test('an inner fence stays inside a longer one', () => {
+  const source = '````md\n```ts\n**literal**\n```\n````\n**bold**'
+  expect(richLines(source, 60, 20).map(line => line.map(part => part.text).join(''))).toEqual(['```ts', '**literal**', '```', 'bold'])
+  expect(richLines('```\n~~~\n**a**\n```\n**b**', 60, 20).map(line => line.map(part => part.text).join(''))).toEqual(['~~~', '**a**', 'b'])
+})

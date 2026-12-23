@@ -10,7 +10,7 @@ import type { Presentation } from '../core/launcher'
 import { chainIds } from '../core/session-chains'
 import { projectEntries, withScope } from '../core/projects'
 import type { ProjectCount } from './Projects'
-import { countByDirectory, filterRows, querySnapshot, readSessionSnapshot, underScope, resolveFacetPath, type Row, type SessionSnapshot } from '../core/query'
+import { countByDirectory, filterRows, normalizedPath, querySnapshot, readSessionSnapshot, underScope, resolveFacetPath, type Row, type SessionSnapshot } from '../core/query'
 import { presetTimeRange, type TimePreset, type TimeRange } from '../core/time-range'
 import {clearedFilters, restoreSelection, type PickerFilters, type PickerRestore} from './state'
 
@@ -347,7 +347,7 @@ export function useSessions(
   const [opened] = useState(scope)
   const totals = useMemo(() => countByDirectory(db, queryConfig, snapshot, { includeMissing: true }), [db, queryConfig, snapshot])
   const listedProjects = useMemo(() => {
-    const kept = allProjects.filter(({ cwd }) => cwd === null || cwd === opened || totals.under(cwd) > 1)
+    const kept = allProjects.filter(({ cwd }) => cwd === null || (opened !== null && normalizedPath(cwd) === normalizedPath(opened)) || totals.under(cwd) > 1)
     // With nothing but such folders there is nothing to keep in view.
     return showOneOffs || kept.length <= (opened === null ? 1 : 2) || allProjects.length - kept.length <= FEW_ONE_OFFS ? allProjects : kept
   }, [allProjects, totals, showOneOffs, opened])
@@ -355,6 +355,9 @@ export function useSessions(
     const { entries, selected: at } = withScope(listedProjects, scope)
     return { projectIndex: at, projects: entries.map(entry => ({ ...entry, count: entry.cwd === null ? counts.all : counts.under(entry.cwd) })) }
   }, [listedProjects, counts, scope])
+  /** Whether an entry is the chosen folder, which is in view also when it is one of those left out. */
+  const isScope = ({ cwd: at }: { cwd: string | null }) => scope !== null && at !== null && normalizedPath(at) === normalizedPath(scope)
+  const folded = allProjects.length - listedProjects.length - (allProjects.some(isScope) && !listedProjects.some(isScope) ? 1 : 0)
   const scopeRefs = useMemo(() => filterRows(db, queryConfig, snapshot, options('', {
     scope, sort: 'auto', client: onlyClient, time, branch, file, bookmarkedOnly,
   })), [db, queryConfig, snapshot, options, scope, onlyClient, time, branch, file, bookmarkedOnly])
@@ -381,6 +384,6 @@ export function useSessions(
   const countMatches = useCallback((value:string,f:PickerFilters) => querySnapshot(db,queryConfig,snapshot,{
     ...options(value,f),limit:1,
   }).length,[db,queryConfig,snapshot,options])
-  return {rows,suggestions,backgroundSearch,searchPending,searchError,matchEvidence,matchExpression,requestEvidence,overflowed,text,queryText,pending,settle,setText,scope,setScope,toggleScope,projects,projectIndex,folded:allProjects.length-listedProjects.length-(listedProjects.some(entry=>entry.cwd===scope)||!allProjects.some(entry=>entry.cwd===scope)?0:1),chainOf,scopeRefs,own,stepProject,client,setClient,clientCycle,cycleClient,
+  return {rows,suggestions,backgroundSearch,searchPending,searchError,matchEvidence,matchExpression,requestEvidence,overflowed,text,queryText,pending,settle,setText,scope,setScope,toggleScope,projects,projectIndex,folded,chainOf,scopeRefs,own,stepProject,client,setClient,clientCycle,cycleClient,
     timePreset,activeTimeRange,cycleTimePreset,clearTimePreset,selected,setSelected,move,filters,applyFilters,snapshot,countMatches}
 }
