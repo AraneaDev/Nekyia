@@ -25,31 +25,36 @@ function shownLabel(label: string, columns: number): string {
 }
 
 /** Lists the projects from top to bottom, scrolled so the chosen one is in view, and counts the folders folded away. */
-export function ProjectSidebar({ projects, selected, rows, columns, folded = 0 }: {
-  projects: readonly ProjectCount[]; selected: number; rows: number; columns: number; folded?: number
+export function ProjectSidebar({ projects, selected, rows, columns, folded = 0, roomy = false }: {
+  projects: readonly ProjectCount[]; selected: number; rows: number; columns: number; folded?: number; roomy?: boolean
 }) {
-  const visible = Math.max(1, rows - 1 - (folded && rows > 3 ? 1 : 0))
+  const told = folded > 0 && rows > 3
+  // Roomy adds padding above and below, and a blank row on either side of the entries.
+  const visible = Math.max(1, rows - 1 - (told ? 1 : 0) - (roomy ? told ? 4 : 3 : 0))
   const start = Math.max(0, Math.min(selected - Math.floor(visible / 2), projects.length - visible))
   const digits = Math.max(1, ...projects.map(({ count }) => String(count).length))
-  const room = columns - 4 - digits
-  return <Box width={columns} height={rows} flexShrink={0} flexDirection="column" overflow="hidden" backgroundColor={panel}>
-    <Text color={secondary} bold wrap="truncate-end">  PROJECTS</Text>
+  const [mark, blank, end] = roomy ? ['▌  ', '   ', '  '] : ['▌ ', '  ', ' ']
+  const room = columns - blank.length - end.length - 1 - digits
+  return <Box width={columns} height={rows} flexShrink={0} flexDirection="column" overflow="hidden" backgroundColor={panel} paddingY={roomy ? 1 : 0}>
+    <Text color={secondary} bold wrap="truncate-end">{blank}PROJECTS</Text>
+    {roomy && <Text> </Text>}
     {projects.slice(start, start + visible).map(({ cwd, label, count }, offset) => {
       const active = start + offset === selected
       // Repeated on the parts, which would otherwise take the background of the pane.
       const lit = active ? { backgroundColor: selection } : {}
       return <Text key={cwd ?? ''} wrap="truncate-end" bold={active} {...(!active && !count ? quiet : {})}
         {...(active ? { color: selectedText, backgroundColor: selection } : {})}>
-        <Text color={accent} {...lit}>{active ? '▌ ' : '  '}</Text>{padColumns(shownLabel(label, room), room)}{' '}
-        <Text {...lit} {...(active ? { color: accent } : quiet)}>{String(count).padStart(digits)}</Text>{' '}
+        <Text color={accent} {...lit}>{active ? mark : blank}</Text>{padColumns(shownLabel(label, room), room)}{' '}
+        <Text {...lit} {...(active ? { color: accent } : quiet)}>{String(count).padStart(digits)}</Text>{end}
       </Text>
     })}
-    {folded > 0 && rows > 3 && <Text {...quiet} wrap="truncate-end">  ▸ {folded} one-off folders</Text>}
+    {told && roomy && <Text> </Text>}
+    {told && <Text {...quiet} wrap="truncate-end">{blank}▸ {folded} one-off folders</Text>}
   </Box>
 }
 
 /** Fits the entries around the chosen one on one line, marking what lies beyond either edge. */
-export function projectStrip(projects: readonly ProjectCount[], selected: number, columns: number): Array<Segment & { selected?: boolean }> {
+export function projectStrip(projects: readonly ProjectCount[], selected: number, columns: number, folded = 0): Array<Segment & { selected?: boolean }> {
   const items = projects.map(({ label, count }, index) => ({
     text: ` ${shownLabel(label, Math.min(STRIP_LABEL, columns - 8 - String(count).length))} ${count} `, selected: index === selected,
     tone: index === selected ? 'accent' as const : count ? 'plain' as const : 'dim' as const,
@@ -57,18 +62,21 @@ export function projectStrip(projects: readonly ProjectCount[], selected: number
   const widths = items.map(({ text }) => Bun.stringWidth(text))
   let from = selected
   let to = selected + 1
+  const more = folded ? `  ▸ ${folded} one-off` : ''
   let room = columns - 4 - widths[selected]!
+  const told = more.length <= room / 2
+  if (told) room -= more.length
   for (let grown = true; grown;) {
     grown = false
     if (to < items.length && widths[to]! <= room) { room -= widths[to++]!; grown = true }
     if (from > 0 && widths[from - 1]! <= room) { room -= widths[--from]!; grown = true }
   }
-  return [{ text: from ? ' ‹' : '  ', tone: 'dim' }, ...items.slice(from, to), ...(to < items.length ? [{ text: ' ›', tone: 'dim' as const }] : [])]
+  return [{ text: from ? ' ‹' : '  ', tone: 'dim' }, ...items.slice(from, to), ...(to < items.length ? [{ text: ' ›', tone: 'dim' as const }] : []), ...(told && more ? [{ text: more, tone: 'dim' as const }] : [])]
 }
 
 /** Draws the one-line version. */
-export function ProjectStrip({ projects, selected, columns }: { projects: readonly ProjectCount[]; selected: number; columns: number }) {
-  return <Text wrap="truncate-end">{projectStrip(projects, selected, columns).map((part, index) =>
+export function ProjectStrip({ projects, selected, columns, folded }: { projects: readonly ProjectCount[]; selected: number; columns: number; folded?: number }) {
+  return <Text wrap="truncate-end">{projectStrip(projects, selected, columns, folded).map((part, index) =>
     <Text key={index} bold={part.selected} {...(part.tone === 'dim' ? quiet : {})} {...(part.selected ? { color: accent } : {})}
       backgroundColor={part.selected ? selection : undefined}>{part.text}</Text>)}</Text>
 }

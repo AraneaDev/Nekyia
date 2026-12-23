@@ -92,6 +92,14 @@ export function componentsFor(snapshot: SessionSnapshot): Components {
   return components
 }
 
+/** Tells which related sessions belong together: they share a number. */
+export function chainIds(snapshot: SessionSnapshot): (uid: string) => number | undefined {
+  const components = componentsFor(snapshot)
+  const positions = new Map(snapshot.map((row, index) => [row.uid, index]))
+  /** The group of one session. */
+  return uid => { const at = positions.get(uid); return at === undefined ? undefined : components.find(at) }
+}
+
 /** Returns the full snapshot component for an exact UID; policy filtering belongs to the caller. */
 export function chainMembers(snapshot: SessionSnapshot, uid: string): readonly SearchRef[] {
   const index = snapshot.findIndex((row) => row.uid === uid)

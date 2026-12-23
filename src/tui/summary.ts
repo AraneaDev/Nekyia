@@ -7,7 +7,12 @@ import { cutLine, lineWidth, richText, wrapLine, type RichLine, type Segment } f
 import { boundedDisplayText, boundedPathTail, sanitizeDisplaySample } from './text'
 
 /** Room of one card, in terminal cells of text. */
-export interface CardSize { columns: number; rows: number }
+export interface CardSize {
+  columns: number
+  rows: number
+  /** Keep a row clear below the heading, and between prompts when they fit. */
+  spaced?: boolean
+}
 
 /** The cards about the selected session. A card without room is empty. */
 export interface Cards { talk: RichLine[]; prompts: RichLine[]; files: RichLine[] }
@@ -117,25 +122,26 @@ function shownPath(path: string, cwd: string | null, columns: number): string {
 }
 
 /** The files of a session, claiming no more about them than the index knows. */
-function filesCard(files: FileFacts, known: boolean, cwd: string | null, { columns, rows }: CardSize): RichLine[] {
+function filesCard(files: FileFacts, known: boolean, cwd: string | null, { columns, rows, spaced }: CardSize): RichLine[] {
   const total = files.edited + files.read + files.unknown
   if (rows < 1) return []
   if (!files.entries.length) return [heading('FILES', known ? 'none' : 'not recorded')]
   const counts = files.recorded
     ? (['edited', 'read', 'unknown'] as const).flatMap(state => files[state] ? [`${files[state]} ${state}`] : []).join(', ')
     : String(total)
-  const room = rows - 1
+  const clear: RichLine[] = spaced ? [[]] : []
+  const room = rows - 1 - clear.length
   const cut = total > room
   const shown = files.entries.slice(0, cut ? Math.max(0, room - 1) : room).map(({ path, state }): RichLine => [
     state === 'edited' ? { text: '● ', tone: 'accent' } : { text: state === 'read' ? '○ ' : '  ', tone: 'dim' },
     { text: shownPath(path, cwd, Math.max(1, columns - 2)), tone: state === 'read' ? 'dim' : 'plain' },
   ])
-  return [heading('FILES', `${files.atLeast ? 'at least ' : ''}${counts}`), ...shown,
+  return [heading('FILES', `${files.atLeast ? 'at least ' : ''}${counts}`), ...clear, ...shown,
     ...(total > shown.length && room > 0 ? [[{ text: `  +${total - shown.length} more`, tone: 'dim' }] as RichLine] : [])]
 }
 
 /** The newest prompts that fit, numbered by their place in the session. */
-function promptsCard({ total, atLeast, lines }: SessionDetail['prompts'], { columns, rows }: CardSize): RichLine[] {
+function promptsCard({ total, atLeast, lines }: SessionDetail['prompts'], { columns, rows, spaced }: CardSize): RichLine[] {
   if (rows < 2) return []
   if (!total) return [heading('YOUR PROMPTS', 'none')]
   const digits = String(total).length
@@ -144,16 +150,20 @@ function promptsCard({ total, atLeast, lines }: SessionDetail['prompts'], { colu
   /** One prompt over at most `most` lines, its number beside the first. */
   const draw = ({ number, text }: { number: number; text: string }, most: number): RichLine[] =>
     richText(text, room)(most).map((line, at) => [{ text: at ? ' '.repeat(digits + 2) : `${String(number).padStart(digits)}  `, tone: 'dim' }, ...line])
-  // Whole prompts tell more than cut ones, so spare rows go to their second and third lines.
-  for (const most of [4, 3, 2]) {
+  const clear: RichLine[] = spaced ? [[]] : []
+  const left = rows - 1 - clear.length
+  // Whole prompts tell more than cut ones, and air between them reads easier, so spare rows go to those first.
+  for (const apart of spaced ? [1, 0] : [0]) for (const most of [4, 3, 2]) {
+    if (lines.length !== total) break
     const blocks = lines.map(line => draw(line, most))
-    if (lines.length === total && blocks.reduce((sum, block) => sum + block.length, 1) <= rows) return [label, ...blocks.flat()]
+    if (blocks.reduce((sum, block) => sum + block.length + apart, -apart) > left) continue
+    return [label, ...clear, ...blocks.flatMap((block, at) => at && apart ? [[], ...block] : block)]
   }
-  const all = lines.length === total && total < rows
-  const shown = all ? lines : lines.slice(-Math.max(1, rows - 2))
+  const all = lines.length === total && total <= left
+  const shown = all ? lines : lines.slice(-Math.max(1, left - 1))
   return [
-    label,
-    ...(total > shown.length && rows > 2 ? [[{ text: `${' '.repeat(digits)}  … ${total - shown.length} earlier`, tone: 'dim' }] as RichLine] : []),
+    label, ...clear,
+    ...(total > shown.length && left > 1 ? [[{ text: `${' '.repeat(digits)}  … ${total - shown.length} earlier`, tone: 'dim' }] as RichLine] : []),
     ...shown.map(({ number, text }): RichLine => cutLine([
       { text: `${String(number).padStart(digits)}  `, tone: 'dim' }, { text: boundedDisplayText(text, columns + 1), tone: 'plain' },
     ], columns)),

@@ -7,6 +7,7 @@ import { emptySuggestions, type EmptySuggestion } from './empty-state'
 import { BackgroundSearch, type SearchAnswer } from './search-background'
 import type { MatchEvidence } from '../core/search-match'
 import type { Presentation } from '../core/launcher'
+import { chainIds } from '../core/session-chains'
 import { projectEntries, withScope } from '../core/projects'
 import type { ProjectCount } from './Projects'
 import { countByDirectory, filterRows, querySnapshot, readSessionSnapshot, underScope, resolveFacetPath, type Row, type SessionSnapshot } from '../core/query'
@@ -77,6 +78,8 @@ export interface SessionsState {
   folded: number
   /** Every session the project and the filters leave, related ones included and the search text ignored. */
   scopeRefs: readonly SearchRef[]
+  /** Tells which sessions are related: those that share a value. */
+  chainOf: (uid: string) => unknown
   /** How many of the rows belong to the chosen project; the rest happened elsewhere. */
   own: number
   /** Moves the scope to the next or previous project, round and round. */
@@ -289,16 +292,18 @@ export function useSessions(
   const suggestions = answer?.request === request ? answer.value?.suggestions ?? [] : []
   const matchExpression = answer?.request === request ? answer.value?.expression ?? null : null
   const overflowed = found.length > SESSION_DISPLAY_LIMIT
+  const chainOf = useMemo(() => chainIds(snapshot), [snapshot])
   const own = Math.min(found.length, SESSION_DISPLAY_LIMIT)
   // A project with a handful of sessions leaves most of a list empty, so what
   // happened elsewhere follows it. A search stays within what was asked.
   const rows = useMemo(() => {
     const listed = found.slice(0, SESSION_DISPLAY_LIMIT)
     if (scope === null || queryText || !listed.length || listed.length > FEW_SESSIONS) return listed
-    const seen = new Set(listed.map(row => row.uid))
+    // The same conversation can have gone on in another folder.
+    const seen = new Set(listed.map(row => chainOf(row.uid)))
     return [...listed, ...querySnapshot(db, queryConfig, snapshot, { ...options('', { ...filters, scope: null }), limit: ELSEWHERE + FEW_SESSIONS })
-      .filter(row => !seen.has(row.uid) && !underScope(row.cwd, scope)).slice(0, ELSEWHERE)]
-  }, [found, scope, queryText, db, queryConfig, snapshot, options, filters])
+      .filter(row => !seen.has(chainOf(row.uid)) && !underScope(row.cwd, scope)).slice(0, ELSEWHERE)]
+  }, [found, chainOf, scope, queryText, db, queryConfig, snapshot, options, filters])
   const [selectedState, setSelectedState] = useState(() => restoreSelection(
     rows.map(row => row.uid), initial?.selectedUid ?? null, initial?.selectedIndex ?? 0,
   ))
@@ -339,11 +344,13 @@ export function useSessions(
   })), [db, queryConfig, snapshot, options, onlyClient, time, branch, file, bookmarkedOnly])
   // Throwaway folders would bury the projects. The fold goes by the whole index,
   // so that a filter does not move entries in and out of it.
+  const [opened] = useState(scope)
   const totals = useMemo(() => countByDirectory(db, queryConfig, snapshot, { includeMissing: true }), [db, queryConfig, snapshot])
   const listedProjects = useMemo(() => {
-    const kept = allProjects.filter(({ cwd }) => cwd === null || totals.under(cwd) > 1)
-    return showOneOffs || allProjects.length - kept.length <= FEW_ONE_OFFS ? allProjects : kept
-  }, [allProjects, totals, showOneOffs])
+    const kept = allProjects.filter(({ cwd }) => cwd === null || cwd === opened || totals.under(cwd) > 1)
+    // With nothing but such folders there is nothing to keep in view.
+    return showOneOffs || kept.length <= (opened === null ? 1 : 2) || allProjects.length - kept.length <= FEW_ONE_OFFS ? allProjects : kept
+  }, [allProjects, totals, showOneOffs, opened])
   const { projects, projectIndex } = useMemo(() => {
     const { entries, selected: at } = withScope(listedProjects, scope)
     return { projectIndex: at, projects: entries.map(entry => ({ ...entry, count: entry.cwd === null ? counts.all : counts.under(entry.cwd) })) }
@@ -374,6 +381,6 @@ export function useSessions(
   const countMatches = useCallback((value:string,f:PickerFilters) => querySnapshot(db,queryConfig,snapshot,{
     ...options(value,f),limit:1,
   }).length,[db,queryConfig,snapshot,options])
-  return {rows,suggestions,backgroundSearch,searchPending,searchError,matchEvidence,matchExpression,requestEvidence,overflowed,text,queryText,pending,settle,setText,scope,setScope,toggleScope,projects,projectIndex,folded:allProjects.length-listedProjects.length,scopeRefs,own,stepProject,client,setClient,clientCycle,cycleClient,
+  return {rows,suggestions,backgroundSearch,searchPending,searchError,matchEvidence,matchExpression,requestEvidence,overflowed,text,queryText,pending,settle,setText,scope,setScope,toggleScope,projects,projectIndex,folded:allProjects.length-listedProjects.length-(listedProjects.some(entry=>entry.cwd===scope)||!allProjects.some(entry=>entry.cwd===scope)?0:1),chainOf,scopeRefs,own,stepProject,client,setClient,clientCycle,cycleClient,
     timePreset,activeTimeRange,cycleTimePreset,clearTimePreset,selected,setSelected,move,filters,applyFilters,snapshot,countMatches}
 }

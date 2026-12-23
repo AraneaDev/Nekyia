@@ -7,18 +7,18 @@ const at = (columns: number, rows: number, over: Partial<LayoutState> = {}, line
   browseLayout(columns, rows, { ...DEFAULT_LAYOUT, ...over }, lines, names)
 
 test('each part appears when it has room', () => {
-  expect(at(318, 96)).toMatchObject({ header: 'one', figures: 'band', projects: 'sidebar', airy: true })
-  expect(at(150, 24)).toMatchObject({ header: 'one', figures: 'line', projects: 'sidebar', airy: false })
+  expect(at(318, 96)).toMatchObject({ header: 'one', figures: 'band', projects: 'sidebar', airy: true, roomy: true, margin: 1, gap: 2 })
+  expect(at(150, 24)).toMatchObject({ header: 'one', figures: 'line', projects: 'sidebar', airy: false, roomy: false, margin: 0, gap: 1 })
   expect(at(112, 40)).toMatchObject({ header: 'one', figures: 'band', projects: 'strip' })
   expect(at(80, 24)).toMatchObject({ header: 'two', figures: 'line', projects: 'strip' })
   expect(at(80, 14)).toMatchObject({ figures: 'hidden', projects: 'strip' })
   expect(at(80, 9)).toMatchObject({ figures: 'hidden', projects: 'hidden', previewRows: 0 })
   expect(at(318, 96, { stats: false }).figures).toBe('hidden')
-  expect(at(318, 96, { projects: false })).toMatchObject({ projects: 'hidden', sidebarWidth: 0, mainWidth: 318 })
+  expect(at(318, 96, { projects: false })).toMatchObject({ projects: 'hidden', sidebarWidth: 0, mainWidth: 316 })
 })
 
 test('the project column is as wide as its longest name, within limits', () => {
-  expect(at(318, 96, {}, 99, 30).sidebarWidth).toBe(35)
+  expect(at(318, 96, {}, 99, 30).sidebarWidth).toBe(38)
   expect(at(318, 96, {}, 99, 5).sidebarWidth).toBe(24)
   expect(at(318, 96, {}, 99, 90).sidebarWidth).toBe(44)
   expect(at(150, 40, {}, 99, 90).sidebarWidth).toBe(30)
@@ -34,13 +34,13 @@ test('a list shorter than its half leaves the rest to the cards', () => {
 
 test('list, cards and widths always add up', () => {
   for (let columns = 20; columns <= 330; columns += 7) for (let rows = 5; rows <= 100; rows++) for (const listShare of [null, 0, 0.5, 1]) {
-    const { bodyRows, listRows, previewRows, mainWidth, sidebarWidth, cards } = at(columns, rows, { listShare }, 40, 25)
+    const { bodyRows, listRows, previewRows, mainWidth, sidebarWidth, cards, gap, margin } = at(columns, rows, { listShare }, 40, 25)
     expect(listRows).toBeGreaterThan(0)
     expect(listRows + (previewRows ? previewRows + 1 : 0)).toBe(bodyRows)
-    expect(mainWidth + (sidebarWidth ? sidebarWidth + 1 : 0)).toBe(columns)
+    expect(mainWidth + (sidebarWidth ? sidebarWidth + gap : 0) + 2 * margin).toBe(columns)
     if (!previewRows) continue
     const shown = [cards.talk, cards.prompts, cards.files].filter(width => width > 0)
-    expect(shown.reduce((sum, width) => sum + width + 1, -1)).toBe(mainWidth)
+    expect(shown.reduce((sum, width) => sum + width + gap, -gap)).toBe(mainWidth)
     expect(cards.talk).toBeGreaterThanOrEqual(cards.files)
   }
 })

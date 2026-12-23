@@ -122,7 +122,7 @@ export interface ListRowProps {
 }
 
 /** Widths of the columns that are not the title; zero for one that is left out. */
-export interface TableColumns { project: number; branch: number; activity: number; prompts: number; files: number; title: number }
+export interface TableColumns { project: number; branch: number; activity: number; prompts: number; files: number; title: number; gap: number }
 
 /** Gutter, age and client, with the spaces after them. */
 const FIXED = 17
@@ -144,10 +144,11 @@ export function tableColumns(columns: number, showProject: boolean, longest = 14
   const activity = wide ? 10 : 0
   const prompts = wide ? PROMPT_BAR + 6 : width >= 96 ? 7 : 0
   const files = width >= 96 ? 5 : 0
-  // Words are followed by one space, figures preceded by two.
-  const words = [project, branch].reduce((sum, one) => sum + (one ? one + 1 : 0), 0)
-  const numbers = [activity, prompts, files].reduce((sum, one) => sum + (one ? one + 2 : 0), 0)
-  return { project, branch, activity, prompts, files, title: Math.max(8, width - FIXED - MARGIN - words - numbers) }
+  // Words are followed by the gap, figures preceded by one column more.
+  const gap = width >= 220 ? 2 : 1
+  const words = [project, branch].reduce((sum, one) => sum + (one ? one + gap : 0), 0)
+  const numbers = [activity, prompts, files].reduce((sum, one) => sum + (one ? one + gap + 1 : 0), 0)
+  return { gap, project, branch, activity, prompts, files, title: Math.max(8, width - FIXED - MARGIN - words - numbers) }
 }
 
 /** Marks the selected row in the gutter, which also works in a terminal without true color. */
@@ -184,7 +185,7 @@ function Gutter({ active, onThumb }: { active?: boolean; onThumb: boolean }) {
 function promptCell(prompts: number | null, columns: number): [string, string] {
   const text = prompts === null ? '-' : String(prompts)
   if (columns <= 7) return ['', text.padStart(columns)]
-  const bar = prompts ? '█'.repeat(Math.max(1, Math.min(PROMPT_BAR, Math.ceil(prompts / 40 * PROMPT_BAR)))) : ''
+  const bar = prompts ? '━'.repeat(Math.max(1, Math.min(PROMPT_BAR, Math.ceil(prompts / 40 * PROMPT_BAR)))) : ''
   return [bar.padEnd(PROMPT_BAR), text.padStart(columns - PROMPT_BAR)]
 }
 
@@ -198,36 +199,38 @@ export function DefaultListRow({ row, index, active, now, columns, query, onThum
   const [before, hit, after] = matchSpans(title, row.title ? query : '')
   const age = ageEmphasis(row.endedAt, now)
   const faint = active ? quietSelected : quiet
+  const word = ' '.repeat(layout.gap)
   const [bar, prompts] = figures ? promptCell(figures.prompts, layout.prompts) : ['', '']
   return <Text wrap="truncate-end" {...(active ? { color: selectedText, backgroundColor: selection } : index % 2 ? { backgroundColor: zebra } : {})}>
     <Gutter active={active} onThumb={onThumb}/>
     <Text {...(age.dim ? faint : {})} bold={age.bold}>{relTime(row.endedAt, now).padStart(4)}</Text>{'  '}
     {/* A client that cannot resume is dimmed: it says how live the session is without another symbol to learn. */}
     <Text {...(row.tier === 'resume' ? { color: clientColor(client) } : clientPalette[client] ? faint : { color: clientColor(client), dimColor: true })}>{padColumns(client, 9)}</Text>{' '}
-    {layout.project > 0 && <><Text color={projectColor(project) && secondary} {...(projectColor(project) ? {} : faint)}>{padColumns(project, layout.project)}</Text>{' '}</>}
-    {layout.branch > 0 && <><Text {...faint}>{padColumns(boundedDisplayText(row.gitBranch ?? '-', layout.branch - 1), layout.branch)}</Text>{' '}</>}
+    {layout.project > 0 && <><Text color={projectColor(project) && secondary} {...(projectColor(project) ? {} : faint)}>{padColumns(project, layout.project)}</Text>{word}</>}
+    {layout.branch > 0 && <><Text {...faint}>{padColumns(ellipsizedDisplayText(row.gitBranch ?? '-', layout.branch), layout.branch)}</Text>{word}</>}
     <Text bold={active} {...(row.title ? {} : faint)}>{before}</Text>
     {hit ? <Text color={onAccent} backgroundColor={accent}>{hit}</Text> : null}
     <Text bold={active}>{after}</Text>
     <Text color={accent}>{suffix}</Text>
     {' '.repeat(Math.max(0, layout.title - Bun.stringWidth(title + suffix)))}
-    {layout.activity > 0 && <Text color={clientColor(client)}>{'  '}{(figures ? barRow(figures.activity, 1, 0) : '').padEnd(layout.activity)}</Text>}
-    {layout.prompts > 0 && <>{'  '}<Text color={accent}>{bar}</Text><Text {...faint}>{prompts.padStart(layout.prompts - Bun.stringWidth(bar))}</Text></>}
-    {layout.files > 0 && <Text {...faint}>{'  '}{(figures?.edited ? String(figures.edited.length) : figures ? '-' : '').padStart(layout.files)}</Text>}
+    {layout.activity > 0 && <Text color={clientColor(client)}>{word}{' '}{(figures ? barRow(figures.activity, 1, 0, 6) : '').padEnd(layout.activity)}</Text>}
+    {layout.prompts > 0 && <>{word}{' '}<Text color={accent}>{bar}</Text><Text {...faint}>{prompts.padStart(layout.prompts - Bun.stringWidth(bar))}</Text></>}
+    {layout.files > 0 && <Text {...faint}>{word}{' '}{(figures?.edited ? String(figures.edited.length) : figures ? '-' : '').padStart(layout.files)}</Text>}
     {' '.repeat(Math.max(0, Math.min(MARGIN, columns)))}
   </Text>
 }
 
 /** Names the columns, and says so when the order is not simply by time. */
 function TableHead({ layout, grouping }: { layout: TableColumns; grouping: Grouping }) {
+  const before = ' '.repeat(layout.gap + 1)
   /** One heading in its column. */
-  const cell = (name: string, columns: number) => columns ? `${name.padEnd(columns)} ` : ''
+  const cell = (name: string, columns: number) => columns ? name.padEnd(columns + layout.gap) : ''
   /** One heading above numbers. */
-  const right = (name: string, columns: number) => columns ? `  ${name.padStart(columns)}` : ''
+  const right = (name: string, columns: number) => columns ? before + name.padStart(columns) : ''
   const title = grouping === 'best' ? 'BEST MATCHES' : grouping === 'recent' ? 'MOST RECENT MATCHES' : 'SESSION'
   return <Text color={secondary} bold wrap="truncate-end">
     {'  AGE  CLIENT    '}{cell('PROJECT', layout.project)}{cell('BRANCH', layout.branch)}{boundedDisplayText(title, layout.title).padEnd(layout.title)}
-    {layout.activity ? '  ACTIVITY  ' : ''}{layout.prompts > 7 ? `  ${'PROMPTS'.padEnd(layout.prompts)}` : right('PROMPTS', layout.prompts)}{right('FILES', layout.files)}
+    {layout.activity ? before + 'ACTIVITY'.padEnd(layout.activity) : ''}{layout.prompts > 7 ? before + 'PROMPTS'.padEnd(layout.prompts) : right('PROMPTS', layout.prompts)}{right('FILES', layout.files)}
   </Text>
 }
 
@@ -241,8 +244,10 @@ function TableHead({ layout, grouping }: { layout: TableColumns; grouping: Group
  */
 export const List = React.memo(function List({
   rows, own = rows.length, selected, height, now, columns = 92, query = '', grouping = 'day',
-  rowComponent: RowComponent = DefaultListRow, bookmarks, narrowed = false, figuresFor,
+  rowComponent: RowComponent = DefaultListRow, bookmarks, narrowed = false, figuresFor, roomy = false,
 }: {
+  /** Whether to keep a row clear above and below the names of the columns. */
+  roomy?: boolean
   bookmarks?: ReadonlySet<string>
   rows: Row[]
   /** How many of the rows belong to the chosen project; the others follow below a heading. */
@@ -264,7 +269,8 @@ export const List = React.memo(function List({
   rowComponent?: React.ComponentType<ListRowProps>
 }) {
   const headed = height >= HEADED_ROWS
-  const room = height - (headed ? 1 : 0)
+  const spare = headed && roomy
+  const room = height - (headed ? 1 : 0) - (spare ? 2 : 0)
   const lines = useMemo(() => listLines(rows.length, own, height >= SPACED_ROWS), [rows, own, height])
   const layout = useMemo(() => tableColumns(columns, !narrowed || rows.some(row => row.cwd !== rows[0]!.cwd),
     rows.reduce((most, row) => Math.max(most, Bun.stringWidth(boundedProjectName(row.cwd, 28))), 0)), [rows, narrowed, columns])
@@ -276,7 +282,9 @@ export const List = React.memo(function List({
 
   return (
     <Box flexDirection="column" width="100%">
+      {spare && <Text> </Text>}
       {headed && <TableHead layout={layout} grouping={grouping}/>}
+      {spare && <Text> </Text>}
       {visible.map((line, offset) => {
         const onThumb = offset >= thumbFrom && offset < thumbTo
         if (line.kind !== 'row') return <Text key={`line:${start + offset}`} wrap="truncate-end">

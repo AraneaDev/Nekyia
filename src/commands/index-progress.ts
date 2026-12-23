@@ -110,7 +110,7 @@ export class IndexProgress {
     if (resumed || done === total || now - this.lastDraw >= 100) this.draw(now)
   }
 
-  /** Erase only our own lines, leaving consent and scrollback untouched. */
+  /** Erase only our own lines, leaving scrollback untouched. */
   private erase(): string {
     return this.lines ? '\r\x1b[2K' + '\x1b[A\r\x1b[2K'.repeat(this.lines - 1) : ''
   }

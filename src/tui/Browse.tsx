@@ -52,8 +52,8 @@ export interface BrowseProps {
 const TEXT_COLUMNS = 100
 
 /** What stands between two panes: nothing where their backgrounds differ, else a line. */
-function Gap({ rows }: { rows: number }) {
-  return <Box width={1} height={rows} flexShrink={0}>{!panel && <Text {...ruled}>{Array.from({ length: rows }, () => '│').join('\n')}</Text>}</Box>
+function Gap({ rows, columns }: { rows: number; columns: number }) {
+  return <Box width={columns} height={rows} flexShrink={0}>{!panel && <Text {...ruled}>{Array.from({ length: rows }, () => '│').join('\n')}</Text>}</Box>
 }
 
 /** A row between two parts of the screen, drawn as a line where there are no backgrounds. */
@@ -61,51 +61,57 @@ function Between({ columns }: { columns: number }) {
   return <Text {...ruled}>{panel ? ' ' : '─'.repeat(Math.min(MAX_DISPLAY_COLUMNS, columns))}</Text>
 }
 
+/** Columns between the edge of a card and its text, on both sides together. */
+function cardPadding(roomy: boolean): number {
+  return roomy ? 5 : 3
+}
+
 /** One card below the list. */
-function Card({ lines, columns, rows }: { lines: RichLine[]; columns: number; rows: number }) {
-  return <Box width={columns} height={rows} flexShrink={0} backgroundColor={panel} paddingLeft={panel ? 1 : 0} overflow="hidden">
-    <Lines lines={lines} columns={columns - (panel ? 1 : 0)} rows={rows}/>
+function Card({ lines, columns, rows, roomy }: { lines: RichLine[]; columns: number; rows: number; roomy: boolean }) {
+  const [x, y] = roomy ? [2, 1] : [panel ? 1 : 0, 0]
+  return <Box width={columns} height={rows} flexShrink={0} backgroundColor={panel} paddingLeft={x} paddingY={y} overflow="hidden">
+    <Lines lines={lines} columns={columns - x} rows={rows - 2 * y}/>
   </Box>
 }
 
 /** Draws the picker: header, figures, projects, sessions, cards and key hints. */
 export function Browse(props: BrowseProps) {
   const { layout, columns, rows, now, sessions, detail, launch, evidence } = props
-  const { cards: widths, listRows, previewRows, mainWidth, bodyRows, airy } = layout
+  const { cards: widths, listRows, previewRows, mainWidth, bodyRows, airy, roomy, margin, gap } = layout
   const row = sessions[props.selected]
   // The launch line keeps its place at the bottom, and tall cards keep a row clear above their text.
   const textRows = Math.max(0, previewRows - 1)
   const cards: Cards = useMemo(() => {
     const [talk, prompts, files] = [widths.talk, widths.prompts, widths.files].map(width =>
-      ({ columns: width ? Math.min(TEXT_COLUMNS, width - 3) : 0, rows: textRows }))
+      ({ columns: width ? Math.min(TEXT_COLUMNS, width - cardPadding(roomy)) : 0, rows: Math.max(0, textRows - (roomy ? 2 : 0)), spaced: roomy }))
     return sessionCards(row, detail, evidence, now, { talk: talk!, prompts: prompts!, files: files! })
-  }, [row, detail, evidence, now, widths.talk, widths.prompts, widths.files, textRows])
+  }, [row, detail, evidence, now, widths.talk, widths.prompts, widths.files, textRows, roomy])
   const shown = ([[cards.talk, widths.talk], [cards.prompts, widths.prompts], [cards.files, widths.files]] as const).filter(([, width]) => width > 0)
   return <Box flexDirection="column" height={rows} width={columns} overflow="hidden">
     {headerLines({ search: props.search, parts: props.status, columns, lines: layout.header === 'one' ? 1 : 2 })
       .map((line, index) => <Line key={index} line={line}/>)}
     {layout.figures === 'line' && <FigureLine figures={props.figures} columns={columns}/>}
-    {layout.projects === 'strip' && <ProjectStrip projects={props.projects} selected={props.projectIndex} columns={columns}/>}
+    {layout.projects === 'strip' && <ProjectStrip folded={props.folded} projects={props.projects} selected={props.projectIndex} columns={columns}/>}
     {rows >= 18 && <Between columns={columns}/>}
-    {layout.figures === 'band' && <><FigureBand figures={props.figures} columns={columns}/><Between columns={columns}/></>}
-    <Box height={bodyRows} flexShrink={0} overflow="hidden">
+    {layout.figures === 'band' && <><FigureBand figures={props.figures} columns={columns} roomy={roomy}/><Between columns={columns}/></>}
+    <Box height={bodyRows} flexShrink={0} overflow="hidden" paddingX={margin}>
       {layout.projects === 'sidebar' && <>
-        <ProjectSidebar projects={props.projects} selected={props.projectIndex} rows={bodyRows} columns={layout.sidebarWidth} folded={props.folded}/>
-        <Gap rows={bodyRows}/>
+        <ProjectSidebar projects={props.projects} selected={props.projectIndex} rows={bodyRows - (roomy && previewRows ? 1 : 0)} columns={layout.sidebarWidth} folded={props.folded} roomy={roomy}/>
+        <Gap rows={bodyRows} columns={gap}/>
       </>}
       {sessions.length ? <Box width={mainWidth} flexShrink={0} flexDirection="column">
         <Box height={listRows} flexShrink={0} overflow="hidden">
           <List rows={sessions} own={props.own} selected={props.selected} height={listRows} now={now} columns={mainWidth}
-            query={props.query} grouping={props.grouping} bookmarks={props.bookmarks} figuresFor={props.figuresFor}
+            query={props.query} grouping={props.grouping} bookmarks={props.bookmarks} figuresFor={props.figuresFor} roomy={roomy}
             narrowed={Boolean(props.projects[props.projectIndex]?.cwd)}/>
         </Box>
         {previewRows > 0 && <>
           <Between columns={mainWidth}/>
           <Box height={textRows} flexShrink={0}>
-            {shown.map(([lines, width], at) => <React.Fragment key={at}>{at > 0 && <Gap rows={textRows}/>}<Card lines={lines} columns={width} rows={textRows}/></React.Fragment>)}
+            {shown.map(([lines, width], at) => <React.Fragment key={at}>{at > 0 && <Gap rows={textRows} columns={gap}/>}<Card lines={lines} columns={width} rows={textRows} roomy={roomy}/></React.Fragment>)}
           </Box>
           {/* Below the cards, because a reason cut in half does not explain anything. */}
-          <Text {...(launch.problem ? { color: warning } : quiet)} wrap="truncate-end"> {ellipsizedDisplayText(launch.text, mainWidth - 2)}</Text>
+          <Text {...(launch.problem ? { color: warning } : quiet)} wrap="truncate-end">{' '.repeat(roomy ? 2 : 1)}{ellipsizedDisplayText(launch.text, mainWidth - 3)}</Text>
         </>}
       </Box> : <Box width={mainWidth} flexShrink={0} flexDirection="column" overflow="hidden" paddingLeft={1}>{props.empty}</Box>}
     </Box>

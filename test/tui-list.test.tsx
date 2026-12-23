@@ -506,9 +506,9 @@ test('equivalent config identities do not rerun the query', () => {
 
 test('the columns fill the row exactly and leave the title a readable width', () => {
   for (let columns = 80; columns <= 330; columns++) for (const longest of [3, 14, 40]) for (const project of [true, false]) {
-    const { title, project: name, branch, activity, prompts, files } = tableColumns(columns, project, longest)
-    const words = [name, branch].reduce((sum, one) => sum + (one ? one + 1 : 0), 0)
-    const numbers = [activity, prompts, files].reduce((sum, one) => sum + (one ? one + 2 : 0), 0)
+    const { title, project: name, branch, activity, prompts, files, gap } = tableColumns(columns, project, longest)
+    const words = [name, branch].reduce((sum, one) => sum + (one ? one + gap : 0), 0)
+    const numbers = [activity, prompts, files].reduce((sum, one) => sum + (one ? one + gap + 1 : 0), 0)
     expect(17 + words + title + numbers + 2).toBe(columns)
     expect(title).toBeGreaterThanOrEqual(40)
   }
@@ -518,10 +518,10 @@ test('the columns fill the row exactly and leave the title a readable width', ()
 })
 
 test('figures stand under their headings, and stay empty until they are counted', () => {
-  const figures = new Map([['claude:0', { prompts: 40, edited: ['a', 'b'], activity: [0.5, 1] }], ['claude:1', { prompts: 0, edited: null, activity: [] }]])
+  const figures = new Map([['claude:0', { prompts: 40, asked: [], edited: ['a', 'b'], activity: [0.5, 1] }], ['claude:1', { prompts: 0, asked: [], edited: null, activity: [] }]])
   const [head, first, second, third] = drawn([row(0), row(1), row(2)], { columns: 160, figuresFor: () => figures, height: 9 }).map(line => line.trimEnd())
-  expect(first!.indexOf('▄█')).toBe(head!.indexOf('ACTIVITY'))
-  expect(first!.indexOf('████████')).toBe(head!.indexOf('PROMPTS'))
+  expect(first!.indexOf('▃▆')).toBe(head!.indexOf('ACTIVITY'))
+  expect(first!.indexOf('━━━━━━━━')).toBe(head!.indexOf('PROMPTS'))
   expect(first).toEndWith('40      2')
   expect(first).toHaveLength(head!.length)
   expect(second).toEndWith('0      -')
