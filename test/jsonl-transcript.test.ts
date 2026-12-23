@@ -2027,8 +2027,12 @@ test('reading a large transcript lets timers and signals through', async () => {
     }
     let ticks = 0
     const timer = setInterval(() => { ticks++ }, 1)
-    try { await jsonlTranscript.hydrate(claude, root, ref, DEFAULT_CONFIG) } finally { clearInterval(timer) }
-    expect(ticks).toBeGreaterThan(1)
+    // Read for a fixed time, not a fixed size: a fast machine is done before the second pause.
+    const until = performance.now() + 600
+    try {
+      while (performance.now() < until) await jsonlTranscript.hydrate(claude, root, ref, DEFAULT_CONFIG)
+    } finally { clearInterval(timer) }
+    expect(ticks).toBeGreaterThan(4)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
