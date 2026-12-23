@@ -4,6 +4,7 @@ import { clearedFilters } from '../src/tui/state'
 import { render } from 'ink-testing-library'
 import { DEFAULT_CONFIG } from '../src/config'
 import { mountPicker, runPick, type PickDependencies } from '../src/commands/pick'
+import { plainScreen } from './plain-screen'
 import { buildAdapter, type Adapter } from '../src/core/adapter'
 import { IndexDb } from '../src/core/db'
 import { validateManifest } from '../src/manifests/load'
@@ -642,6 +643,7 @@ test('runPick tears Ink and the database down before checking and running the pl
       expect(value).toEqual(plan)
       return 17
     },
+    openScreen: plainScreen, screenRows: () => 40,
     ensureIndex: async () => { throw new Error('index already exists') },
     error: () => { throw new Error('unexpected error output') },
   }
@@ -677,6 +679,7 @@ test('runPick reindexes and reopens the index when the picker asks for it, then 
     },
     checkPlan: () => { throw new Error('nothing was ever selected') },
     runPlan: async () => { throw new Error('nothing was ever selected') },
+    openScreen: plainScreen, screenRows: () => 40,
     ensureIndex: async () => { events.push('reindex'); return 0 },
     error: () => { throw new Error('unexpected error output') },
   }
@@ -715,6 +718,7 @@ test('a manual reindex that changes nothing on disk still reads as fresh on the 
     },
     checkPlan: () => { throw new Error('nothing was ever selected') },
     runPlan: async () => { throw new Error('nothing was ever selected') },
+    openScreen: plainScreen, screenRows: () => 40,
     ensureIndex: async () => 0,
     error: () => { throw new Error('unexpected error output') },
   }
@@ -748,6 +752,7 @@ test('a failed manual reindex recovers the readable index and reports failure', 
     }) },
     checkPlan: () => { throw new Error('nothing was ever selected') },
     runPlan: async () => { throw new Error('nothing was ever selected') },
+    openScreen: plainScreen, screenRows: () => 40,
     ensureIndex: async () => { throw new Error('disk full') },
     error: (value) => { messages.push(value) },
   }
@@ -764,6 +769,7 @@ test('runPick handles non-TTY, missing index, mount failures and exits without a
     isTTY: () => false,
     needsConsent: () => false,
     indexExists: () => true,
+    openScreen: plainScreen, screenRows: () => 40,
     ensureIndex: async () => 1,
     error: (message: string) => { messages.push(message) },
   }
@@ -804,6 +810,7 @@ test('runPick closes the database and never checks a plan when Ink exit fails', 
     isTTY: () => true,
     indexPath: () => '/synthetic/index.db',
     indexedAt: () => undefined,
+    openScreen: plainScreen, screenRows: () => 40,
     ensureIndex: async () => { throw new Error('unexpected indexing') },
     needsConsent: () => false,
     indexExists: () => true,
@@ -1323,6 +1330,7 @@ function launchingDeps(overrides: Partial<PickDependencies> = {}): PickDependenc
     },
     checkPlan: () => ({ ok: true }),
     runPlan: async () => 0,
+    openScreen: plainScreen, screenRows: () => 40,
     ensureIndex: async () => { throw new Error('index already exists') },
     error: (text) => { throw new Error(`unexpected error output: ${text}`) },
     ...overrides,

@@ -27,15 +27,30 @@ function setup() {
     buildAdapters: () => ({ adapters: [], diagnostics: [] }), cwd: () => '/project', now: () => now,
     openDb: value => { events.push('open'); return IndexDb.openReadonly(value) },
     mount: props => {
-      snapshots.push(props)
+      snapshots.push(props); events.push('mount')
       const first = snapshots.length === 1
       return { waitUntilExit: async () => {
         if (first) { props.onStateChange?.(state); props.onReindex?.() }
       }, unmount: () => { events.push('unmount') } }
     },
+    openScreen: print => {
+      events.push('enter')
+      const held: string[] = []
+      let open = true
+      return {
+        error: value => { if (open) held.push(value); else print(value) },
+        leave: () => {
+          if (!open) return
+          open = false
+          events.push('leave')
+          held.forEach(print)
+        },
+      }
+    },
+    screenRows: () => 40,
     ensureIndex: async () => { now = 9000; events.push('refresh'); return 0 },
     checkPlan: () => { throw new Error('must not launch') }, runPlan: async () => { throw new Error('must not launch') },
-    error: value => { messages.push(value) },
+    error: value => { messages.push(value); events.push(`error:${value}`) },
   }
   return { deps, path, snapshots, messages, events, state, cleanup: () => rmSync(dir, { recursive: true, force: true }) }
 }
@@ -67,7 +82,7 @@ test('refresh carries exact UID, committed filters, query, list window and reade
     expect(fixture.snapshots[1]!.db).not.toBe(fixture.snapshots[0]!.db)
     expect(fixture.snapshots.map(props => props.indexedAt)).toEqual([100, 9000])
     expect(fixture.snapshots.map(props => props.now)).toEqual([5000, 9000])
-    expect(fixture.events).toEqual(['open', 'unmount', 'refresh', 'open', 'unmount'])
+    expect(fixture.events).toEqual(['open', 'mount', 'unmount', 'enter', 'refresh', 'open', 'leave', 'mount', 'unmount'])
   } finally { fixture.cleanup() }
 })
 for (const failure of ['code', 'throw'] as const) {
@@ -193,3 +208,107 @@ test('startup and manual indexing each show their own notice in the picker', asy
     expect(fixture.messages).toEqual([])
   } finally { fixture.cleanup() }
 })
+
+/** Fixture whose picker closes at once, started on an index old enough to refresh. */
+function startup(age = 7_200_000) {
+  const fixture = setup()
+  fixture.deps.now = () => 36_000_000
+  fixture.deps.indexedAt = () => 36_000_000 - age
+  fixture.deps.mount = props => {
+    fixture.snapshots.push(props); fixture.events.push('mount')
+    return { waitUntilExit: async () => {}, unmount: () => { fixture.events.push('unmount') } }
+  }
+  return fixture
+}
+/** Position of the first printed error, or -1. */
+const firstError = (events: string[]) => events.findIndex(event => event.startsWith('error:'))
+
+test('stale startup indexes on its own screen', async () => {
+  const fixture = startup()
+  try {
+    expect(await runPick(fixture.deps)).toBe(0)
+    expect(fixture.events).toEqual(['enter', 'refresh', 'open', 'leave', 'mount', 'unmount'])
+  } finally { fixture.cleanup() }
+})
+
+test('fresh startup never opens the screen', async () => {
+  const fixture = startup(0)
+  try {
+    expect(await runPick(fixture.deps)).toBe(0)
+    expect(fixture.events).toEqual(['open', 'mount', 'unmount'])
+  } finally { fixture.cleanup() }
+})
+
+test('fatal first-run error is printed after leaving', async () => {
+  const fixture = startup()
+  try {
+    fixture.deps.needsConsent = () => true
+    fixture.deps.ensureIndex = async () => 1
+    expect(await runPick(fixture.deps)).toBe(1)
+    expect(fixture.events).toEqual(['enter', 'leave', 'error:no session index found; first-run indexing did not complete'])
+  } finally { fixture.cleanup() }
+})
+
+test('indexing exception still leaves the screen', async () => {
+  const fixture = startup()
+  try {
+    let exists = true
+    fixture.deps.indexExists = () => exists
+    fixture.deps.ensureIndex = async () => { exists = false; throw new Error('disk full') }
+    expect(await runPick(fixture.deps)).toBe(1)
+    expect(fixture.events.filter(event => event === 'leave')).toHaveLength(1)
+    expect(fixture.events.indexOf('leave')).toBeLessThan(firstError(fixture.events))
+    expect(fixture.messages.join(' ')).toContain('disk full')
+  } finally { fixture.cleanup() }
+})
+
+test('an unexpected exception during setup still leaves the screen', async () => {
+  const fixture = startup()
+  try {
+    fixture.deps.openDb = () => { throw new Error('locked') }
+    expect(await runPick(fixture.deps)).toBe(1)
+    expect(fixture.events).toEqual(['enter', 'refresh', 'leave', 'error:could not open the session index: locked'])
+  } finally { fixture.cleanup() }
+})
+
+test('partial failure keeps its diagnostics', async () => {
+  const fixture = startup()
+  try {
+    fixture.deps.ensureIndex = async (_notice, onError) => { onError('[error] a'); return 1 }
+    expect(await runPick(fixture.deps)).toBe(0)
+    const at = fixture.events.indexOf('error:[error] a')
+    expect(at).toBeGreaterThan(fixture.events.indexOf('leave'))
+    expect(at).toBeLessThan(fixture.events.indexOf('mount'))
+    expect(fixture.snapshots[0]!.initialNotice).toContain('Indexing completed with errors')
+  } finally { fixture.cleanup() }
+})
+
+test('config warning survives the screen', async () => {
+  const fixture = startup()
+  try {
+    fixture.deps.loadConfig = onError => { onError('warning: x'); return DEFAULT_CONFIG }
+    expect(await runPick(fixture.deps)).toBe(0)
+    const at = fixture.events.lastIndexOf('error:warning: x')
+    expect(at).toBeGreaterThan(fixture.events.indexOf('leave'))
+    expect(at).toBeLessThan(fixture.events.indexOf('mount'))
+  } finally { fixture.cleanup() }
+})
+
+for (const [name, consent, rows, entered] of [
+  ['first run on a short window stays on the normal screen', true, 29, false],
+  ['first run at 30 rows uses its own screen', true, 30, true],
+  ['stale refresh ignores window height', false, 10, true],
+] as const) {
+  test(name, async () => {
+    const fixture = startup()
+    try {
+      let needed: boolean = consent
+      fixture.deps.needsConsent = () => needed
+      fixture.deps.screenRows = () => rows
+      fixture.deps.ensureIndex = async () => { needed = false; fixture.events.push('refresh'); return 0 }
+      expect(await runPick(fixture.deps)).toBe(0)
+      expect(fixture.events.slice(0, 2)).toEqual(entered ? ['enter', 'refresh'] : ['refresh', 'open'])
+      expect(fixture.events.includes('enter')).toBe(entered)
+    } finally { fixture.cleanup() }
+  })
+}

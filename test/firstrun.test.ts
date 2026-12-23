@@ -21,6 +21,7 @@ import {
 } from '../src/commands/firstrun'
 import { runReindex } from '../src/commands/reindex'
 import { runPick } from '../src/commands/pick'
+import { plainScreen } from './plain-screen'
 import { DEFAULT_CONFIG } from '../src/config'
 import { runSearch } from '../src/commands/search'
 import { runShow } from '../src/commands/show'
@@ -327,6 +328,7 @@ test('a symlinked Nekyia data directory cannot import consent or write outside',
   await expect(runShow({ uid: 'claude:anything' })).rejects.toThrow()
   expect(await runPick({
     isTTY: () => true,
+    openScreen: plainScreen, screenRows: () => 40,
     ensureIndex: () => runReindex({
       adapterSet: { adapters: [], diagnostics: [] }, quiet: true,
     }),
@@ -449,6 +451,7 @@ test('the bare picker builds on first run and then continues into Ink', async ()
     needsConsent: () => !exists,
     indexPath: () => '/index.db',
     indexExists: () => exists,
+    openScreen: plainScreen, screenRows: () => 40,
     ensureIndex: async () => { events.push('index'); exists = true; return 0 },
     openDb: () => db,
     mount: () => ({
@@ -472,6 +475,7 @@ test('the bare picker continues when first-run indexing produced a partial index
     needsConsent: () => consentNeeded,
     indexPath: () => '/index.db',
     indexExists: () => exists,
+    openScreen: plainScreen, screenRows: () => 40,
     ensureIndex: async () => {
       events.push('index')
       exists = true
@@ -501,6 +505,7 @@ test('a partial index that left no consent marker still refuses the picker', asy
     needsConsent: () => true,
     indexPath: () => '/index.db',
     indexExists: () => true,
+    openScreen: plainScreen, screenRows: () => 40,
     ensureIndex: async () => 3,
     openDb: () => ({ close: () => {} }) as unknown as IndexDb,
     mount: () => { mounted = true; return { waitUntilExit: async () => {}, unmount: () => {} } },
@@ -517,6 +522,7 @@ test('a non-TTY picker refuses before attempting first-run indexing', async () =
     isTTY: () => false,
     needsConsent: () => true,
     indexExists: () => false,
+    openScreen: plainScreen, screenRows: () => 40,
     ensureIndex: async () => { indexed = true; return 0 },
     error: () => {},
   })).toBe(1)
@@ -531,6 +537,7 @@ test('picker gates on consent even when an index file already exists', async () 
     isTTY: () => true,
     needsConsent: () => consentNeeded,
     indexExists: () => true,
+    openScreen: plainScreen, screenRows: () => 40,
     ensureIndex: async () => { ensured++; consentNeeded = false; return 0 },
     openDb: () => db,
     mount: () => ({ waitUntilExit: async () => {}, unmount: () => {} }),
@@ -551,6 +558,7 @@ test('auto-reindex on open refreshes an already-consented index once it crosses 
     loadConfig: () => ({ ...DEFAULT_CONFIG, autoReindexAfterHours: 1 }),
     now: () => NOW,
     indexedAt: () => NOW - 2 * 3_600_000,
+    openScreen: plainScreen, screenRows: () => 40,
     ensureIndex: async () => { events.push('reindex'); return 0 },
     openDb: () => db,
     mount: () => ({
@@ -575,6 +583,7 @@ test('a startup auto-reindex that changes nothing on disk still opens the picker
     loadConfig: () => ({ ...DEFAULT_CONFIG, autoReindexAfterHours: 1 }),
     now: () => NOW,
     indexedAt: () => NOW - 999 * 3_600_000,
+    openScreen: plainScreen, screenRows: () => 40,
     ensureIndex: async () => 0,
     openDb: () => db,
     mount: (props) => {
@@ -599,6 +608,7 @@ test('auto-reindex on open leaves a younger-than-configured index alone', async 
     loadConfig: () => ({ ...DEFAULT_CONFIG, autoReindexAfterHours: 24 }),
     now: () => NOW,
     indexedAt: () => NOW - 3_600_000,
+    openScreen: plainScreen, screenRows: () => 40,
     ensureIndex: async () => { ensured += 1; return 0 },
     openDb: () => db,
     mount: () => ({ waitUntilExit: async () => {}, unmount: () => {} }),
@@ -620,6 +630,7 @@ test('auto-reindex refreshes an old index with the default configuration', async
     loadConfig: () => DEFAULT_CONFIG,
     now: () => NOW,
     indexedAt: () => NOW - 999 * 3_600_000,
+    openScreen: plainScreen, screenRows: () => 40,
     ensureIndex: async () => { ensured += 1; return 0 },
     openDb: () => db,
     mount: () => ({ waitUntilExit: async () => {}, unmount: () => {} }),
@@ -641,6 +652,7 @@ test('autoReindexAfterHours of zero reindexes on every open', async () => {
     loadConfig: () => ({ ...DEFAULT_CONFIG, autoReindexAfterHours: 0 }),
     now: () => NOW,
     indexedAt: () => NOW - 1_000,
+    openScreen: plainScreen, screenRows: () => 40,
     ensureIndex: async () => { ensured += 1; return 0 },
     openDb: () => db,
     mount: () => ({ waitUntilExit: async () => {}, unmount: () => {} }),
@@ -662,6 +674,7 @@ test('auto-reindex is not guessed when the index age itself cannot be read', asy
     loadConfig: () => ({ ...DEFAULT_CONFIG, autoReindexAfterHours: 1 }),
     now: () => NOW,
     indexedAt: () => undefined,
+    openScreen: plainScreen, screenRows: () => 40,
     ensureIndex: async () => { ensured += 1; return 0 },
     openDb: () => db,
     mount: () => ({ waitUntilExit: async () => {}, unmount: () => {} }),
