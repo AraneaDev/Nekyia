@@ -11,7 +11,7 @@ import { readerLayout, type ReaderLayout } from './layout'
 import { Line, Lines } from './Line'
 import { clientColor } from './List'
 import {
-  anchorLine, buildHistoryLines, findHistory, HEADING_OFFSET, litLine, looseLines, nextHit, promptRows, rail, readerTurns,
+  anchorLine, buildHistoryLines, findHistory, HEADING_OFFSET, hitRowsOf, lastUpTo, litLine, looseLines, nextHit, promptRows, rail, readerTurns,
   type HistoryHit, type HistoryLine, type ReaderTurn,
 } from './reader-lines'
 import { cutLine, lineWidth, wrapLine, type RichLine, type Segment } from './rich-text'
@@ -209,20 +209,12 @@ export function History({
   const hitRow = (hit: HistoryHit): number => detail.ordered
     ? anchorLine(lines, { uid: detail.uid, ordinal: hit.ordinal, offset: hit.start, fallbackLine: -1 })
     : anchorLine(lines.map(line => ({ ...line, ordinal: line.legacyOrdinal ?? null })), { uid: detail.uid, ordinal: hit.ordinal, offset: hit.start, fallbackLine: -1 })
-  const hitRows = useMemo(() => {
-    const rowsOf = new Map<number | null, number[]>()
-    lines.forEach((line, index) => {
-      const ordinal = detail.ordered ? line.ordinal : line.legacyOrdinal ?? null
-      const known = rowsOf.get(ordinal)
-      if (known) known.push(index); else rowsOf.set(ordinal, [index])
-    })
-    return hits.map(hit => (rowsOf.get(hit.ordinal) ?? [0]).findLast(row => lines[row]!.offset <= hit.start) ?? 0)
-  }, [hits, lines, detail.ordered])
+  const hitRows = useMemo(() => hitRowsOf(lines, hits), [hits, lines])
   const entries = useMemo((): Entry[] => {
     const texts = new Map(turns.flatMap(turn => turn.number === undefined ? [] : [[turn.number, turn.text] as const]))
     const counts = prompts.map(() => 0)
     for (const row of hitRows) {
-      const at = prompts.findLastIndex(prompt => prompt.row <= row)
+      const at = lastUpTo(prompts.length, index => prompts[index]!.row, row)
       if (at >= 0) counts[at]!++
     }
     return prompts.map(({ number, row }, at) => ({ number, row, text: (texts.get(number) ?? '').replace(/\s+/gu, ' ').trim(), hits: counts[at]! }))
