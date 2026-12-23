@@ -6,13 +6,17 @@ export interface IndexScreen {
   leave(): void
 }
 
+/** Called with what the process event carries, such as the error that nothing caught. */
+type ScreenListener = (detail?: unknown) => void
+
 /** Process and terminal access, injectable so tests never touch the real ones. */
 export interface ScreenRuntime {
   stream: { isTTY?: boolean; write(text: string): unknown }
   term: string | undefined
-  on(event: string, listener: () => void): void
-  off(event: string, listener: () => void): void
+  on(event: string, listener: ScreenListener): void
+  off(event: string, listener: ScreenListener): void
   kill(signal: NodeJS.Signals): void
+  exit(code: number): void
 }
 
 const ENTER = '\x1b[?1049h\x1b[2J\x1b[H'
@@ -34,6 +38,8 @@ function processRuntime(): ScreenRuntime {
     off: (event, listener) => { process.off(event, listener) },
     /** Sends a signal to this process. */
     kill: signal => { process.kill(process.pid, signal) },
+    /** Ends this process. */
+    exit: code => { process.exit(code) },
   }
 }
 
@@ -62,11 +68,22 @@ export function openIndexScreen(
     runtime.stream.write(LEAVE)
     for (const message of held) print(message)
   }
-  const listeners: [string, () => void][] = [
-    ['exit', leave],
+  /** An error that nothing caught would otherwise be printed on a screen that closes. */
+  const crash = (error: unknown): void => {
+    leave()
+    print(error instanceof Error ? error.stack ?? error.message : String(error))
+    runtime.exit(1)
+  }
+  const listeners: [string, ScreenListener][] = [
+    ['exit', () => { leave() }],
+    ['uncaughtException', crash],
+    ['unhandledRejection', crash],
+    // Suspended, the shell gets its own screen; back in front, indexing gets this one again.
+    ['SIGTSTP', () => { runtime.stream.write(LEAVE); runtime.kill('SIGSTOP') }],
+    ['SIGCONT', () => { runtime.stream.write(ENTER) }],
     // The listener is gone before the signal is sent again, so the default
     // action still ends the process and the shell sees how it died.
-    ...SIGNALS.map((signal): [string, () => void] => [signal, () => { leave(); runtime.kill(signal) }]),
+    ...SIGNALS.map((signal): [string, ScreenListener] => [signal, () => { leave(); runtime.kill(signal) }]),
   ]
   for (const [event, listener] of listeners) runtime.on(event, listener)
   runtime.stream.write(ENTER)

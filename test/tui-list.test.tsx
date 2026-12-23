@@ -140,7 +140,7 @@ test('the selected row, collapsed count and client color render', () => {
     row(0),
     { ...row(1), client: 'codex', tier: 'search' as const, collapsed: 4 },
   ]
-  const { lastFrame, unmount } = render(<List rows={rows} selected={1} height={5} now={NOW} />)
+  const { lastFrame, unmount } = render(<List rows={rows} selected={1} height={2} now={NOW} />)
   const frame = lastFrame()!
   // Selection is marked in the gutter; a search-tier client is dimmed rather than given a glyph of its own.
   expect(frame).toContain('▌ now  codex')
@@ -168,7 +168,7 @@ test('empty lists render nothing and an out-of-range selection is clamped', () =
   expect(empty.lastFrame()).toBe('')
   empty.unmount()
 
-  const bounded = render(<List rows={[row(0), row(1)]} selected={99} height={5} now={NOW} />)
+  const bounded = render(<List rows={[row(0), row(1)]} selected={99} height={2} now={NOW} />)
   expect(bounded.lastFrame()?.split('\n')).toHaveLength(2)
   expect(bounded.lastFrame()?.split('\n')[1]).toStartWith('▌')
   bounded.unmount()

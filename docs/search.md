@@ -30,7 +30,7 @@ The figures at the top cover the chosen project and the filters, whatever you ty
 
 The projects stand in a sidebar from 140 columns, and on one line in a smaller window. With more than five folders that hold a single session, Nekyia leaves those out of the projects and shows how many there are. **Ctrl+K → Show one-off folders** lists them. A project with at most twenty sessions is followed by recent sessions from elsewhere, which you can open from there too.
 
-**Ctrl+Up** and **Ctrl+Down** move the line between the list and the session below it. If your terminal keeps those keys for itself, use **Ctrl+K → Shorter list** or **Taller list**. The same menu hides the projects or the preview. Nekyia remembers the layout for the next time you open it.
+**Ctrl+Up** and **Ctrl+Down** move the line between the list and the session below it. If your terminal keeps those keys for itself, use **Shift+Up** and **Shift+Down**, or **Ctrl+K → Shorter list** or **Taller list**. The same menu hides the projects or the preview. Nekyia remembers the layout for the next time you open it.
 
 ![The same list and session at 80 columns](./media/narrow.svg)
 

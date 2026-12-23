@@ -274,10 +274,11 @@ export const List = React.memo(function List({
   /** Injectable row component for structural virtualization tests. */
   rowComponent?: React.ComponentType<ListRowProps>
 }) {
-  const headed = height >= HEADED_ROWS
-  const spare = headed && roomy
-  const room = height - (headed ? 1 : 0) - (spare ? 2 : 0)
   const lines = useMemo(() => listLines(rows.length, own, height >= SPACED_ROWS), [rows, own, height])
+  // The names of the columns cost a row that a short list has to spare.
+  const headed = height >= HEADED_ROWS || (lines.length > 0 && lines.length < height)
+  const spare = roomy && headed && (height >= HEADED_ROWS || lines.length + 3 <= height)
+  const room = height - (headed ? 1 : 0) - (spare ? 2 : 0)
   const layout = useMemo(() => tableColumns(columns, !narrowed || rows.some(row => row.cwd !== rows[0]!.cwd),
     rows.reduce((most, row) => Math.max(most, Bun.stringWidth(boundedProjectName(row.cwd, 28))), 0)), [rows, narrowed, columns])
   const active = boundedSelection(selected, rows.length)

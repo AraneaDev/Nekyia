@@ -2,7 +2,7 @@ import Database from 'bun:sqlite'
 import { lstatSync, mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { DialogueTurn, SessionDoc, SessionRef } from '../types'
-import { legacySearchTurns, writePassages, writeTitlePassages } from './passages'
+import { HOUSEKEEPING, legacySearchTurns, writePassages, writeTitlePassages } from './passages'
 import { titleFromPrompts } from './title'
 
 /**
@@ -896,12 +896,15 @@ export class IndexDb {
    * With one it can be either, because a native id may contain a colon too.
    */
   uidsStartingWith(text: string): string[] {
-    const rows = this.db.query(`
-      SELECT uid FROM session WHERE substr(native_id, 1, length(?1)) = ?1
-        OR (instr(?1, ':') > 0 AND substr(uid, 1, length(?1)) = ?1)
-      ORDER BY ended_at DESC, uid
-    `).all(text) as Array<{ uid: string }>
-    return rows.map((row) => row.uid)
+    for (const collation of ['BINARY', 'NOCASE']) {
+      const rows = this.db.query(`
+        SELECT uid FROM session WHERE substr(native_id, 1, length(?1)) = ?1 COLLATE ${collation}
+          OR (instr(?1, ':') > 0 AND substr(uid, 1, length(?1)) = ?1 COLLATE ${collation})
+        ORDER BY ended_at DESC, uid
+      `).all(text) as Array<{ uid: string }>
+      if (rows.length) return rows.map((row) => row.uid)
+    }
+    return []
   }
 
   /**
@@ -1457,11 +1460,12 @@ export class IndexDb {
    *
    * Hydration does this for every session it can read. What is left are
    * sessions whose source is gone or could not be read. Only the opening
-   * prompts are looked at, and only their start.
+   * prompts are looked at, and only their start. A title that is no more than
+   * a command to the client, which older versions stored, is replaced as well.
    */
   fillMissingTitles(): number {
-    const untitled = this.db.query('SELECT uid FROM session WHERE title IS NULL')
-      .all() as Array<{ uid: string }>
+    const untitled = (this.db.query("SELECT uid, title FROM session WHERE title IS NULL OR title LIKE '/%'")
+      .all() as Array<{ uid: string; title: string | null }>).filter(({ title }) => title === null || HOUSEKEEPING.test(title.trim()))
     const turns = this.db.query(`
       SELECT substr(text, 1, 65536) AS text FROM session_turn
       WHERE uid = ? AND role = 'user' ORDER BY ordinal LIMIT 20
@@ -1469,15 +1473,16 @@ export class IndexDb {
     const grouped = this.db.query('SELECT substr(prompts, 1, 65536) AS text FROM session_text WHERE uid = ?')
     let filled = 0
     this.write(() => {
-      for (const { uid } of untitled) {
+      for (const { uid, title: before } of untitled) {
         const stored = turns.all(uid) as Array<{ text: string }>
         const prompts = stored.length ? stored : grouped.all(uid) as Array<{ text: string }>
         const title = titleFromPrompts(prompts.map(prompt => prompt.text))
-        if (title === null) continue
+        if (title === before) continue
+        if (before !== null) this.db.query('DELETE FROM session_passage WHERE uid = ? AND title = ?').run(uid, before)
         this.db.query('UPDATE session SET title = ? WHERE uid = ?').run(title, uid)
         this.db.query('UPDATE session_text SET title = ? WHERE uid = ?').run(title, uid)
-        writeTitlePassages(this.db, uid, title)
-        filled++
+        if (title !== null) writeTitlePassages(this.db, uid, title)
+        if (title !== null) filled++
       }
     })
     return filled

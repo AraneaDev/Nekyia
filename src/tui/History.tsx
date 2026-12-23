@@ -252,9 +252,13 @@ export function History({
   }
   /** Brings a hit to the top. */
   const show = (hit: HistoryHit): void => {
+    const row = hitRow(hit)
+    const above = lines[row - 1]
+    // A prompt shows best as the whole block it is.
+    if (above?.kind === 'prompt' && above.offset === HEADING_OFFSET) { setAnchor(at(row - 1)); return }
     setAnchor(detail.ordered
       ? { uid: detail.uid, ordinal: hit.ordinal, offset: hit.start, fallbackLine: top }
-      : { uid: detail.uid, ordinal: null, offset: hit.start, fallbackLine: hitRow(hit) })
+      : { uid: detail.uid, ordinal: null, offset: hit.start, fallbackLine: row })
   }
   /** Select a hit using a semantic anchor or an explicit legacy row. */
   const jump = (index: number): void => {
@@ -263,13 +267,15 @@ export function History({
     const hit = hits[index]
     if (hit) show(hit)
   }
-  /** Update literal find atomically with its first hit, leaving no-hit position unchanged. */
+  /** Update literal find atomically with the first hit from here on, leaving no-hit position unchanged. */
   const updateFind = (text: string): void => {
     setFindText(text)
     const matches = findHistory(turns, text)
-    hitIndexRef.current = matches.length ? 0 : -1
+    const { ordinal, offset } = anchor
+    const next = ordinal === null ? 0 : matches.findIndex(hit => hit.ordinal > ordinal || (hit.ordinal === ordinal && hit.start >= offset))
+    hitIndexRef.current = matches.length ? Math.max(0, next) : -1
     setHitIndex(hitIndexRef.current)
-    const hit = matches[0]
+    const hit = matches[hitIndexRef.current]
     if (hit) show(hit)
   }
   useInput((input, key) => {

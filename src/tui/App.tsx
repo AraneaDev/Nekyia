@@ -518,7 +518,7 @@ export function App({
   // Keys can arrive faster than frames, so each change builds on the last one
   // made rather than on the last one drawn.
   const arranged = useRef(arrangement)
-  const saving = useRef<{ busy: boolean; failed: boolean }>({ busy: false, failed: false })
+  const saving = useRef({ busy: false })
   // Rows of the table, its head, and what separates the sessions from elsewhere.
   const listLines = sessions.rows.length + 1 + (sessions.rows.length > sessions.own ? 2 : 0)
   const nameColumns = useMemo(() => sessions.projects.reduce((most, { label, count }) => Math.max(most, Bun.stringWidth(label) + String(count).length), 0), [sessions.projects])
@@ -966,8 +966,7 @@ export function App({
         await layoutStore.save(written)
       }
     }catch{
-      if(!saving.current.failed)announce('Could not save the layout; it applies to this run only')
-      saving.current.failed=true
+      announce('Could not save the layout; it applies to this run only')
     }finally{saving.current.busy=false}
   }
   /** Moves the line between the list and the cards by whole steps. */
@@ -1081,17 +1080,15 @@ export function App({
     }
     if (key.ctrl && input === 'c') { replay.current=null; exit(); return }
     // The panes do not depend on the search, so they need not wait for it.
-    if(key.ctrl&&(key.upArrow||key.downArrow)){moveListRule(key.downArrow?1:-1);return}
+    if((key.ctrl||key.shift)&&(key.upArrow||key.downArrow)){moveListRule(key.downArrow?1:-1);return}
+    // Filters build on each other rather than on the results, and only the last waiting key would be replayed.
+    const filter=(key.leftArrow||key.rightArrow)&&!key.meta?()=>sessions.stepProject(key.rightArrow?1:-1)
+      :key.ctrl&&input==='d'?sessions.cycleTimePreset:key.ctrl&&input==='u'?sessions.clearTimePreset:key.ctrl&&input==='f'?sessions.cycleClient:null
+    if(filter){if(sessions.pending)sessions.settle();filter();return}
     // An overlay's Escape/Enter must not replay as a browse action after that overlay closes.
     if(sessions.pending&&!key.escape&&!(key.ctrl&&input==='c')&&!editsSearch(input,key)){
       replay.current={input,key,text:sessions.text,filters:sessions.filters}
       sessions.settle()
-      return
-    }
-    if (key.ctrl && (input === 'd' || input === 'u')) {
-      if (input === 'd') sessions.cycleTimePreset()
-      else sessions.clearTimePreset()
-      setMode(null)
       return
     }
     if (key.ctrl && input === 'o') {inspect(false);return}
@@ -1104,7 +1101,6 @@ export function App({
     if (key.escape) { replay.current=null; exit(); return }
     if (key.upArrow) { sessions.move(-1); return }
     if (key.downArrow) { sessions.move(1); return }
-    if ((key.leftArrow || key.rightArrow) && !key.meta) { sessions.stepProject(key.rightArrow ? 1 : -1); return }
     if (key.tab) { sessions.toggleScope(); return }
     if (key.return) {submitSelection();return}
     if (key.backspace || key.delete) {
@@ -1116,7 +1112,6 @@ export function App({
     if (key.ctrl && input === 'y') { copyCommand(); return }
     if (key.ctrl && input === 't') { dispatchAction('handoff'); return }
     if (key.ctrl && input === 'l') { flipSelectedLauncher(); return }
-    if (key.ctrl && input === 'f') { sessions.cycleClient(); return }
     if (key.ctrl && input === 'r') {requestRefresh();return}
     if (input && !key.ctrl && !key.meta) {
       sessions.setText(boundedDisplayText(`${sessions.text}${input}`, SEARCH_COLUMNS))
