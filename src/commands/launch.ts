@@ -4,7 +4,7 @@ import { buildAdapters, type Adapter, type PlanTarget } from '../core/adapter'
 import { buildBrief } from '../core/brief'
 import { IndexDb } from '../core/db'
 import { defaultOnPath, resolveForLaunch, type OnPath } from '../core/launcher'
-import { checkPlan, runPlan, type RunResult } from '../core/resume'
+import { checkPlan, quote, runPlan, type RunResult } from '../core/resume'
 import { boundedDisplayText, boundedErrorMessage as message } from '../tui/text'
 import type { Diagnostic, ExecPlan, SessionRef } from '../types'
 import { needsConsent } from './firstrun'
@@ -97,7 +97,7 @@ function planFor(
     if (target.missing) {
       return {
         plan: null,
-        reason: `the source of this session is gone; start a new one with its context: nekyia handoff ${target.uid} --to <client>`,
+        reason: `the source of this session is gone; start a new one with its context: nekyia handoff ${quote(target.uid)} --to <client>`,
       }
     }
     const plan = adapter.plan(target, undefined, launcher)

@@ -209,10 +209,22 @@ export async function runPlan(plan: ExecPlan, io: RunIo = defaultIo): Promise<nu
   }
 }
 
+/** Characters a terminal acts on rather than shows; a brief's own line breaks and tabs are fine. */
+const ACTS_ON_TERMINAL = /(?![\n\t])[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/
+
+/** Writes a value with its unprintable characters spelled out, in the form bash and zsh read back. */
+function quoteSpelledOut(value: string): string {
+  const spelled = value.replace(/[\\']/g, '\\$&').replace(new RegExp(ACTS_ON_TERMINAL, 'g'), (character) =>
+    [...Buffer.from(character)].map((byte) => `\\x${byte.toString(16).padStart(2, '0')}`).join(''))
+  // Closing and reopening keeps a following digit from joining the last byte.
+  return `$'${spelled.replace(/((?:\\x[0-9a-f]{2})+)(?=[0-9a-fA-F])/g, "$1'$'")}'`
+}
+
 /**
- * Encloses a string in single quotes if it contains characters requiring shell escaping.
+ * Encloses a string in quotes if it contains characters requiring shell escaping.
  */
-function quote(value: string): string {
+export function quote(value: string): string {
+  if (ACTS_ON_TERMINAL.test(value)) return quoteSpelledOut(value)
   return value !== '' && /^[\w@%+=:,./-]+$/.test(value)
     ? value
     : `'${value.replace(/'/g, `'\\''`)}'`
