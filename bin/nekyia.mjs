@@ -21,6 +21,10 @@ function runUnderBun() {
     return 1
   }
 
+  // Ctrl+C reaches this process and the CLI alike. Dying first would hand the
+  // terminal back to the shell while the CLI is still restoring it.
+  const outlive = () => {}
+  process.on('SIGINT', outlive)
   const result = spawnSync(bun, [fileURLToPath(CLI_URL), ...process.argv.slice(2)], {
     stdio: 'inherit',
   })
@@ -28,6 +32,9 @@ function runUnderBun() {
     console.error(`nekyia could not start Bun at ${bun}: ${result.error.message}`)
     return 1
   }
+  process.off('SIGINT', outlive)
+  // An interrupted CLI ends this process the same way, so the shell sees it.
+  if (result.signal === 'SIGINT') process.kill(process.pid, 'SIGINT')
   // A signalled child has a null status. Report that as a failure rather than
   // as a clean exit, which is what the fallback below is doing.
   return result.status ?? 1

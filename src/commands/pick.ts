@@ -7,6 +7,7 @@ import { checkPlan, runPlan, type RunResult } from '../core/resume'
 import { indexPath, loadConfigChecked, type Config } from '../config'
 import { App, type AppProps } from '../tui/App'
 import { SEARCH_SETTLE_MS } from '../tui/useSessions'
+import { openIndexScreen, type IndexScreen } from '../tui/index-screen'
 import { releaseTerminal } from '../tui/clipboard'
 import { boundedDisplayText, boundedErrorMessage as message } from '../tui/text'
 import type { ExecPlan } from '../types'
@@ -43,6 +44,15 @@ async function settleWithin(promise: Promise<void>, ms: number): Promise<void> {
   }
 }
 
+/**
+ * Rows a terminal needs before first-run setup may use the indexing screen.
+ *
+ * That screen has no scrollback, and the consent text lists every source about
+ * to be read. On a short window the top of the list would be out of reach, so
+ * setup stays in the shell there.
+ */
+const CONSENT_ROWS = 30
+
 /** The subset of Ink's render handle the picker lifecycle needs. */
 export interface PickerInstance {
   waitUntilExit(): Promise<unknown>
@@ -55,7 +65,7 @@ export interface PickDependencies {
   indexExists(path: string): boolean
   needsConsent(): boolean
   indexPath(): string
-  loadConfig: () => Config
+  loadConfig: (onError: (message: string) => void) => Config
   buildAdapters: typeof buildAdapters
   openDb(path: string): IndexDb
   cwd(): string
@@ -63,7 +73,11 @@ export interface PickDependencies {
   mount(props: AppProps): PickerInstance
   checkPlan(plan: ExecPlan): RunResult
   runPlan(plan: ExecPlan): Promise<number>
-  ensureIndex(onNotice: (message: string) => void): Promise<number>
+  ensureIndex(onNotice: (message: string) => void, onError: (message: string) => void): Promise<number>
+  /** Opens the screen indexing runs on; `print` receives its messages once it closes. */
+  openScreen(print: (message: string) => void): IndexScreen
+  /** Rows of the terminal that shows the consent text. */
+  screenRows(): number
   error(message: string): void
   /** Undefined when the index's age cannot be read, so the picker states nothing. */
   indexedAt(path: string): number | undefined
@@ -95,9 +109,9 @@ const defaults: PickDependencies = {
    * The command still runs: a config typo was never meant to stop it. What it
    * must not do is apply the permissive defaults in silence.
    */
-  loadConfig: () => {
+  loadConfig: (onError) => {
     const { config, problem } = loadConfigChecked()
-    if (problem !== null) console.error(`warning: ${problem}`)
+    if (problem !== null) onError(`warning: ${problem}`)
     return config
   },
   buildAdapters,
@@ -111,7 +125,11 @@ const defaults: PickDependencies = {
   checkPlan,
   runPlan,
   /** Builds or refreshes the index if required before picking. */
-  ensureIndex: onNotice => runReindex({ yes: false, picker: true, onNotice }),
+  ensureIndex: (onNotice, error) => runReindex({ yes: false, picker: true, onNotice, error }),
+  /** Switches the real terminal to the indexing screen. */
+  openScreen: print => openIndexScreen(print),
+  /** Consent is written to stderr, so its height is the one that counts. */
+  screenRows: () => process.stderr.rows ?? 0,
   /** Outputs an error message to stderr. */
   error: (message) => { console.error(message) },
   /** Reads the last modification time of the index file. */
@@ -124,23 +142,60 @@ const defaults: PickDependencies = {
   },
 }
 
+/** Tracks the indexing screen, so every message lands where it can still be read. */
+class IndexTerminal {
+  private screen: IndexScreen | undefined
+
+  /** Starts on the normal screen, where messages print at once. */
+  constructor(private deps: PickDependencies) {}
+
+  /** Gives the next indexing run a screen of its own. */
+  enter(): void {
+    this.screen = this.deps.openScreen(message => this.deps.error(message))
+  }
+
+  /** Reports a message, held back for as long as the indexing screen is open. */
+  error = (message: string): void => {
+    if (this.screen) this.screen.error(message)
+    else this.deps.error(message)
+  }
+
+  /** Returns to the normal screen; does nothing when already there. */
+  leave(): void {
+    this.screen?.leave()
+    this.screen = undefined
+  }
+}
+
 /** Own the picker lifecycle and launch only after Ink and SQLite are closed. */
 export async function runPick(overrides: Partial<PickDependencies> = {}): Promise<number> {
   const deps: PickDependencies = { ...defaults, ...overrides }
+  const terminal = new IndexTerminal(deps)
+  try {
+    return await runLifecycle(deps, terminal)
+  } finally {
+    terminal.leave()
+  }
+}
+
+/** Runs setup, the picker and its refreshes; the caller restores the terminal. */
+async function runLifecycle(deps: PickDependencies, terminal: IndexTerminal): Promise<number> {
   if (!deps.isTTY()) {
-    deps.error('the picker requires an interactive terminal; use nekyia search in scripts')
+    terminal.error('the picker requires an interactive terminal; use nekyia search in scripts')
     return 1
   }
 
   const path = deps.indexPath()
+  let consentNeeded: boolean
   let requiresSetup: boolean
   let staleIndexAt: number | undefined
   try {
-    requiresSetup = deps.needsConsent() || !deps.indexExists(path)
+    consentNeeded = deps.needsConsent()
+    requiresSetup = consentNeeded || !deps.indexExists(path)
     // Config defaults to a one-hour refresh threshold. An unreadable age is
     // left alone rather than guessed at, matching the picker's status line.
     if (!requiresSetup) {
-      const threshold = deps.loadConfig().autoReindexAfterHours
+      const threshold = deps.loadConfig(terminal.error).autoReindexAfterHours
       const indexedAt = threshold === undefined ? undefined : deps.indexedAt(path)
       if (threshold !== undefined && indexedAt !== undefined
         && deps.now() - indexedAt >= threshold * 3_600_000) {
@@ -149,7 +204,7 @@ export async function runPick(overrides: Partial<PickDependencies> = {}): Promis
       }
     }
   } catch (error) {
-    deps.error(`could not inspect first-run state: ${message(error)}`)
+    terminal.error(`could not inspect first-run state: ${message(error)}`)
     return 1
   }
   // A run that leaves every session already up to date never rewrites the
@@ -162,10 +217,11 @@ export async function runPick(overrides: Partial<PickDependencies> = {}): Promis
   if (requiresSetup) {
     let code: number
     try {
-      code = await deps.ensureIndex(notice => { initialNotice = notice })
+      if (!consentNeeded || deps.screenRows() >= CONSENT_ROWS) terminal.enter()
+      code = await deps.ensureIndex(notice => { initialNotice = notice }, terminal.error)
       if (code === 0) refreshedAt = deps.now()
     } catch (error) {
-      deps.error(`could not build the session index: ${message(error)}`)
+      terminal.error(`could not build the session index: ${message(error)}`)
       if (staleIndexAt === undefined) return 1
       code = 1
       initialNotice = `Refresh failed: ${message(error)}`
@@ -182,19 +238,19 @@ export async function runPick(overrides: Partial<PickDependencies> = {}): Promis
         // The verification below reports a stable first-run error.
       }
       if (!partialIndex) {
-        deps.error('no session index found; first-run indexing did not complete')
+        terminal.error('no session index found; first-run indexing did not complete')
         return code
       }
       initialNotice ??= 'Indexing completed with errors · Ctrl+R to retry'
-      deps.error('indexing completed with errors; continuing with the available sessions')
+      terminal.error('indexing completed with errors; continuing with the available sessions')
     }
     try {
       if (deps.needsConsent() || !deps.indexExists(path)) {
-        deps.error('first-run indexing did not produce a valid consent marker and index')
+        terminal.error('first-run indexing did not produce a valid consent marker and index')
         return 1
       }
     } catch (error) {
-      deps.error(`could not verify first-run state: ${message(error)}`)
+      terminal.error(`could not verify first-run state: ${message(error)}`)
       return 1
     }
   }
@@ -203,7 +259,7 @@ export async function runPick(overrides: Partial<PickDependencies> = {}): Promis
   try {
     db = deps.openDb(path)
   } catch (error) {
-    deps.error(`could not open the session index: ${message(error)}`)
+    terminal.error(`could not open the session index: ${message(error)}`)
     return 1
   }
 
@@ -217,8 +273,8 @@ export async function runPick(overrides: Partial<PickDependencies> = {}): Promis
   /** Capture an immutable transient snapshot; no picker state is written to disk. */
   const captureState = (state: PickerRestore): void => { lastState = structuredClone(state) }
   // A manual reindex exits the picker rather than refreshing in place: Ink owns
-  // the alternate screen, and `ensureIndex`'s progress output is written for a
-  // plain terminal, so the two cannot share a frame. Closing and reopening the
+  // its frame, and `ensureIndex`'s progress output positions its own cursor, so
+  // the two cannot share one. Progress gets the indexing screen instead. Closing and reopening the
   // index around it is what lets the same `mount` be asked for again with a
   // fresh `indexedAt`, instead of duplicating the picker's own lifecycle here.
   for (;;) {
@@ -228,8 +284,10 @@ export async function runPick(overrides: Partial<PickDependencies> = {}): Promis
         knownIndexedAt = refreshedAt ?? staleIndexAt ?? deps.indexedAt(path)
         capturedAge = true
       }
-      const cfg = deps.loadConfig()
+      const cfg = deps.loadConfig(terminal.error)
       const { adapters } = deps.buildAdapters()
+      // Last thing before Ink takes over, so the shell never shows in between.
+      terminal.leave()
       picker = deps.mount({
         db,
         cfg,
@@ -272,7 +330,8 @@ export async function runPick(overrides: Partial<PickDependencies> = {}): Promis
     initialNotice = undefined
     let refreshFailure: string | undefined
     try {
-      const code = await deps.ensureIndex(notice => { initialNotice = notice })
+      terminal.enter()
+      const code = await deps.ensureIndex(notice => { initialNotice = notice }, terminal.error)
       if (code === 0) knownIndexedAt = deps.now()
       else refreshFailure = `Refresh failed (exit ${code})`
     } catch (error) {
@@ -283,7 +342,7 @@ export async function runPick(overrides: Partial<PickDependencies> = {}): Promis
     try {
       db = deps.openDb(path)
     } catch (error) {
-      deps.error(`${refreshFailure ? `${refreshFailure}; ` : ''}could not reopen a readable session index: ${message(error)}`)
+      terminal.error(`${refreshFailure ? `${refreshFailure}; ` : ''}could not reopen a readable session index: ${message(error)}`)
       return 1
     }
     if (refreshFailure) initialNotice = `${refreshFailure}; continuing with the existing index`
@@ -297,7 +356,7 @@ export async function runPick(overrides: Partial<PickDependencies> = {}): Promis
   }
 
   if (lifecycleError) {
-    deps.error(`picker failed: ${message(lifecycleError)}`)
+    terminal.error(`picker failed: ${message(lifecycleError)}`)
     return 1
   }
   if (!pending) return 0
@@ -316,11 +375,11 @@ export async function runPick(overrides: Partial<PickDependencies> = {}): Promis
   try {
     checked = deps.checkPlan(pending)
   } catch (error) {
-    deps.error(`could not validate the launch: ${message(error)}`)
+    terminal.error(`could not validate the launch: ${message(error)}`)
     return 1
   }
   if (!checked.ok) {
-    deps.error(boundedDisplayText(
+    terminal.error(boundedDisplayText(
       checked.reason ?? 'the selected session cannot be launched',
       512,
     ))
@@ -329,7 +388,7 @@ export async function runPick(overrides: Partial<PickDependencies> = {}): Promis
   try {
     return await deps.runPlan(pending)
   } catch (error) {
-    deps.error(`could not launch the client: ${message(error)}`)
+    terminal.error(`could not launch the client: ${message(error)}`)
     return 1
   }
 }

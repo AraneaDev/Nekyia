@@ -1,3 +1,4 @@
+import { breathe } from './breathe'
 import type { Config } from '../config'
 import { isArchivedSession, type Diagnostic, type SessionDoc, type SessionRef } from '../types'
 import type { Adapter } from './adapter'
@@ -182,6 +183,7 @@ export async function hydrateAll(
         }
         completed[index] = true
         reportCompleted()
+        await breathe()
       }
     }
 
