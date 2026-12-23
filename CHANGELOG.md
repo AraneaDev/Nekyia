@@ -1,5 +1,60 @@
 # Changelog
 
+## [1.6.0](https://github.com/AraneaDev/Nekyia/compare/v1.5.1...v1.6.0) (2026-12-23)
+
+
+### Features
+
+* give the history the whole screen to work with ([863215c](https://github.com/AraneaDev/Nekyia/commit/863215cef680044831c431d31f9c31186a5ae896))
+* open the picker at once and refresh the index beside it ([ec17e3c](https://github.com/AraneaDev/Nekyia/commit/ec17e3cd96dd970b8748a00252eafd2be7886cdf))
+* refresh the index in a process of its own ([44a098b](https://github.com/AraneaDev/Nekyia/commit/44a098bb1bb94c8bf1450a79360209e3baf86e99))
+* resume one session by the start of its uid ([6f1fed9](https://github.com/AraneaDev/Nekyia/commit/6f1fed93a21d70b107879af63c2c667132e3feee))
+* **tui:** add a file for the picker layout ([3bb6a3a](https://github.com/AraneaDev/Nekyia/commit/3bb6a3af303d0b1b8ef999530d49df3aa9dd8b15))
+* **tui:** compute the new picker geometry ([5bec14a](https://github.com/AraneaDev/Nekyia/commit/5bec14ab84359a9821bd91eae9b170471f64d784))
+* **tui:** list projects with their session counts ([1750d8d](https://github.com/AraneaDev/Nekyia/commit/1750d8dba332b0c77943f157a0662c81ce9a7373))
+* **tui:** make markdown readable in the preview ([0940e63](https://github.com/AraneaDev/Nekyia/commit/0940e634d64d5b5bf9a00cd696eba6ff37d189ae))
+* **tui:** read which files a session edited ([09fdd78](https://github.com/AraneaDev/Nekyia/commit/09fdd78f3985c52d17018cc73197dd26a8c39b03))
+* **tui:** show sessions as a logbook beside their conversation ([29099d3](https://github.com/AraneaDev/Nekyia/commit/29099d3e89a3c19b66085b8770c1459d3b61dfa1))
+* **tui:** show sessions in a table with figures and cards ([3ae6ac5](https://github.com/AraneaDev/Nekyia/commit/3ae6ac553d12a96563e50cfb502e01b3f576375a))
+* **tui:** switch projects and arrange panes from the keyboard ([dda171a](https://github.com/AraneaDev/Nekyia/commit/dda171aae0aeeda89a5b0aa6647f6bc51a8e8bec))
+
+
+### Fixes
+
+* address the review of the background refresh ([652e468](https://github.com/AraneaDev/Nekyia/commit/652e468046144eee92bae591026c2704ebfa2a7e))
+* address the review of the picker ([253f851](https://github.com/AraneaDev/Nekyia/commit/253f851c3f3ffbe27901b226f4d23b72bb51efd5))
+* clear up the small points left over from the redesign ([423b187](https://github.com/AraneaDev/Nekyia/commit/423b187cc58f549fee35d222126584e078733e60))
+* **cli:** show picker indexing on its own screen ([f53f934](https://github.com/AraneaDev/Nekyia/commit/f53f93438d81b8aa6e66821c7a75944bf98d192e))
+* find hits quickly in long histories, and title old sessions by their first real line ([fb80005](https://github.com/AraneaDev/Nekyia/commit/fb80005ad923e8b7be23b36c36a2a0aeee6f363d))
+* find what shows in the history instead of the marks behind it ([38a4287](https://github.com/AraneaDev/Nekyia/commit/38a4287e7264fe1aef400287ca7c73351a3bff69))
+* **index:** keep injected text out of titles ([c1ebfe9](https://github.com/AraneaDev/Nekyia/commit/c1ebfe9a2835f4d8c413f9c344065d3f77fc5f64))
+* **index:** leave out messages the user did not type ([9bda978](https://github.com/AraneaDev/Nekyia/commit/9bda978f11a9601273ae5e970b3f712cee3c8f1e))
+* **index:** title sessions from their first prompt wherever it is ([a404475](https://github.com/AraneaDev/Nekyia/commit/a404475b6c6eef09d02838ed3d6b3b41db8ab86b))
+* **index:** title sessions whose source is gone ([774fda3](https://github.com/AraneaDev/Nekyia/commit/774fda3e67826108588d9b353ead2dbacc2cf00a))
+* let a newer refresh take over from an older one ([c597db2](https://github.com/AraneaDev/Nekyia/commit/c597db220f70669f44ea5aaf226f33f852c822ae))
+* print launch commands that are safe to paste ([8209a03](https://github.com/AraneaDev/Nekyia/commit/8209a0322866c24af48d54ca6873d825ae5058fc))
+* say in the history what enter really does, and leave the shell alone while suspended ([2dc28d1](https://github.com/AraneaDev/Nekyia/commit/2dc28d188634c12135c09fb44c005fab10e7f924))
+* **tui:** give the picker more room and count prompts honestly ([b2c82c4](https://github.com/AraneaDev/Nekyia/commit/b2c82c4723d185e4e8269724bb8760e084abff25))
+* **tui:** keep the names of the columns above a single result ([9b27051](https://github.com/AraneaDev/Nekyia/commit/9b27051f8c89e144a329fd96f7da13d3d905c7be))
+* **tui:** show a short list whole in a large window ([c1bed6a](https://github.com/AraneaDev/Nekyia/commit/c1bed6a49946523fc937ed6546c9851f1156c658))
+* **tui:** show the whole reason a session cannot open ([20732bc](https://github.com/AraneaDev/Nekyia/commit/20732bc8fe60384b553fce79b0de9844d33fe5b6))
+* **tui:** tell projects of one name apart and keep one-line code blocks ([fbdf364](https://github.com/AraneaDev/Nekyia/commit/fbdf3640a44ab28bb691f2a4604e9e441895ee02))
+
+
+### Performance
+
+* read transcripts over four times as fast ([6c87165](https://github.com/AraneaDev/Nekyia/commit/6c871656d4345838acd957514cd48d036585d9ce))
+* **tui:** run React in production mode ([60ac4d6](https://github.com/AraneaDev/Nekyia/commit/60ac4d668407a71196ad38e0e215a2a788f82392))
+
+
+### Refactoring
+
+* add a screen session for indexing ([32bdb40](https://github.com/AraneaDev/Nekyia/commit/32bdb40174ec894e8856479821306ffddd9f5961))
+* let callers receive reindex errors ([ed50588](https://github.com/AraneaDev/Nekyia/commit/ed505885e5f42337f51cea76072def618f87d1b4))
+* measure the consent text before using the indexing screen ([04c1572](https://github.com/AraneaDev/Nekyia/commit/04c1572b25674031eb94bfaa002ed179ddf36ab1))
+* size the consent text for any session count ([b5525df](https://github.com/AraneaDev/Nekyia/commit/b5525df7482a95c622ddcbf3d566b9e86b8eff16))
+* size the consent text for its longest counts ([9d54021](https://github.com/AraneaDev/Nekyia/commit/9d5402112689a4dfe385254d61755d59876b95a0))
+
 ## [1.5.1](https://github.com/AraneaDev/Nekyia/compare/v1.5.0...v1.5.1) (2026-12-13)
 
 
