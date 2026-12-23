@@ -7,7 +7,9 @@ import { emptySuggestions, type EmptySuggestion } from './empty-state'
 import { BackgroundSearch, type SearchAnswer } from './search-background'
 import type { MatchEvidence } from '../core/search-match'
 import type { Presentation } from '../core/launcher'
-import { querySnapshot, readSessionSnapshot, resolveFacetPath, type Row, type SessionSnapshot } from '../core/query'
+import { projectEntries, withScope } from '../core/projects'
+import type { ProjectCount } from './Projects'
+import { countByDirectory, querySnapshot, readSessionSnapshot, resolveFacetPath, type Row, type SessionSnapshot } from '../core/query'
 import { presetTimeRange, type TimePreset, type TimeRange } from '../core/time-range'
 import {clearedFilters, restoreSelection, type PickerFilters, type PickerRestore} from './state'
 
@@ -62,6 +64,11 @@ export interface SessionsState {
   setScope: (scope: Scope) => void
   /** Narrows to the selected session's project, or widens back to everything. */
   toggleScope: () => void
+  /** `all`, the current scope if it is no project itself, and every project, with exact counts. */
+  projects: readonly ProjectCount[]
+  projectIndex: number
+  /** Moves the scope to the next or previous project, round and round. */
+  stepProject: (delta: 1 | -1) => void
   client: string | undefined
   setClient: (client: string | undefined) => void
   /** The client filters ctrl+f steps through: undefined for all, then the clients the index holds. */
@@ -301,6 +308,21 @@ export function useSessions(
   const setScope = useCallback((value: Scope) => update(f => ({...f,scope:value})), [update])
   const toggleScope = useCallback(() => update(f => ({...f,scope:f.scope !== null ? null :
     rowsRef.current[selectedRef.current]?.cwd || cwd || null})), [update,cwd])
+  const allProjects = useMemo(() => projectEntries(snapshot, new Set(queryConfig.hiddenClients)), [snapshot, queryConfig])
+  // Counts answer "what would choosing this list", so they take every filter but
+  // the scope. The text is left out: numbers that jump on every key are noise.
+  const { client: onlyClient, time, branch, file, bookmarkedOnly } = filters
+  const counts = useMemo(() => countByDirectory(db, queryConfig, snapshot, options('', {
+    scope: null, sort: 'auto', client: onlyClient, time, branch, file, bookmarkedOnly,
+  })), [db, queryConfig, snapshot, options, onlyClient, time, branch, file, bookmarkedOnly])
+  const { projects, projectIndex } = useMemo(() => {
+    const { entries, selected: at } = withScope(allProjects, scope)
+    return { projectIndex: at, projects: entries.map(entry => ({ ...entry, count: entry.cwd === null ? counts.all : counts.under(entry.cwd) })) }
+  }, [allProjects, counts, scope])
+  const stepProject = useCallback((delta: 1 | -1) => update(f => {
+    const { entries, selected: at } = withScope(allProjects, f.scope)
+    return { ...f, scope: entries[(at + delta + entries.length) % entries.length]!.cwd }
+  }), [update, allProjects])
   const setClient = useCallback((value: string | undefined) => update(f => ({...f,client:value ?? null})), [update])
   const cycleClient = useCallback(() => update(f => {
     const at=clientCycle.indexOf(f.client ?? undefined)
@@ -320,6 +342,6 @@ export function useSessions(
   const countMatches = useCallback((value:string,f:PickerFilters) => querySnapshot(db,queryConfig,snapshot,{
     ...options(value,f),limit:1,
   }).length,[db,queryConfig,snapshot,options])
-  return {rows,suggestions,backgroundSearch,searchPending,searchError,matchEvidence,matchExpression,requestEvidence,overflowed,text,queryText,pending,settle,setText,scope,setScope,toggleScope,client,setClient,clientCycle,cycleClient,
+  return {rows,suggestions,backgroundSearch,searchPending,searchError,matchEvidence,matchExpression,requestEvidence,overflowed,text,queryText,pending,settle,setText,scope,setScope,toggleScope,projects,projectIndex,stepProject,client,setClient,clientCycle,cycleClient,
     timePreset,activeTimeRange,cycleTimePreset,clearTimePreset,selected,setSelected,move,filters,applyFilters,snapshot,countMatches}
 }
