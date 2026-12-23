@@ -9,6 +9,7 @@ import type { Diagnostic, DialogueTurn, FileEvent, FileEventKind, SessionDoc, Se
 import { collectPatchEntries, collectPaths, type PatchEntry } from './paths'
 import { titleFromPrompts } from '../core/title'
 import { userPromptText } from '../render'
+import { breathe } from '../core/breathe'
 import { readTranscriptPrefix, transcriptChunks } from './transcript-stream'
 
 const HEAD_BYTES = 16 * 1024
@@ -644,6 +645,9 @@ async function rowsFromStream(
    * Initializes file spooling for large rows.
    */
   async function startSpool(segment: string): Promise<void> {
+    // Only a row too long to parse is judged by its structure, so only that row is scanned.
+    scanner.feed(buffer)
+    scanner.feed(segment)
     const directory = mkdtempSync(join(tmpdir(), 'nekyia-jsonl-spool-'))
     spoolDir = directory
     chmodSync(directory, 0o700)
@@ -686,9 +690,8 @@ async function rowsFromStream(
       const newline = text.indexOf('\n', offset)
       const end = newline < 0 ? text.length : newline
       const segment = text.slice(offset, end)
-      scanner.feed(segment)
-
       if (spoolWriter) {
+        scanner.feed(segment)
         await spoolWriter.write(segment)
       } else {
         if (buffer.length + segment.length > MAX_ROW_CHARS) {
@@ -710,6 +713,7 @@ async function rowsFromStream(
   try {
     for await (const chunk of transcriptChunks(path)) {
       await consume(decoder.decode(chunk, { stream: true }))
+      await breathe()
     }
     await consume(decoder.decode())
     if (buffer || spoolFile) await finishRow()
