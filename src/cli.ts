@@ -463,8 +463,8 @@ async function dispatch(argv: string[]): Promise<number> {
       console.error(USAGE)
       return 2
     case 'pick': {
-      const { withProductionReact } = await import('./tui/production-react')
-      const { runPick } = await withProductionReact(() => import('./commands/pick'))
+      const { withPickerRuntime } = await import('./tui/picker-runtime')
+      const { runPick } = await withPickerRuntime(() => import('./commands/pick'))
       return runPick()
     }
     case 'last': {

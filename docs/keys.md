@@ -22,7 +22,7 @@
 | `ctrl+p` / `ctrl+y` | Copy the opening prompt, or the command that would run |
 | `ctrl+r` | Refresh now, preserving query, filters, selection and reader position |
 | `esc` | Back out of a confirmation, or close the history, or quit |
-| `ctrl+left` / `ctrl+right` | Make the list narrower or wider when the preview is beside it |
-| `ctrl+s` | Show or hide stats while browsing, from 140 columns, or apply a filter draft |
+| `ctrl+up` / `ctrl+down` | Make the list shorter or taller |
+| `ctrl+s` | Show or hide the figures while browsing, or apply a filter draft |
 
-Some terminals and macOS keep `ctrl+left` and `ctrl+right` for themselves. Open **Ctrl+K** and choose **Widen list** or **Narrow list** instead. The menu also hides or shows the projects and the preview, and moves the preview below the list. [Compare layouts](./search.md#choose-a-layout).
+Some terminals and macOS keep `ctrl+up` and `ctrl+down` for themselves. Open **Ctrl+K** and choose **Taller list** or **Shorter list** instead. The menu also hides or shows the projects and the preview, and lists the folders that hold a single session. [Compare layouts](./search.md#choose-a-layout).

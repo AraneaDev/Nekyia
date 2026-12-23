@@ -143,7 +143,7 @@ export function normalizedPath(value: string): string | null {
 }
 
 /** True when `cwd` is `scope` or lives beneath it. */
-function underScope(cwd: string | null, scope: string): boolean {
+export function underScope(cwd: string | null, scope: string): boolean {
   if (!cwd) return false
   const child = normalizedPath(cwd)
   const parent = normalizedPath(scope)
@@ -272,7 +272,7 @@ export function readSessionSnapshot(db: IndexDb): SessionSnapshot {
 }
 
 /** Applies every filter except the search text, so a count and the list it announces cannot disagree. */
-function filterRows(db: IndexDb, cfg: Config, allRows: SessionSnapshot, opts: QueryOpts): SearchRef[] {
+export function filterRows(db: IndexDb, cfg: Config, allRows: SessionSnapshot, opts: QueryOpts): SearchRef[] {
   const unsafeOpts = opts as Record<string, unknown>
   const file = typeof unsafeOpts.file === 'string' && unsafeOpts.file.length > 0
     ? unsafeOpts.file

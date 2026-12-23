@@ -1,4 +1,4 @@
-import { accent } from './theme'
+import { accent, quiet, warning } from './theme'
 import React, { useState } from 'react'
 import { Box, Text, useApp, useInput } from 'ink'
 import { boundedDisplayText, wrappedDisplayLines } from './text'
@@ -97,21 +97,21 @@ export function Menu({ title, items, rows, columns, onSelect, onClose, help, hel
   />
 
   return <Box flexDirection="column" width={columns} height={rows} overflow="hidden">
-    <Text bold color={accent} wrap="truncate-end">{boundedDisplayText(title, columns)}<Text dimColor>{boundedDisplayText(` · ${choices.length ? selected + 1 : 0}/${choices.length}`, Math.max(0, columns - Bun.stringWidth(title)))}</Text></Text>
-    <Text wrap="truncate-end"><Text color={accent}>Find: </Text>{text ? boundedDisplayText(text, Math.max(0, columns - 6)) : <Text dimColor>type to filter</Text>}</Text>
+    <Text bold color={accent} wrap="truncate-end">{boundedDisplayText(title, columns)}<Text {...quiet}>{boundedDisplayText(` · ${choices.length ? selected + 1 : 0}/${choices.length}`, Math.max(0, columns - Bun.stringWidth(title)))}</Text></Text>
+    <Text wrap="truncate-end"><Text color={accent}>Find: </Text>{text ? boundedDisplayText(text, Math.max(0, columns - 6)) : <Text {...quiet}>type to filter</Text>}</Text>
     <Box flexDirection="column" flexGrow={1} overflow="hidden">
       {choices.slice(start, start + height).map((item, offset) => {
         const active = start + offset === selected
         const label = boundedDisplayText(`${active ? '▸ ' : '  '}${item.label}`, columns)
         const shortcut = item.shortcut ? boundedDisplayText(` (${item.shortcut})`, Math.max(0, columns - Bun.stringWidth(label))) : ''
-        return <Text key={item.id} wrap="truncate-end" color={active ? accent : undefined} dimColor={Boolean(item.reason) && !active}>
-          <Text bold={active}>{label}</Text><Text dimColor>{shortcut}</Text>
+        return <Text key={item.id} wrap="truncate-end" {...(Boolean(item.reason) && !active ? quiet : active ? { color: accent } : {})}>
+          <Text bold={active}>{label}</Text><Text {...quiet}>{shortcut}</Text>
         </Text>
       })}
       {!choices.length && <Text>No matching actions</Text>}
     </Box>
-    {reasonLines.map((line, offset) => <Text key={offset} color="yellow" wrap="truncate-end">{line}</Text>)}
-    <Text dimColor wrap="truncate-end">{boundedDisplayText(help ?? 'esc back · enter select · ↑/↓ choose', columns)}</Text>
+    {reasonLines.map((line, offset) => <Text key={offset} color={warning} wrap="truncate-end">{line}</Text>)}
+    <Text {...quiet} wrap="truncate-end">{boundedDisplayText(help ?? 'esc back · enter select · ↑/↓ choose', columns)}</Text>
   </Box>
 }
 

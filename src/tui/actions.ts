@@ -2,8 +2,8 @@
 export type ActionId =
   | 'resume' | 'handoff' | 'inspect' | 'inspect-match' | 'details' | 'chain'
   | 'copy-prompt' | 'copy-command' | 'bookmark' | 'manage-bookmarks'
-  | 'filters' | 'clear-search' | 'refresh' | 'stats' | 'layout'
-  | 'projects' | 'preview' | 'widen' | 'narrow'
+  | 'filters' | 'clear-search' | 'refresh' | 'stats'
+  | 'projects' | 'preview' | 'taller' | 'shorter' | 'one-offs'
 
 /** Enabled actions have no reason; unavailable actions carry an explanation. */
 export interface ActionItem {
@@ -30,11 +30,12 @@ export interface ActionContext {
   bookmarked: boolean
   hasQuery: boolean
   refreshing: boolean
-  stacked?: boolean
   statsVisible?: boolean
   statsAvailable?: boolean
   projectsHidden?: boolean
   previewHidden?: boolean
+  oneOffsShown?: boolean
+  hasOneOffs?: boolean
   /** Whether there is a rule between list and preview that can move. */
   ruleMoves?: boolean
 }
@@ -57,13 +58,13 @@ export function actionsFor(context: ActionContext): ActionItem[] {
     item('bookmark', context.bookmarked ? 'Unbookmark session' : 'Bookmark session', 'ctrl+b', context.hasSelection),
     item('manage-bookmarks', 'Manage bookmarks', null),
     item('filters', 'Filters', 'ctrl+g'),
-    item('stats', context.statsVisible ? 'Hide stats panel' : 'Show stats panel', 'ctrl+s', context.statsAvailable ?? true,
-      'Stats need 140 columns and 18 rows'),
-    item('layout', context.stacked ? 'Use side preview when space allows' : 'Use full-width preview', null),
+    item('stats', context.statsVisible ? 'Hide figures' : 'Show figures', 'ctrl+s', context.statsAvailable ?? true,
+      'The figures need 18 rows'),
     item('projects', context.projectsHidden ? 'Show projects' : 'Hide projects', null),
     item('preview', context.previewHidden ? 'Show preview' : 'Hide preview', null),
-    item('widen', 'Widen list', 'ctrl+right', context.ruleMoves ?? true, 'The preview is not beside the list'),
-    item('narrow', 'Narrow list', 'ctrl+left', context.ruleMoves ?? true, 'The preview is not beside the list'),
+    item('one-offs', context.oneOffsShown ? 'Fold one-off folders' : 'Show one-off folders', null, context.hasOneOffs ?? true, 'Every folder is listed'),
+    item('taller', 'Taller list', 'ctrl+down', context.ruleMoves ?? true, 'There is no preview below the list'),
+    item('shorter', 'Shorter list', 'ctrl+up', context.ruleMoves ?? true, 'There is no preview below the list'),
     item('clear-search', 'Clear search', null, context.hasQuery, 'Search is empty'),
     item('refresh', 'Refresh index', 'ctrl+r', !context.refreshing, 'Refresh unavailable'),
   ]

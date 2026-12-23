@@ -6,54 +6,15 @@ import { clientColor } from './List'
 import { cutLine, lineWidth, richText, wrapLine, type RichLine, type Segment } from './rich-text'
 import { boundedDisplayText, boundedPathTail, sanitizeDisplaySample } from './text'
 
-/** Room for the preview, in terminal cells. */
-export interface PreviewSize {
-  /** Width of the conversation text. */
-  columns: number
-  rows: number
-  /** Width of a separate column for the files; 0 puts them below the conversation. */
-  filesColumns: number
-  now: number
-}
+/** Room of one card, in terminal cells of text. */
+export interface CardSize { columns: number; rows: number }
 
-/** The conversation, and the files when they have a column of their own. */
-export interface PreviewPane { talk: RichLine[]; files: RichLine[] }
-
-/** A titled part of the preview that can be drawn in any number of lines from one. */
-interface Section {
-  title: RichLine
-  /** Lines it would take with all the room in the world. */
-  wanted: number
-  /** At most `room` lines, for a room of one or more. */
-  lines: (room: number) => RichLine[]
-}
+/** The cards about the selected session. A card without room is empty. */
+export interface Cards { talk: RichLine[]; prompts: RichLine[]; files: RichLine[] }
 
 const TITLE_LINES = 2
-const REQUEST_LINES = 6
-const REPLY_LINES = 10
-/** Below this, "Your prompts" shows too little to be worth its heading. */
-const FEWEST_PROMPT_LINES = 4
-
-/**
- * Hands each block a share of the space one line at a time, so a session with a
- * long reply cannot push what was asked or which files moved off the pane.
- * Whatever a short block does not want falls to the others.
- */
-export function shareLines(room: number, wanted: number[]): number[] {
-  const given = wanted.map(() => 0)
-  let left = Math.max(0, room)
-  let moved = true
-  while (left > 0 && moved) {
-    moved = false
-    for (let index = 0; index < wanted.length && left > 0; index++) {
-      if (given[index]! >= wanted[index]!) continue
-      given[index]!++
-      left--
-      moved = true
-    }
-  }
-  return given
-}
+/** Lines of a message before the rest is counted, so one long message cannot push out the exchange around it. */
+const MESSAGE_LINES = 6
 
 /** Text with its matching stretches lit. Spans are UTF-16 offsets into display-safe text. */
 function lit(text: string, spans: MatchEvidence['spans']): RichLine {
@@ -105,18 +66,46 @@ function metaLine(row: Row, now: number): RichLine {
 /** A heading with an optional quieter note beside it. */
 const heading = (title: string, note = ''): RichLine => [{ text: title, tone: 'title' }, ...(note ? [{ text: `  ${note}`, tone: 'dim' } as Segment] : [])]
 
-/** A request or reply; one line shows how it starts, because a count alone says nothing. */
-function textSection(title: string, body: string, columns: number, limit: number): Section {
-  const at = richText(body, columns)
-  return {
-    title: heading(title), wanted: at(limit).length,
-    /** Draws the text, or its first line when there is no room for more. */
-    lines: room => {
-      if (room > 1) return at(Math.min(room, limit))
-      const [first, second] = at(2)
-      return first ? [second ? cutLine(first, columns, true) : first] : []
-    },
+/** A message with a bar beside it that says who wrote it. */
+function message(turn: { role: string; text: string }, name: string, columns: number): (lines: number) => RichLine[] {
+  const own = turn.role === 'user'
+  const bar: Segment = { text: '▎ ', tone: own ? 'accent' : 'title' }
+  const body = richText(turn.text, columns - 2)
+  return lines => [[bar, { text: name, tone: own ? 'accent' : 'title' }], ...body(lines).map((line): RichLine => [bar, ...line])]
+}
+
+/**
+ * The end of the conversation, from the newest message back for as long as there
+ * is room. The newest one gets what the others leave, because it says where the
+ * session stopped.
+ */
+function conversation(turns: ReadonlyArray<{ role: string; text: string; name: string }>, { columns, rows }: CardSize): RichLine[] {
+  if (rows < 2 || !turns.length) return []
+  const drawn = turns.map(turn => message(turn, turn.name, columns))
+  /** Draws from the newest message back, giving the newest at most this many lines. */
+  const draw = (newest: number): { lines: RichLine[]; first: number } => {
+    let lines = drawn.at(-1)!(Math.min(newest, rows - 1))
+    let first = turns.length - 1
+    while (first > 0) {
+      // One row stays free for the line that says there is more, one for the name, one between them.
+      const room = rows - lines.length - (first > 1 ? 1 : 0) - 2
+      if (room < 1) break
+      const block = drawn[first - 1]!(Math.min(MESSAGE_LINES, room))
+      lines = [...block, [], ...lines]
+      first--
+    }
+    return { lines, first }
   }
+  const share = Math.max(MESSAGE_LINES, Math.floor(rows * 0.6))
+  const initial = draw(share)
+  const { first } = initial
+  let { lines } = initial
+  const left = rows - lines.length - (first ? 1 : 0)
+  if (left > 0) {
+    const grown = draw(share + left)
+    if (grown.first === first) lines = grown.lines
+  }
+  return first && lines.length < rows ? [[{ text: '… earlier, ctrl+o opens the history', tone: 'dim' }], ...lines] : lines
 }
 
 /** A stored path as the reader of this session would write it. */
@@ -127,115 +116,92 @@ function shownPath(path: string, cwd: string | null, columns: number): string {
   return boundedPathTail(sanitizeDisplaySample(relative), columns)
 }
 
-/** The content of a section that is all heading. */
-const nothing = (): RichLine[] => []
-
 /** The files of a session, claiming no more about them than the index knows. */
-function filesSection(files: FileFacts, known: boolean, cwd: string | null, columns: number): Section | null {
+function filesCard(files: FileFacts, known: boolean, cwd: string | null, { columns, rows }: CardSize): RichLine[] {
   const total = files.edited + files.read + files.unknown
-  if (!files.entries.length) return known ? null : { title: heading('FILES', 'not recorded'), wanted: 0, lines: nothing }
+  if (rows < 1) return []
+  if (!files.entries.length) return [heading('FILES', known ? 'none' : 'not recorded')]
   const counts = files.recorded
     ? (['edited', 'read', 'unknown'] as const).flatMap(state => files[state] ? [`${files[state]} ${state}`] : []).join(', ')
     : String(total)
-  return {
-    title: heading('FILES', `${files.atLeast ? 'at least ' : ''}${counts}`), wanted: total,
-    /** Lists the files that fit and counts the rest. */
-    lines: room => {
-      const cut = total > room && room > 1
-      const shown = files.entries.slice(0, cut ? room - 1 : room).map(({ path, state }): RichLine => [
-        state === 'edited' ? { text: '● ', tone: 'accent' } : { text: state === 'read' ? '○ ' : '  ', tone: 'dim' },
-        { text: shownPath(path, cwd, Math.max(1, columns - 2)), tone: state === 'read' ? 'dim' : 'plain' },
-      ])
-      return total > shown.length && room > 1 ? [...shown, [{ text: `  +${total - shown.length} more`, tone: 'dim' }]] : shown
-    },
-  }
+  const room = rows - 1
+  const cut = total > room
+  const shown = files.entries.slice(0, cut ? Math.max(0, room - 1) : room).map(({ path, state }): RichLine => [
+    state === 'edited' ? { text: '● ', tone: 'accent' } : { text: state === 'read' ? '○ ' : '  ', tone: 'dim' },
+    { text: shownPath(path, cwd, Math.max(1, columns - 2)), tone: state === 'read' ? 'dim' : 'plain' },
+  ])
+  return [heading('FILES', `${files.atLeast ? 'at least ' : ''}${counts}`), ...shown,
+    ...(total > shown.length && room > 0 ? [[{ text: `  +${total - shown.length} more`, tone: 'dim' }] as RichLine] : [])]
 }
 
 /** The newest prompts that fit, numbered by their place in the session. */
-function promptSection({ total, atLeast, lines }: SessionDetail['prompts'], columns: number, room: number): RichLine[] {
-  if (total < 2 || room < FEWEST_PROMPT_LINES) return []
-  const all = lines.length === total && total < room
-  const shown = all ? lines : lines.slice(-(room - 2))
+function promptsCard({ total, atLeast, lines }: SessionDetail['prompts'], { columns, rows }: CardSize): RichLine[] {
+  if (rows < 2) return []
+  if (!total) return [heading('YOUR PROMPTS', 'none')]
   const digits = String(total).length
+  const room = Math.max(1, columns - digits - 2)
+  const label = heading('YOUR PROMPTS', `${atLeast ? 'at least ' : ''}${total}`)
+  /** One prompt over at most `most` lines, its number beside the first. */
+  const draw = ({ number, text }: { number: number; text: string }, most: number): RichLine[] =>
+    richText(text, room)(most).map((line, at) => [{ text: at ? ' '.repeat(digits + 2) : `${String(number).padStart(digits)}  `, tone: 'dim' }, ...line])
+  // Whole prompts tell more than cut ones, so spare rows go to their second and third lines.
+  for (const most of [4, 3, 2]) {
+    const blocks = lines.map(line => draw(line, most))
+    if (lines.length === total && blocks.reduce((sum, block) => sum + block.length, 1) <= rows) return [label, ...blocks.flat()]
+  }
+  const all = lines.length === total && total < rows
+  const shown = all ? lines : lines.slice(-Math.max(1, rows - 2))
   return [
-    heading('YOUR PROMPTS', `${atLeast ? 'at least ' : ''}${total} in this session`),
-    ...(total > shown.length ? [[{ text: `${' '.repeat(digits)}  … ${total - shown.length} earlier`, tone: 'dim' }] as RichLine] : []),
+    label,
+    ...(total > shown.length && rows > 2 ? [[{ text: `${' '.repeat(digits)}  … ${total - shown.length} earlier`, tone: 'dim' }] as RichLine] : []),
     ...shown.map(({ number, text }): RichLine => cutLine([
       { text: `${String(number).padStart(digits)}  `, tone: 'dim' }, { text: boundedDisplayText(text, columns + 1), tone: 'plain' },
     ], columns)),
   ]
 }
 
-/** Lines the sections need for their headings and one line of content each. */
-function fewestLines(sections: Section[]): number {
-  return sections.reduce((sum, { wanted }) => sum + 1 + Math.min(1, wanted), 0)
-}
-
-/** Sections with a heading each, or one line per section when that is all there is room for. */
-function drawSections(sections: Section[], room: number, columns: number): RichLine[] {
-  if (!sections.length) return []
-  if (fewestLines(sections) > room) {
-    return sections.map(({ title, lines, wanted }) => title.length > 1 || !wanted ? title
-      : cutLine([...title, { text: '  ', tone: 'plain' }, ...lines(1)[0] ?? []], columns))
-  }
-  const forLines = room - sections.length
-  const gaps = sections.length - 1
-  // Blank lines are welcome, but not at the price of a section's second line.
-  const spaced = forLines - gaps >= sections.reduce((sum, { wanted }) => sum + Math.min(2, wanted), 0)
-  const shares = shareLines(forLines - (spaced ? gaps : 0), sections.map(({ wanted }) => wanted))
-  return sections.flatMap(({ title, lines }, index) => [
-    ...(spaced && index ? [[]] : []), title, ...(shares[index] ? lines(shares[index]) : []),
-  ])
-}
+/** Lines the files get below the conversation when they have no card of their own. */
+const FILES_BELOW = 5
 
 /**
- * Builds the preview of the selected session from what was already read.
+ * Builds the cards of the selected session from what was already read.
  *
  * Evidence may belong to a related session, while the title and what enter
- * opens stay those of the selected row. Every line fits its column, and there
+ * opens stay those of the selected row. Every line fits its card, and there
  * are never more lines than rows.
  */
-export function previewPane(
-  row: Row | undefined, detail: SessionDetail | null, evidence: MatchEvidence | null,
-  { columns, rows, filesColumns, now }: PreviewSize,
-): PreviewPane {
-  if (!row || !detail || rows < 1 || columns < 1) return { talk: [], files: [] }
-  const talk: RichLine[] = [...titleLines(row, evidence, columns), metaLine(row, now)]
+export function sessionCards(
+  row: Row | undefined, detail: SessionDetail | null, evidence: MatchEvidence | null, now: number,
+  { talk: size, prompts, files }: { talk: CardSize; prompts: CardSize; files: CardSize },
+): Cards {
+  if (!row || !detail || size.rows < 1 || size.columns < 1) return { talk: [], prompts: [], files: [] }
+  const talk: RichLine[] = [...titleLines(row, evidence, size.columns), metaLine(row, now)]
   const badge = qualityBadge(detail.reasons)
   if (badge) talk.push([{ text: `${badge} · Actions → Session details`, tone: 'warn' }])
   if (evidence && !matchesTitle(row, evidence)) {
-    if (evidence.uid !== row.uid) talk.push([{ text: `Matched related session ${boundedDisplayText(evidence.uid, columns)}`, tone: 'plain' }])
-    talk.push(passage(evidence, columns))
+    if (evidence.uid !== row.uid) talk.push([{ text: `Matched related session ${boundedDisplayText(evidence.uid, size.columns)}`, tone: 'plain' }])
+    talk.push(passage(evidence, size.columns))
   }
-
-  const incomplete = detail.reasons.some(reason => ['truncated', 'degraded', 'reader-cap'].includes(reason))
-  /** Compares wording only: a title is its prompt with the line breaks taken out. */
-  const plain = (text: string) => text.trim().replace(/\s+/gu, ' ').toLocaleLowerCase()
-  const title = plain(row.title ?? '')
-  const sections: Section[] = []
-  if (detail.latestUser && plain(detail.latestUser) !== title) {
-    sections.push(textSection(detail.ordered ? 'LAST REQUEST' : 'PROMPT TEXT', detail.latestUser, columns, REQUEST_LINES))
-  }
-  if (detail.latestReply && plain(detail.latestReply) !== title) {
-    const label = !detail.ordered ? 'REPLY TEXT' : incomplete ? 'LAST RETAINED REPLY' : 'LAST REPLY'
-    sections.push(textSection(label, detail.latestReply, columns, REPLY_LINES))
-  }
-  const files = filesSection(detail.files, detail.fileCount !== null, row.cwd, filesColumns || columns)
-  const below = files && !filesColumns ? [...sections, files] : sections
-  // A pane too short for a blank line below the title spends it on content.
-  const tight = below.length > 0 && fewestLines(below) > rows - talk.length - 1
-  const room = rows - talk.length - (tight ? 0 : 1)
-  const drawn = drawSections(below, room, columns)
-  const prompts = tight ? [] : promptSection(detail.prompts, columns, room - (drawn.length ? drawn.length + 1 : 0))
-  const at = prompts.length && below.at(-1) === files ? drawn.indexOf(files!.title) : drawn.length
-  const said = drawn.slice(0, at)
-  // The blank line drawn between the sections now belongs above the prompts.
-  if (prompts.length && said.length && !said.at(-1)!.length) said.pop()
-  for (const block of [said, prompts, drawn.slice(at)]) {
-    if (block.length) talk.push(...(tight ? [] : [[]]), ...block)
-  }
+  const client = boundedDisplayText(row.clientLabel ?? row.client, 24) || 'reply'
+  // Text stored without its order cannot claim to be the last thing said.
+  const turns = detail.recent.length ? detail.recent.map(turn => ({ ...turn, name: turn.role === 'user' ? 'you' : client }))
+    : [...(detail.latestUser ? [{ role: 'user', text: detail.latestUser, name: 'prompt text' }] : []),
+      ...(detail.latestReply ? [{ role: 'assistant', text: detail.latestReply, name: 'reply text' }] : [])]
+  /** Text without the differences a title irons out. */
+  const plain = (value: string) => value.replace(/\s+/gu, ' ').trim().toLowerCase()
+  // The title stands right above it.
+  if (turns.length && plain(turns[0]!.text) === plain(row.title ?? '')) turns.shift()
+  const known = detail.fileCount !== null
+  const left = size.rows - talk.length - 1
+  const below = files.columns || left < 12 ? [] : filesCard(detail.files, known, row.cwd, { columns: size.columns, rows: FILES_BELOW })
+  const said = conversation(turns, { columns: size.columns, rows: left - (below.length ? below.length + 1 : 0) })
+  if (said.length) talk.push([], ...said)
+  if (below.length) talk.push([], ...below)
+  /** Cuts a card to its room. */
+  const fit = (lines: RichLine[], { columns, rows }: CardSize) => lines.slice(0, Math.max(0, rows)).map(line => cutLine(line, columns))
   return {
-    talk: talk.slice(0, rows).map(line => cutLine(line, columns)),
-    files: files && filesColumns ? drawSections([files], rows, filesColumns).slice(0, rows).map(line => cutLine(line, filesColumns)) : [],
+    talk: fit(talk, size),
+    prompts: prompts.columns > 0 ? fit(promptsCard(detail.prompts, prompts), prompts) : [],
+    files: files.columns > 0 ? fit(filesCard(detail.files, known, row.cwd, files), files) : [],
   }
 }

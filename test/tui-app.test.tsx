@@ -1,13 +1,11 @@
 import { expect, spyOn, test } from 'bun:test'
 import React from 'react'
-import { clearedFilters } from '../src/tui/state'
 import { render } from 'ink-testing-library'
 import { DEFAULT_CONFIG } from '../src/config'
 import { mountPicker, runPick, type PickDependencies } from '../src/commands/pick'
 import { plainScreen } from './plain-screen'
 import { buildAdapter, type Adapter } from '../src/core/adapter'
 import { IndexDb } from '../src/core/db'
-import { DEFAULT_LAYOUT } from '../src/core/layout-state'
 import { validateManifest } from '../src/manifests/load'
 import {
   App, fitKeys, indexAgeSeverity, safeCommandForClipboard,
@@ -50,9 +48,8 @@ const tick = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms))
 /** Everything below the rule that separates the list from the preview. */
 function previewOf(frame: string): string {
   const lines = frame.split('\n')
-  // The first rule closes the header; the second one opens the preview.
-  const rule = lines.findIndex((line, index) => index > 4 && /^─+$/u.test(line.trim()) && line.trim().length > 10)
-  return rule === -1 ? '' : lines.slice(rule + 1).join('\n')
+  // The cards follow the last row of the list.
+  return lines.slice(lines.findLastIndex(line => /now {2}\S/u.test(line)) + 1).join('\n')
 }
 
 test('the picker never renders taller than the terminal', async () => {
@@ -86,21 +83,20 @@ test('the picker never renders taller than the terminal', async () => {
   }
 })
 
-test('the stacked preview stays full-width below the list and compact stats at every terminal width', async () => {
+test('the cards take the whole width below the list at every terminal width', async () => {
   const db = IndexDb.open(':memory:')
   for (let i = 0; i < 30; i++) seed(db, { uid: `claude:${i}`, nativeId: String(i) })
 
   for (const columns of [40, 60, 80, 120, 160, 220]) {
     const view = render(
-      <App db={db} cfg={DEFAULT_CONFIG} adapters={adapters} onExec={() => {}} {...opts} rows={30} columns={columns} initialState={{text:"", filters:clearedFilters(),selectedUid:null,selectedIndex:0,reader:null,layout:{...DEFAULT_LAYOUT,stacked:true,stats:true}}} />,
+      <App db={db} cfg={DEFAULT_CONFIG} adapters={adapters} onExec={() => {}} {...opts} rows={30} columns={columns} />,
     )
     await tick()
     const lines = view.lastFrame()!.split('\n')
-    const rule=lines.findIndex((line,index)=>index>4&&/^─+$/u.test(line.trim()))
-    expect(rule).toBeGreaterThan(0)
-    expect(Bun.stringWidth(lines[rule]!)).toBe(columns)
-    expect(lines[rule+1]).toContain('Fix the SSE reconnect race')
-    expect(view.lastFrame()!.includes('Current results')).toBe(columns>=140)
+    const card = lines.findIndex(line => line.includes('claude · proj'))
+    const rows = lines.findLastIndex(line => /now {2}claude/u.test(line))
+    expect(rows).toBeGreaterThan(4)
+    expect(card).toBeGreaterThan(rows)
     for (const line of lines) expect(Bun.stringWidth(line)).toBeLessThanOrEqual(columns)
     expect(lines.length).toBeLessThanOrEqual(30)
     view.unmount()
@@ -133,7 +129,7 @@ test('the picker lists a session and shows a deterministic preview', () => {
   expect(frame).toContain('Fix the SSE reconnect race')
   expect(frame).toContain('claude · proj · main · now')
   expect(frame).toContain('FILES  2')
-  expect(frame).toContain('PROMPT TEXT')
+  expect(frame).toContain('prompt text')
   expect(frame).toContain('fix the sse reconnect')
   view.unmount()
   db.close()
@@ -197,7 +193,7 @@ test('escape cancels confirmation and tab toggles directory scope', async () => 
   seed(db, { tier: 'search' })
   seed(db, { uid: 'claude:far', nativeId: 'far', cwd: '/somewhere/else', title: 'Far away work' })
   const view = render(<App db={db} cfg={DEFAULT_CONFIG} adapters={adapters} onExec={() => {}} {...opts} />)
-  expect(view.lastFrame()).not.toContain('Far away work')
+  expect(view.lastFrame()).toMatch(/RECENT ELSEWHERE[^]*Far away work/u)
   view.stdin.write('\r')
   await tick()
   view.stdin.write('\u001b')
@@ -205,6 +201,8 @@ test('escape cancels confirmation and tab toggles directory scope', async () => 
   expect(view.lastFrame()).toContain('type to search')
   view.stdin.write('\t')
   await tick()
+  expect(view.lastFrame()).toContain('everywhere')
+  expect(view.lastFrame()).not.toContain('RECENT ELSEWHERE')
   expect(view.lastFrame()).toContain('Far away work')
   view.unmount()
   db.close()
@@ -916,8 +914,6 @@ test('a search that matches nothing says what to do about it', async () => {
   expect(frame).toContain('Try fewer words')
   // The rule and the empty preview are noise once there is nothing to preview.
   expect(frame).not.toContain('nothing selected')
-  // What is left are the rules that close the header and the footer.
-  expect(frame.split('\n').filter((line) => /^─+$/u.test(line.trim()))).toHaveLength(2)
   view.unmount()
 })
 
@@ -1033,7 +1029,7 @@ test('a launch directory with nothing indexed under it opens on the whole index'
   const scoped = view.lastFrame()!
   expect(scoped).toContain('web-console')
   expect(scoped).toContain('console work')
-  expect(scoped).not.toContain('gateway work')
+  expect(scoped).toMatch(/web-console · 1 session[^]*RECENT ELSEWHERE[^]*gateway work/u)
   view.unmount()
   db.close()
 })
@@ -1053,7 +1049,7 @@ test('tab narrows to the project under the cursor and widens back', async () => 
   await tick()
   // Launched outside either project, so the scope names where it actually is.
   expect(view.lastFrame()!).toContain('somewhere-else')
-  expect(view.lastFrame()!).not.toContain('gateway work')
+  expect(view.lastFrame()!).toMatch(/local work[^]*RECENT ELSEWHERE[^]*gateway work/u)
 
   view.stdin.write('\t')
   await tick()
@@ -1069,7 +1065,7 @@ test('tab narrows to the project under the cursor and widens back', async () => 
   const scoped = view.lastFrame()!
   expect(scoped).toContain('web-console')
   expect(scoped).toContain('console work')
-  expect(scoped).not.toContain('gateway work')
+  expect(scoped).toMatch(/web-console · 1 session[^]*RECENT ELSEWHERE[^]*gateway work/u)
 
   // And back out again.
   view.stdin.write('\t')
@@ -1467,9 +1463,6 @@ test('a short terminal spends its rows on the list rather than on decoration', a
     // The selected session and inspection entry point remain visible.
     expect(frame).toContain('session number 0')
     expect(frame).toContain('ctrl+k Actions')
-    // The rule is decoration, so it is the first thing a short terminal loses.
-    const hasRule = frame.split('\n').some((line) => /^─+$/u.test(line.trim()))
-    expect(hasRule).toBe(rows >= 12)
     view.unmount()
   }
   db.close()

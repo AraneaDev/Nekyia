@@ -12,8 +12,8 @@ function loaded(nodeEnv: string | undefined, tsconfig?: string) {
     if (tsconfig) writeFileSync(join(cwd, 'tsconfig.json'), tsconfig)
     const script = join(cwd, 'probe.ts')
     writeFileSync(script, `
-      import { withProductionReact } from ${JSON.stringify(join(root, 'src/tui/production-react.ts'))}
-      const { ProjectStrip } = await withProductionReact(() => import(${JSON.stringify(join(root, 'src/tui/Projects.tsx'))}))
+      import { withPickerRuntime } from ${JSON.stringify(join(root, 'src/tui/picker-runtime.ts'))}
+      const { ProjectStrip } = await withPickerRuntime(() => import(${JSON.stringify(join(root, 'src/tui/Projects.tsx'))}))
       await import(${JSON.stringify(join(root, 'src/commands/pick.ts'))})
       const { default: React } = await import(${JSON.stringify(join(root, 'node_modules/react/index.js'))})
       const { renderToString } = await import(${JSON.stringify(join(root, 'node_modules/ink/build/index.js'))})
@@ -38,8 +38,8 @@ test('the picker draws with production React and leaves NODE_ENV as it was for t
 }, 30_000)
 
 test('a failed load puts NODE_ENV back', async () => {
-  const { withProductionReact } = await import('../src/tui/production-react')
+  const { withPickerRuntime } = await import('../src/tui/picker-runtime')
   const before = process.env.NODE_ENV
-  await expect(withProductionReact(() => Promise.reject(new Error('broken')))).rejects.toThrow('broken')
+  await expect(withPickerRuntime(() => Promise.reject(new Error('broken')))).rejects.toThrow('broken')
   expect(process.env.NODE_ENV).toBe(before)
 })

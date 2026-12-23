@@ -8,7 +8,7 @@ import type { PickerRestore } from '../src/tui/state'
 const tick = () => new Promise(resolve => setTimeout(resolve, 30))
 const turns = [{ ordinal: 4, role: 'user', text: 'a.*b A.*B 東京 CAFÉ café' }]
 const detail: SessionDetail = {
-  uid: 'a', turns, latestUser: turns[0]!.text, latestReply: null,
+  uid: 'a', turns, recent:[],latestUser: turns[0]!.text, latestReply: null,
   ordered: true, fileCount: 0, fileCountCapped: false, files: { recorded: false, atLeast: false, edited: 0, read: 0, unknown: 0, entries: [] }, prompts: { atLeast: false, total: 0, lines: [] }, reasons: [],
 }
 

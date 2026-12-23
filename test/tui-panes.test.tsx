@@ -8,7 +8,7 @@ import { App, type AppProps } from '../src/tui/App'
 import type { PickerRestore } from '../src/tui/state'
 
 const NOW = 1_800_000_000_000
-const [LEFT, RIGHT, CTRL_LEFT, CTRL_RIGHT] = ['\u001b[D', '\u001b[C', '\u001b[1;5D', '\u001b[1;5C']
+const [LEFT, RIGHT, CTRL_UP, CTRL_DOWN] = ['\u001b[D', '\u001b[C', '\u001b[1;5A', '\u001b[1;5B']
 const [CTRL_F, CTRL_K, CTRL_R, CTRL_S, CTRL_G] = ['\u0006', '\u000b', '\u0012', '\u0013', '\u0007']
 
 let db: IndexDb
@@ -42,8 +42,8 @@ async function open(props: Partial<AppProps> = {}, columns = 150, rows = 40) {
     screen, text: () => screen().join('\n'), close: () => view.unmount(),
     /** The entry the sidebar marks. */
     chosen: () => screen().find(line => line.startsWith('▌'))?.slice(2, 20).trim().split(/\s+/u)[0],
-    /** Where the rule between list and preview stands. */
-    rule: () => screen()[5]!.lastIndexOf('│'),
+    /** The row of the line between list and cards. */
+    rule: () => screen().findIndex(line => line.includes('claude · api · main')),
     type: async (...keys: string[]) => { for (const key of keys) { view.stdin.write(key); await wait() } },
   }
 }
@@ -98,39 +98,39 @@ test('tab and the sidebar show the same scope', async () => {
   picker.close()
 })
 
-test('the rule moves four columns a time, by key and by action, and is remembered', async () => {
+test('the line moves two rows a time, by key and by action, and is remembered', async () => {
   const store = memory()
   const picker = await open({ layoutStore: store })
   const start = picker.rule()
-  await picker.type(CTRL_RIGHT, CTRL_RIGHT)
-  expect(picker.rule()).toBe(start + 8)
-  await picker.type(CTRL_LEFT)
+  await picker.type(CTRL_DOWN, CTRL_DOWN)
   expect(picker.rule()).toBe(start + 4)
-  await picker.type(...action('Widen list'))
-  expect(picker.rule()).toBe(start + 8)
-  await picker.type(...action('Narrow list'))
+  await picker.type(CTRL_UP)
+  expect(picker.rule()).toBe(start + 2)
+  await picker.type(...action('Taller list'))
   expect(picker.rule()).toBe(start + 4)
+  await picker.type(...action('Shorter list'))
+  expect(picker.rule()).toBe(start + 2)
   picker.close()
   const again = await open({ layoutStore: store })
-  expect(again.rule()).toBe(start + 4)
+  expect(again.rule()).toBe(start + 2)
   again.close()
 })
 
 test('keys pressed faster than the screen draws all count', async () => {
   const picker = await open()
   const start = picker.rule()
-  await Promise.all([picker.type(CTRL_RIGHT), picker.type(CTRL_RIGHT), picker.type(CTRL_RIGHT)])
-  expect(picker.rule()).toBe(start + 12)
+  await Promise.all([picker.type(CTRL_DOWN), picker.type(CTRL_DOWN), picker.type(CTRL_DOWN)])
+  expect(picker.rule()).toBe(start + 6)
   picker.close()
 })
 
-test('without a preview beside the list there is no rule to move', async () => {
+test('without a preview there is no line to move', async () => {
   const store = memory()
-  const picker = await open({ layoutStore: store }, 100)
-  await picker.type(CTRL_RIGHT)
+  const picker = await open({ layoutStore: store }, 100, 12)
+  await picker.type(CTRL_DOWN)
   expect(store.saved).toEqual([])
-  await picker.type(CTRL_K, 'Widen list')
-  expect(picker.text()).toContain('The preview is not beside the list')
+  await picker.type(CTRL_K, 'Taller list')
+  expect(picker.text()).toContain('There is no preview below the list')
   picker.close()
 })
 
@@ -147,7 +147,7 @@ test('the header names a project the way the sidebar does', async () => {
 
 test('the project column leaves only when the list is narrowed to a project', async () => {
   const picker = await open()
-  const row = () => picker.screen().find(line => line.includes('codex'))!
+  const row = () => picker.screen().find(line => /codex .*other/u.test(line))!
   await picker.type('other')
   expect(row()).toMatch(/codex +api +other/u)
   await picker.type(RIGHT)
@@ -167,7 +167,7 @@ test('hidden projects leave the header and the keys', async () => {
   picker.close()
 })
 
-test('a hidden preview gives its width to the list and its warning to the header', async () => {
+test('a hidden preview gives its rows to the list and its warning to the header', async () => {
   const picker = await open()
   expect(picker.screen()[0]).not.toContain('No adapter available')
   await picker.type(...action('Hide preview'))
@@ -178,46 +178,44 @@ test('a hidden preview gives its width to the list and its warning to the header
   picker.close()
 })
 
-test('stats start closed and trade places with the sidebar', async () => {
+test('the figures go and come back with ctrl+s', async () => {
   const picker = await open()
-  expect(picker.text()).not.toContain('Current results')
+  expect(picker.text()).toContain('FILES EDITED')
   await picker.type(CTRL_S)
-  expect(picker.text()).toContain('Current results')
-  expect(picker.text()).not.toContain('PROJECTS')
-  expect(picker.screen()[1]).toMatch(/^ {2} all 3 +api 2 +web 1/u)
-  await picker.type(CTRL_S)
-  expect(picker.text()).not.toContain('Current results')
+  expect(picker.text()).not.toContain('FILES EDITED')
   expect(picker.text()).toContain('PROJECTS')
+  await picker.type(...action('Show figures'))
+  expect(picker.text()).toContain('FILES EDITED')
   picker.close()
 })
 
 test('a refresh keeps the layout', async () => {
   let state: PickerRestore | undefined
   const picker = await open({ onReindex: () => {}, onStateChange: value => { state = value } })
-  await picker.type(CTRL_S, CTRL_RIGHT, CTRL_R)
+  await picker.type(CTRL_S, CTRL_DOWN, CTRL_R)
   picker.close()
-  expect(state?.layout?.stats).toBe(true)
+  expect(state?.layout?.stats).toBe(false)
   expect(state?.layout?.listShare).toBeGreaterThan(0)
   const again = await open({ initialState: state })
-  expect(again.text()).toContain('Current results')
+  expect(again.text()).not.toContain('SESSIONS')
   again.close()
 })
 
 test('a layout that cannot be saved still applies, and says so once', async () => {
   const picker = await open({ layoutStore: { load: () => DEFAULT_LAYOUT, save: async () => { throw new Error('read-only') } } })
   await picker.type(CTRL_S)
-  expect(picker.text()).toContain('Current results')
+  expect(picker.text()).not.toContain('FILES EDITED')
   expect(picker.text()).toContain('Could not save the layout')
   await picker.type(CTRL_S)
   expect(picker.text()).not.toContain('Could not save the layout')
-  expect(picker.text()).not.toContain('Current results')
+  expect(picker.text()).toContain('FILES EDITED')
   picker.close()
 })
 
 test('dialogs keep the arrow keys to themselves', async () => {
   const store = memory()
   const picker = await open({ layoutStore: store })
-  await picker.type(CTRL_K, RIGHT, CTRL_RIGHT, '\u001b')
+  await picker.type(CTRL_K, RIGHT, CTRL_DOWN, '\u001b')
   await new Promise(resolve => setTimeout(resolve, 60))
   expect(picker.chosen()).toBe('all')
   expect(store.saved).toEqual([])

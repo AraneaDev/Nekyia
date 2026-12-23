@@ -2,14 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction 
 import { homedir } from 'node:os'
 import { dirname } from 'node:path'
 import type { Config } from '../config'
-import type { IndexDb } from '../core/db'
+import type { IndexDb, SearchRef } from '../core/db'
 import { emptySuggestions, type EmptySuggestion } from './empty-state'
 import { BackgroundSearch, type SearchAnswer } from './search-background'
 import type { MatchEvidence } from '../core/search-match'
 import type { Presentation } from '../core/launcher'
 import { projectEntries, withScope } from '../core/projects'
 import type { ProjectCount } from './Projects'
-import { countByDirectory, querySnapshot, readSessionSnapshot, resolveFacetPath, type Row, type SessionSnapshot } from '../core/query'
+import { countByDirectory, filterRows, querySnapshot, readSessionSnapshot, underScope, resolveFacetPath, type Row, type SessionSnapshot } from '../core/query'
 import { presetTimeRange, type TimePreset, type TimeRange } from '../core/time-range'
 import {clearedFilters, restoreSelection, type PickerFilters, type PickerRestore} from './state'
 
@@ -26,6 +26,12 @@ export type Scope = string | null
  * silently counted as exactly this many.
  */
 export const SESSION_DISPLAY_LIMIT = 500
+/** A project with at most this many sessions is followed by what happened elsewhere. */
+const FEW_SESSIONS = 20
+/** Sessions from elsewhere below a small project. */
+const ELSEWHERE = 30
+/** Folders with one session stay in view up to this many; more would bury the projects. */
+const FEW_ONE_OFFS = 5
 /**
  * How long the search waits for typing to pause before it runs, in milliseconds.
  *
@@ -67,6 +73,12 @@ export interface SessionsState {
   /** `all`, the current scope if it is no project itself, and every project, with exact counts. */
   projects: readonly ProjectCount[]
   projectIndex: number
+  /** Folders with one session that were left out of the projects. */
+  folded: number
+  /** Every session the project and the filters leave, related ones included and the search text ignored. */
+  scopeRefs: readonly SearchRef[]
+  /** How many of the rows belong to the chosen project; the rest happened elsewhere. */
+  own: number
   /** Moves the scope to the next or previous project, round and round. */
   stepProject: (delta: 1 | -1) => void
   client: string | undefined
@@ -150,6 +162,7 @@ function initialScope(db: IndexDb, cfg: Config, snapshot: SessionSnapshot, cwd: 
 export function useSessions(
   db: IndexDb, cfg: Config, cwd: string, presentation?: Map<string, Presentation>, now?: number, initial?: PickerRestore, bookmarks: ReadonlySet<string> = EMPTY_BOOKMARKS, clock: () => number = () => now ?? Date.now(),
   settleMs = 0,
+  showOneOffs = false,
 ): SessionsState {
   // The picker holds one index handle for its whole run, so the session table is
   // read once here and every keystroke reuses those rows and the fork chains
@@ -276,7 +289,16 @@ export function useSessions(
   const suggestions = answer?.request === request ? answer.value?.suggestions ?? [] : []
   const matchExpression = answer?.request === request ? answer.value?.expression ?? null : null
   const overflowed = found.length > SESSION_DISPLAY_LIMIT
-  const rows = useMemo(() => found.slice(0, SESSION_DISPLAY_LIMIT), [found])
+  const own = Math.min(found.length, SESSION_DISPLAY_LIMIT)
+  // A project with a handful of sessions leaves most of a list empty, so what
+  // happened elsewhere follows it. A search stays within what was asked.
+  const rows = useMemo(() => {
+    const listed = found.slice(0, SESSION_DISPLAY_LIMIT)
+    if (scope === null || queryText || !listed.length || listed.length > FEW_SESSIONS) return listed
+    const seen = new Set(listed.map(row => row.uid))
+    return [...listed, ...querySnapshot(db, queryConfig, snapshot, { ...options('', { ...filters, scope: null }), limit: ELSEWHERE + FEW_SESSIONS })
+      .filter(row => !seen.has(row.uid) && !underScope(row.cwd, scope)).slice(0, ELSEWHERE)]
+  }, [found, scope, queryText, db, queryConfig, snapshot, options, filters])
   const [selectedState, setSelectedState] = useState(() => restoreSelection(
     rows.map(row => row.uid), initial?.selectedUid ?? null, initial?.selectedIndex ?? 0,
   ))
@@ -315,14 +337,24 @@ export function useSessions(
   const counts = useMemo(() => countByDirectory(db, queryConfig, snapshot, options('', {
     scope: null, sort: 'auto', client: onlyClient, time, branch, file, bookmarkedOnly,
   })), [db, queryConfig, snapshot, options, onlyClient, time, branch, file, bookmarkedOnly])
+  // Throwaway folders would bury the projects. The fold goes by the whole index,
+  // so that a filter does not move entries in and out of it.
+  const totals = useMemo(() => countByDirectory(db, queryConfig, snapshot, { includeMissing: true }), [db, queryConfig, snapshot])
+  const listedProjects = useMemo(() => {
+    const kept = allProjects.filter(({ cwd }) => cwd === null || totals.under(cwd) > 1)
+    return showOneOffs || allProjects.length - kept.length <= FEW_ONE_OFFS ? allProjects : kept
+  }, [allProjects, totals, showOneOffs])
   const { projects, projectIndex } = useMemo(() => {
-    const { entries, selected: at } = withScope(allProjects, scope)
+    const { entries, selected: at } = withScope(listedProjects, scope)
     return { projectIndex: at, projects: entries.map(entry => ({ ...entry, count: entry.cwd === null ? counts.all : counts.under(entry.cwd) })) }
-  }, [allProjects, counts, scope])
+  }, [listedProjects, counts, scope])
+  const scopeRefs = useMemo(() => filterRows(db, queryConfig, snapshot, options('', {
+    scope, sort: 'auto', client: onlyClient, time, branch, file, bookmarkedOnly,
+  })), [db, queryConfig, snapshot, options, scope, onlyClient, time, branch, file, bookmarkedOnly])
   const stepProject = useCallback((delta: 1 | -1) => update(f => {
-    const { entries, selected: at } = withScope(allProjects, f.scope)
+    const { entries, selected: at } = withScope(listedProjects, f.scope)
     return { ...f, scope: entries[(at + delta + entries.length) % entries.length]!.cwd }
-  }), [update, allProjects])
+  }), [update, listedProjects])
   const setClient = useCallback((value: string | undefined) => update(f => ({...f,client:value ?? null})), [update])
   const cycleClient = useCallback(() => update(f => {
     const at=clientCycle.indexOf(f.client ?? undefined)
@@ -342,6 +374,6 @@ export function useSessions(
   const countMatches = useCallback((value:string,f:PickerFilters) => querySnapshot(db,queryConfig,snapshot,{
     ...options(value,f),limit:1,
   }).length,[db,queryConfig,snapshot,options])
-  return {rows,suggestions,backgroundSearch,searchPending,searchError,matchEvidence,matchExpression,requestEvidence,overflowed,text,queryText,pending,settle,setText,scope,setScope,toggleScope,projects,projectIndex,stepProject,client,setClient,clientCycle,cycleClient,
+  return {rows,suggestions,backgroundSearch,searchPending,searchError,matchEvidence,matchExpression,requestEvidence,overflowed,text,queryText,pending,settle,setText,scope,setScope,toggleScope,projects,projectIndex,folded:allProjects.length-listedProjects.length,scopeRefs,own,stepProject,client,setClient,clientCycle,cycleClient,
     timePreset,activeTimeRange,cycleTimePreset,clearTimePreset,selected,setSelected,move,filters,applyFilters,snapshot,countMatches}
 }

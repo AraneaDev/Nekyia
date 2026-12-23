@@ -4,13 +4,14 @@ import { render } from 'ink-testing-library'
 import { DEFAULT_CONFIG } from '../src/config'
 import type { Adapter } from '../src/core/adapter'
 import { IndexDb } from '../src/core/db'
+import { readFigures, scopeFigures } from '../src/core/figures'
 import { DEFAULT_LAYOUT } from '../src/core/layout-state'
 import { querySnapshot, readSessionSnapshot } from '../src/core/query'
 import { readSessionDetail } from '../src/core/session-detail'
 import { App, type AppProps } from '../src/tui/App'
 import { Browse } from '../src/tui/Browse'
 import { browseLayout } from '../src/tui/layout'
-import { resultStats } from '../src/tui/result-stats'
+import { clearedFilters } from '../src/tui/state'
 import type { SessionDoc, SessionRef } from '../src/types'
 
 const NOW = new Date(2026, 11, 23, 15).getTime()
@@ -69,38 +70,60 @@ for (const [columns, rows] of [[80, 24], [80, 14], [80, 9], [112, 40], [140, 40]
   }
 }
 
-test('the rule beside the preview is in the same column on every row', async () => {
+test('wide enough, the session has three cards side by side', async () => {
   full()
-  add('b', 3, { title: '海'.repeat(90) })
-  add('c', 30, { title: null })
-  const lines = await screen(120, 40)
-  const body = lines.slice(3, -2)
-  const at = new Set(body.map(line => Bun.stringWidth(line.slice(0, line.indexOf('│')))))
-  expect(at.size).toBe(1)
-  for (const text of ['LAST REQUEST', 'fix it', 'it is per tenant now', 'Changes', '• tenant.ts', 'Case · After', 'if (a) {',
-    'YOUR PROMPTS  2 in this session', 'FILES  1 edited, 1 read', '● src/a.ts', '○ src/b.ts']) expect(body.join('\n')).toContain(text)
+  const text = (await screen(318, 60)).join('\n')
+  expect(text).toMatch(/shared 😀[ │]+YOUR PROMPTS {2}2[ │]+FILES {2}1 edited, 1 read/u)
+  for (const part of ['▎ you', '▎ fix it', '▎ claude', '▎ it is per tenant now', '▎ Changes', '▎ • tenant.ts', '▎ Case · After', '▎ if (a) {',
+    '1  why is it slow?', '● src/a.ts', '○ src/b.ts']) expect(text).toContain(part.replace('it is per', 'Done, it is per'))
 })
 
-test('files stand beside the text when the preview is below or very wide', async () => {
+test('files stand beside the conversation, or below it when there is no width', async () => {
   full()
-  expect((await screen(80, 30)).join('\n')).toMatch(/shared 😀 +│ FILES {2}1 edited, 1 read/u)
-  expect((await screen(318, 40)).join('\n')).toMatch(/shared 😀 +│ FILES {2}1 edited, 1 read/u)
-  // Too narrow to share: the files follow the text.
-  expect((await screen(60, 40)).join('\n')).toMatch(/^ FILES {2}1 edited, 1 read/mu)
+  expect((await screen(80, 30)).join('\n')).toMatch(/shared 😀[ │]+FILES {2}1 edited, 1 read/u)
+  expect((await screen(60, 50)).join('\n')).toMatch(/^ +FILES {2}1 edited, 1 read/mu)
+})
+
+test('the band counts the project, and the table each session', async () => {
+  full()
+  add('b', 30, { client: 'codex', uid: 'codex:b' })
+  const text = (await screen(318, 60)).join('\n')
+  for (const part of ['SESSIONS', 'LAST 28 DAYS', 'claude 50%  codex 50%', 'YOUR PROMPTS', 'FILES EDITED', 'most: a.ts', 'BUSIEST']) expect(text).toContain(part)
+  expect(text).not.toContain('counting…')
+  expect((await screen(80, 24))[2]).toMatch(/2 this week {2}[▁█]{14} {2}claude 50%/u)
+})
+
+test('folders with one session fold into one line when there are many', async () => {
+  add('a', 1); add('b', 2)
+  for (let i = 0; i < 6; i++) add(`one${i}`, 9 + i, { cwd: `/tmp/run${i}` })
+  const text = (await screen(150, 40)).join('\n')
+  expect(text).toContain('▸ 6 one-off folders')
+  expect(text).toMatch(/^ {2}api +2/mu)
+  expect((await screen(150, 40, { layoutStore: { load: () => ({ ...DEFAULT_LAYOUT, oneOffs: true }), save: async () => {} } })).join('\n')).not.toContain('one-off')
+})
+
+test('a small project is followed by sessions from elsewhere, a search is not', async () => {
+  add('a', 1); add('b', 9, { cwd: '/w/web', title: 'session elsewhere' })
+  const text = async (props: Partial<AppProps>) => (await screen(150, 40, { cwd: '/w/api', ...props })).join('\n')
+  const browsing = await text({})
+  expect(browsing).toMatch(/session a[^]*RECENT ELSEWHERE[^]*session elsewhere/u)
+  expect(browsing).toContain('api · 1 session')
+  const filters = { ...clearedFilters(), scope: '/w/api' }
+  expect(await text({ initialState: { text: 'session', filters, selectedUid: null, selectedIndex: 0, reader: null } })).not.toContain('ELSEWHERE')
 })
 
 test('a launch problem is visible with a preview and without one', async () => {
   full()
-  expect((await screen(120, 30)).at(-3)).toContain('No adapter available')
+  expect((await screen(120, 30)).at(-2)).toContain('No adapter available')
   expect((await screen(100, 11))[0]).toContain('No adapter available')
 })
 
-test('the reason a session cannot open runs below both columns', async () => {
+test('the reason a session cannot open runs below the cards', async () => {
   full()
   const reason = 'the directory /home/dev/work/a-long-project-name no longer exists'
   const adapter = { id: 'claude', manifest: { id: 'claude', name: 'Claude' }, plan: () => ({ kind: 'resume', cmd: 'x', args: [], cwd: '/' }) } as unknown as Adapter
   const lines = await screen(80, 30, { adapters: [adapter], checkResumePlan: () => ({ ok: false, reason }) })
-  expect(lines.at(-3)).toBe(` ${reason}`)
+  expect(lines.at(-2)).toBe(` ${reason}`)
 })
 
 test('a notice goes at the next key, an index warning stays', async () => {
@@ -127,13 +150,13 @@ test('a notice goes at the next key, an index warning stays', async () => {
 test('typing does not read the conversation again', () => {
   full()
   let reads = 0
-  const detail = new Proxy(readSessionDetail(db, 'claude:full'), { get: (target, key) => { if (key === 'latestReply') reads++; return Reflect.get(target, key) } })
+  const detail = new Proxy(readSessionDetail(db, 'claude:full'), { get: (target, key) => { if (key === 'recent') reads++; return Reflect.get(target, key) } })
   const row = querySnapshot(db, DEFAULT_CONFIG, readSessionSnapshot(db), {})[0]!
   const layout = browseLayout(150, 40, DEFAULT_LAYOUT)
   const shared = {
     layout, columns: 150, rows: 40, now: NOW, status: [], sessions: [row], selected: 0, query: '', grouping: 'day' as const, bookmarks: new Set<string>(),
     detail, evidence: null, launch: { text: 'Resume', problem: false }, projects: [{ cwd: null, label: 'all', count: 1 }], projectIndex: 0,
-    stats: resultStats([row], NOW), overflowed: false, empty: null, footer: null,
+    own: 1, folded: 0, figures: scopeFigures([row], 1, new Map(), NOW), figuresFor: (uids: readonly string[]) => readFigures(db, uids), empty: null, footer: null,
   }
   const view = render(<Browse {...shared} search=""/>)
   const once = reads

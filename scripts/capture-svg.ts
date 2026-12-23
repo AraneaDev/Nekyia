@@ -85,9 +85,11 @@ function applySgr(style: Style, codes: number[]): Style {
   return next
 }
 
+/** tmux only writes a style where it changes, also from one line to the next. */
+let style = blank()
+
 function parseLine(line: string): Span[] {
   const spans: Span[] = []
-  let style = blank()
   let text = ''
   const push = () => { if (text) { spans.push({ text, style: { ...style } }); text = '' } }
   const pattern = /\x1b\[([0-9;]*)m/gu
@@ -147,7 +149,7 @@ function boxSegments(char: string, cellX: number, cellTop: number, colour: strin
   return out
 }
 
-const captured = Bun.spawnSync(['tmux', 'capture-pane', '-t', session, '-e', '-p'])
+const captured = Bun.spawnSync(['tmux', 'capture-pane', '-t', session, '-e', '-p', '-N'])
 if (!captured.success) {
   console.error(`tmux capture failed: ${captured.stderr.toString()}`)
   process.exit(1)
@@ -155,13 +157,10 @@ if (!captured.success) {
 // Trailing blank rows are padding from the pane, not part of the interface.
 const lines = captured.stdout.toString().replace(/\n+$/u, '').split('\n')
 const columns = Math.max(...lines.map((line) => Bun.stringWidth(line)))
-// Stills share a canvas. Center compact panes without stretching their glyphs.
 const frameColumns = Number(process.argv[4]) || columns
 const frameRows = Number(process.argv[5]) || lines.length
 const width = Math.ceil(frameColumns * CELL_W + PAD * 2)
 const height = Math.ceil(frameRows * CELL_H + PAD * 2)
-const offsetX = Math.max(0, Math.floor((frameColumns - columns) / 2)) * CELL_W
-const offsetY = Math.max(0, Math.floor((frameRows - lines.length) / 2)) * CELL_H
 
 const body: string[] = []
 lines.forEach((line, rowIndex) => {
@@ -185,18 +184,20 @@ lines.forEach((line, rowIndex) => {
       // Renderers drop leading whitespace inside a text node even with
       // xml:space, which silently pulls a run left out of its column. Spacing
       // comes from the x position instead, so only the inked part is emitted.
-      const lead = run.length - run.trimStart().length
-      const inked = run.trim()
-      if (!inked) { run = ''; return }
       const weight = span.style.bold ? ' font-weight="600"' : ''
       const opacity = span.style.dim && !span.style.inverse ? ' opacity="0.62"' : ''
-      // Pin the span to the cell grid, so the font's own advance width cannot
-      // drift the columns apart.
-      body.push(
-        `<text x="${(PAD + (runStart + lead) * CELL_W).toFixed(1)}" y="${y.toFixed(1)}"`
-        + ` fill="${fg}"${weight}${opacity} textLength="${(Bun.stringWidth(inked) * CELL_W).toFixed(1)}"`
-        + ` lengthAdjust="spacingAndGlyphs" xml:space="preserve">${escapeXml(inked)}</text>`,
-      )
+      // Words far apart are placed on their own, for renderers that ignore
+      // textLength and would let the columns of a table drift.
+      for (const word of run.matchAll(/\S+(?: \S+)*/gu)) {
+        const at = runStart + Bun.stringWidth(run.slice(0, word.index))
+        // Pin the span to the cell grid, so the font's own advance width cannot
+        // drift the columns apart.
+        body.push(
+          `<text x="${(PAD + at * CELL_W).toFixed(1)}" y="${y.toFixed(1)}"`
+          + ` fill="${fg}"${weight}${opacity} textLength="${(Bun.stringWidth(word[0]) * CELL_W).toFixed(1)}"`
+          + ` lengthAdjust="spacingAndGlyphs" xml:space="preserve">${escapeXml(word[0])}</text>`,
+        )
+      }
       run = ''
     }
     for (const char of span.text) {
@@ -216,7 +217,7 @@ lines.forEach((line, rowIndex) => {
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13">
 <rect width="${width}" height="${height}" rx="${RADIUS}" fill="${BG}"/>
-<g transform="translate(${offsetX.toFixed(1)} ${offsetY})">
+<g>
 ${body.join('\n')}
 </g>
 </svg>

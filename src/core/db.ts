@@ -1056,13 +1056,13 @@ export class IndexDb {
   }
 
   /** Fetch each latest retained role independently from the reverse ordinal index. */
-  latestTurn(uid: string, role: 'user' | 'assistant', maxBytes = 65_536): { text: string; capped: boolean } | null {
+  latestTurn(uid: string, role: 'user' | 'assistant', maxBytes = 65_536, upTo = Number.MAX_SAFE_INTEGER): { text: string; capped: boolean } | null {
     if (this.schemaVersion() < TURN_SCHEMA_VERSION) return null
     const row = this.db.query(`
       SELECT CAST(substr(CAST(text AS BLOB), 1, ?) AS TEXT) AS text,
         length(CAST(text AS BLOB)) > ? AS capped
-      FROM session_turn WHERE uid = ? AND role = ? ORDER BY ordinal DESC LIMIT 1
-    `).get(maxBytes, maxBytes, uid, role) as { text: string; capped: number } | null
+      FROM session_turn WHERE uid = ? AND role = ? AND ordinal <= ? ORDER BY ordinal DESC LIMIT 1
+    `).get(maxBytes, maxBytes, uid, role, upTo) as { text: string; capped: number } | null
     return row ? { text: row.text, capped: Boolean(row.capped) } : null
   }
 
@@ -1148,17 +1148,56 @@ export class IndexDb {
     }
   }
 
-  /** The start of each of the newest prompts, numbered from the first prompt in the session. */
-  promptLines(uid: string, limit = 200): { total: number; prompts: Array<{ number: number; text: string }> } {
-    if (this.schemaVersion() < TURN_SCHEMA_VERSION) return { total: 0, prompts: [] }
-    const { total } = this.db.query(`
-      SELECT COUNT(*) AS total FROM session_turn WHERE uid = ? AND role = 'user'
-    `).get(uid) as { total: number }
-    const rows = this.db.query(`
-      SELECT substr(text, 1, 512) AS text FROM session_turn
+  /** The newest turns with the start of their text, oldest first. */
+  recentTurns(uid: string, limit = 120): Array<{ ordinal: number; role: string; text: string }> {
+    if (this.schemaVersion() < TURN_SCHEMA_VERSION) return []
+    return (this.db.query(`
+      SELECT ordinal, role, substr(text, 1, 9000) AS text FROM session_turn
+      WHERE uid = ? AND role IN ('user', 'assistant') ORDER BY ordinal DESC LIMIT ?
+    `).all(uid, Math.max(1, Math.floor(limit))) as Array<{ ordinal: number; role: string; text: string }>).reverse()
+  }
+
+  /** What the figures of these sessions are counted from: turns in order, and the files each one changed. */
+  figureFacts(uids: readonly string[]): {
+    turns: Map<string, Array<{ role: string; length: number; text: string }>>
+    recorded: Set<string>
+    edited: Map<string, string[]>
+  } {
+    const turns = new Map<string, Array<{ role: string; length: number; text: string }>>()
+    const edited = new Map<string, string[]>()
+    const recorded = new Set<string>()
+    const list = JSON.stringify(uids)
+    if (this.schemaVersion() >= TURN_SCHEMA_VERSION) {
+      for (const { uid, ...turn } of this.db.query(`
+        SELECT uid, role, length(text) AS length, CASE role WHEN 'user' THEN substr(text, 1, 4096) ELSE '' END AS text
+        FROM session_turn WHERE uid IN (SELECT value FROM json_each(?)) AND role IN ('user', 'assistant') ORDER BY uid, ordinal
+      `).all(list) as Array<{ uid: string; role: string; length: number; text: string }>) {
+        const known = turns.get(uid)
+        if (known) known.push(turn)
+        else turns.set(uid, [turn])
+      }
+    }
+    for (const [uid, { detail }] of this.fileDetailsFor([...uids])) if (detail === 'ordered') recorded.add(uid)
+    if (recorded.size) {
+      for (const { uid, path } of this.db.query(`
+        SELECT DISTINCT uid, path FROM session_file_event
+        WHERE uid IN (SELECT value FROM json_each(?)) AND kind NOT IN ('read', 'unknown')
+      `).all(JSON.stringify([...recorded])) as Array<{ uid: string; path: string }>) {
+        const known = edited.get(uid)
+        if (known) known.push(path)
+        else edited.set(uid, [path])
+      }
+    }
+    return { turns, recorded, edited }
+  }
+
+  /** The start of a session's newest user turns, oldest first. */
+  userTurns(uid: string, limit = 5_000): Array<{ ordinal: number; text: string }> {
+    if (this.schemaVersion() < TURN_SCHEMA_VERSION) return []
+    return (this.db.query(`
+      SELECT ordinal, substr(text, 1, 4096) AS text FROM session_turn
       WHERE uid = ? AND role = 'user' ORDER BY ordinal DESC LIMIT ?
-    `).all(uid, Math.max(1, Math.floor(limit))) as Array<{ text: string }>
-    return { total, prompts: rows.map((row, at) => ({ number: total - at, text: row.text })).reverse() }
+    `).all(uid, Math.max(1, Math.floor(limit))) as Array<{ ordinal: number; text: string }>).reverse()
   }
 
   /** One session's recorded file facets, as stored. */

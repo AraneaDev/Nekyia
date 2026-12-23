@@ -1,4 +1,4 @@
-import { accent, secondary } from './theme'
+import { accent, onAccent, quiet, secondary, warning } from './theme'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Box, Text, useApp, useInput, useStdin } from 'ink'
 import type { SessionDetail } from '../core/session-detail'
@@ -21,7 +21,7 @@ function litMatches(text: string, find: string): React.ReactNode {
   let end = 0
   for (const match of text.matchAll(expression)) {
     if (!match[0]) break
-    out.push(text.slice(end, match.index), <Text key={match.index} color="black" backgroundColor="yellow">{match[0]}</Text>)
+    out.push(text.slice(end, match.index), <Text key={match.index} color={onAccent} backgroundColor={accent}>{match[0]}</Text>)
     end = match.index + match[0].length
   }
   if (!out.length) return text
@@ -195,8 +195,8 @@ export function History({ detail, evidence, rows, columns, initial, onPosition, 
   const header = boundedDisplayText(`History · ${detail.uid}`, width)
   const headerRest = subtitle ? boundedDisplayText(` · ${subtitle}`, Math.max(0, width - Bun.stringWidth(header))) : ''
   return <Box flexDirection="column" width={width}>
-    {height >= 4 ? <Text wrap="truncate-end"><Text bold color={accent}>{header}</Text><Text dimColor>{headerRest}</Text></Text> : null}
-    {height >= 4 ? notices.map((notice, index) => <Text key={`notice:${index}`} color="yellow">{boundedDisplayText(notice, width)}</Text>) : null}
+    {height >= 4 ? <Text wrap="truncate-end"><Text bold color={accent}>{header}</Text><Text {...quiet}>{headerRest}</Text></Text> : null}
+    {height >= 4 ? notices.map((notice, index) => <Text key={`notice:${index}`} color={warning}>{boundedDisplayText(notice, width)}</Text>) : null}
     {lines.slice(top, top + room).map((line, index) => {
       const hue = line.role ? ROLE_COLOR[line.role] : undefined
       const text = boundedDisplayText(line.text, textWidth)
@@ -204,10 +204,10 @@ export function History({ detail, evidence, rows, columns, initial, onPosition, 
       if (line.kind === 'heading') return <Text key={top + index} wrap="truncate-end"><Text color={hue}>{'▍ '}</Text><Text bold color={hue}>{text}</Text></Text>
       const marked = holdsHit(line, currentHit)
       return <Text key={top + index} wrap="truncate-end">
-        <Text color={marked ? 'yellow' : hue} dimColor={!marked}>{marked ? '▶ ' : '▏ '}</Text>
-        <Text dimColor={!hue}>{litMatches(text, findText)}</Text>
+        <Text {...(marked ? { color: warning } : { color: hue, dimColor: true })}>{marked ? '▶ ' : '▏ '}</Text>
+        <Text {...(hue ? {} : quiet)}>{litMatches(text, findText)}</Text>
       </Text>
     })}
-    {height >= 2 ? <Text dimColor wrap="truncate-end">{boundedDisplayText(footer, width)}</Text> : null}
+    {height >= 2 ? <Text {...quiet} wrap="truncate-end">{boundedDisplayText(footer, width)}</Text> : null}
   </Box>
 }

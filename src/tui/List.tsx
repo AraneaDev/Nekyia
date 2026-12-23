@@ -1,8 +1,10 @@
 import React, { useMemo } from 'react'
-import { accent, secondary, selection, selectedText } from './theme'
+import type { SessionFigures } from '../core/figures'
+import { accent, clientPalette, onAccent, quiet, quietSelected, secondary, selection, selectedText, zebra } from './theme'
 import { Box, Text } from 'ink'
 import type { Row } from '../core/query'
 import { projectName, relTime } from '../render'
+import { barRow } from './bars'
 import { lineWindow, listLines, SPACED_ROWS, type Grouping } from './list-lines'
 import { boundedDisplayText, ellipsizedDisplayText, padColumns, scanLimit, suffixByCodeUnits } from './text'
 
@@ -19,7 +21,7 @@ const CLIENT_COLOR: Record<string, string> = {
 
 /** The fixed hue for a known client, so the same client reads the same everywhere. */
 export function clientColor(client: string): string {
-  return CLIENT_COLOR[client] ?? 'white'
+  return clientPalette[client] ?? CLIENT_COLOR[client] ?? 'white'
 }
 
 /**
@@ -74,9 +76,8 @@ export function matchSpans(title: string, queryText: string): [string, string, s
 /**
  * Extracts and bounds a project's directory name for display in a narrow column.
  */
-function boundedProjectName(cwd: string | null): string {
+function boundedProjectName(cwd: string | null, columns: number): string {
   if (!cwd) return '-'
-  const columns = 14
   const { sample, truncated } = suffixByCodeUnits(cwd, scanLimit(columns))
   const hasBoundary = /[\\/]/u.test(sample)
   const name = projectName(sample)
@@ -115,15 +116,39 @@ export interface ListRowProps {
   query: string
   /** Whether the scroll thumb covers this row; never when the whole list fits. */
   onThumb: boolean
-  /** False when every session in the list belongs to the same directory, so naming it says nothing. */
-  showProject: boolean
+  layout: TableColumns
+  /** What the session amounts to, once it has been counted. */
+  figures?: SessionFigures
 }
 
-/** Gutter, age, client and project columns, with the spaces between them. */
-export const ROW_FIXED_COLUMNS = 32
-const PROJECT_COLUMNS = 15
-/** Kept empty at the end of every row, so a cut title never touches the rule beside it. */
+/** Widths of the columns that are not the title; zero for one that is left out. */
+export interface TableColumns { project: number; branch: number; activity: number; prompts: number; files: number; title: number }
+
+/** Gutter, age and client, with the spaces after them. */
+const FIXED = 17
+/** Kept empty at the end of every row, so nothing touches what stands beside the list. */
 const MARGIN = 2
+const PROMPT_BAR = 8
+/** A list shorter than this has no line to spare for the names of its columns. */
+const HEADED_ROWS = 7
+
+/**
+ * Divides a row over its columns. The figures and the branch appear when the
+ * title keeps a readable width without them; `longest` is the longest project name.
+ */
+export function tableColumns(columns: number, showProject: boolean, longest = 14): TableColumns {
+  const width = naturalNumber(columns)
+  const wide = width >= 150
+  const project = showProject ? wide ? Math.min(28, Math.max(12, longest)) : 14 : 0
+  const branch = wide ? 18 : 0
+  const activity = wide ? 10 : 0
+  const prompts = wide ? PROMPT_BAR + 6 : width >= 96 ? 7 : 0
+  const files = width >= 96 ? 5 : 0
+  // Words are followed by one space, figures preceded by two.
+  const words = [project, branch].reduce((sum, one) => sum + (one ? one + 1 : 0), 0)
+  const numbers = [activity, prompts, files].reduce((sum, one) => sum + (one ? one + 2 : 0), 0)
+  return { project, branch, activity, prompts, files, title: Math.max(8, width - FIXED - MARGIN - words - numbers) }
+}
 
 /** Marks the selected row in the gutter, which also works in a terminal without true color. */
 const RAIL = '▌'
@@ -150,42 +175,64 @@ export function railThumb(start: number, visible: number, total: number): [numbe
   return [from, from + size]
 }
 
-/** Columns the title may use once the other columns are paid for. */
-export function titleColumns(columns: number, showProject = true): number {
-  return Math.max(8, naturalNumber(columns) - MARGIN - ROW_FIXED_COLUMNS + (showProject ? 0 : PROJECT_COLUMNS))
-}
-
 /** The mark in the first column of a line: the selection, else the scroll thumb, else nothing. */
 function Gutter({ active, onThumb }: { active?: boolean; onThumb: boolean }) {
-  return <Text color={active ? accent : undefined} dimColor={!active}>{active ? RAIL : onThumb ? THUMB : ' '}</Text>
+  return <Text {...(active ? { color: accent } : quiet)}>{active ? RAIL : onThumb ? THUMB : ' '}</Text>
 }
 
-/** Draws one session on one line: age, client, project and title. */
-export function DefaultListRow({ row, active, now, columns, query, onThumb, bookmarked, showProject }: ListRowProps) {
+/** A bar and a number, the bar measured against a session of forty prompts. */
+function promptCell(prompts: number | null, columns: number): [string, string] {
+  const text = prompts === null ? '-' : String(prompts)
+  if (columns <= 7) return ['', text.padStart(columns)]
+  const bar = prompts ? '█'.repeat(Math.max(1, Math.min(PROMPT_BAR, Math.ceil(prompts / 40 * PROMPT_BAR)))) : ''
+  return [bar.padEnd(PROMPT_BAR), text.padStart(columns - PROMPT_BAR)]
+}
+
+/** Draws one session as a row of the table. */
+export function DefaultListRow({ row, index, active, now, columns, query, onThumb, bookmarked, layout, figures }: ListRowProps) {
   const client = boundedDisplayText(row.clientLabel ?? row.client, 9) || '?'
-  const project = boundedProjectName(row.cwd)
+  const project = boundedProjectName(row.cwd, Math.max(1, layout.project))
   const suffix = `${bookmarked ? ' ★' : ''}${row.collapsed ? `  +${row.collapsed}` : ''}`
-  const room = titleColumns(columns, showProject)
-  const title = ellipsizedDisplayText(row.title || 'no prompt recorded', Math.max(1, room - Bun.stringWidth(suffix)))
+  const title = ellipsizedDisplayText(row.title || 'no prompt recorded', Math.max(1, layout.title - Bun.stringWidth(suffix)))
   // Text the session does not contain must not look like a match.
   const [before, hit, after] = matchSpans(title, row.title ? query : '')
   const age = ageEmphasis(row.endedAt, now)
-  return <Text wrap="truncate-end" color={active ? selectedText : undefined} backgroundColor={active ? selection : undefined}>
+  const faint = active ? quietSelected : quiet
+  const [bar, prompts] = figures ? promptCell(figures.prompts, layout.prompts) : ['', '']
+  return <Text wrap="truncate-end" {...(active ? { color: selectedText, backgroundColor: selection } : index % 2 ? { backgroundColor: zebra } : {})}>
     <Gutter active={active} onThumb={onThumb}/>
-    <Text dimColor={age.dim} bold={age.bold}>{relTime(row.endedAt, now).padStart(4)}</Text>{'  '}
+    <Text {...(age.dim ? faint : {})} bold={age.bold}>{relTime(row.endedAt, now).padStart(4)}</Text>{'  '}
     {/* A client that cannot resume is dimmed: it says how live the session is without another symbol to learn. */}
-    <Text color={clientColor(client)} dimColor={row.tier !== 'resume'}>{padColumns(client, 9)}</Text>{' '}
-    {showProject && <><Text color={projectColor(project)} dimColor={!projectColor(project)}>{padColumns(project, 14)}</Text>{' '}</>}
-    <Text bold={active} dimColor={!row.title}>{before}</Text>
-    {hit ? <Text color="black" backgroundColor={accent}>{hit}</Text> : null}
+    <Text {...(row.tier === 'resume' ? { color: clientColor(client) } : clientPalette[client] ? faint : { color: clientColor(client), dimColor: true })}>{padColumns(client, 9)}</Text>{' '}
+    {layout.project > 0 && <><Text color={projectColor(project) && secondary} {...(projectColor(project) ? {} : faint)}>{padColumns(project, layout.project)}</Text>{' '}</>}
+    {layout.branch > 0 && <><Text {...faint}>{padColumns(boundedDisplayText(row.gitBranch ?? '-', layout.branch - 1), layout.branch)}</Text>{' '}</>}
+    <Text bold={active} {...(row.title ? {} : faint)}>{before}</Text>
+    {hit ? <Text color={onAccent} backgroundColor={accent}>{hit}</Text> : null}
     <Text bold={active}>{after}</Text>
     <Text color={accent}>{suffix}</Text>
-    {active ? ' '.repeat(Math.max(0, room - Bun.stringWidth(title + suffix))) : null}
+    {' '.repeat(Math.max(0, layout.title - Bun.stringWidth(title + suffix)))}
+    {layout.activity > 0 && <Text color={clientColor(client)}>{'  '}{(figures ? barRow(figures.activity, 1, 0) : '').padEnd(layout.activity)}</Text>}
+    {layout.prompts > 0 && <>{'  '}<Text color={accent}>{bar}</Text><Text {...faint}>{prompts.padStart(layout.prompts - Bun.stringWidth(bar))}</Text></>}
+    {layout.files > 0 && <Text {...faint}>{'  '}{(figures?.edited ? String(figures.edited.length) : figures ? '-' : '').padStart(layout.files)}</Text>}
+    {' '.repeat(Math.max(0, Math.min(MARGIN, columns)))}
+  </Text>
+}
+
+/** Names the columns, and says so when the order is not simply by time. */
+function TableHead({ layout, grouping }: { layout: TableColumns; grouping: Grouping }) {
+  /** One heading in its column. */
+  const cell = (name: string, columns: number) => columns ? `${name.padEnd(columns)} ` : ''
+  /** One heading above numbers. */
+  const right = (name: string, columns: number) => columns ? `  ${name.padStart(columns)}` : ''
+  const title = grouping === 'best' ? 'BEST MATCHES' : grouping === 'recent' ? 'MOST RECENT MATCHES' : 'SESSION'
+  return <Text color={secondary} bold wrap="truncate-end">
+    {'  AGE  CLIENT    '}{cell('PROJECT', layout.project)}{cell('BRANCH', layout.branch)}{boundedDisplayText(title, layout.title).padEnd(layout.title)}
+    {layout.activity ? '  ACTIVITY  ' : ''}{layout.prompts > 7 ? `  ${'PROMPTS'.padEnd(layout.prompts)}` : right('PROMPTS', layout.prompts)}{right('FILES', layout.files)}
   </Text>
 }
 
 /**
- * Draws the visible lines of the session list, virtualized so a large index costs no
+ * Draws the visible lines of the session table, virtualized so a large index costs no
  * more to render than a small one.
  *
  * Memoized because scrolling the history moves an offset the list knows nothing
@@ -193,44 +240,53 @@ export function DefaultListRow({ row, active, now, columns, query, onThumb, book
  * that leaves them alone should not rebuild a screen of rows.
  */
 export const List = React.memo(function List({
-  rows, selected, height, now, columns = 92, query = '', grouping = 'day',
-  rowComponent: RowComponent = DefaultListRow, bookmarks, narrowed = false,
+  rows, own = rows.length, selected, height, now, columns = 92, query = '', grouping = 'day',
+  rowComponent: RowComponent = DefaultListRow, bookmarks, narrowed = false, figuresFor,
 }: {
   bookmarks?: ReadonlySet<string>
   rows: Row[]
+  /** How many of the rows belong to the chosen project; the others follow below a heading. */
+  own?: number
   selected: number
   /** Lines available, headings included. */
   height: number
   now: number
   /** Current search text, passed to rows so a match can be lit. */
   query?: string
-  /** Width of the pane holding the list; the title claims whatever the fixed columns leave. */
+  /** Width of the pane holding the list; the title claims whatever the other columns leave. */
   columns?: number
   grouping?: Grouping
   /** Whether a project was chosen, which makes a column repeating it superfluous. */
   narrowed?: boolean
+  /** Counts what the sessions on screen amount to. */
+  figuresFor?: (uids: readonly string[]) => ReadonlyMap<string, SessionFigures>
   /** Injectable row component for structural virtualization tests. */
   rowComponent?: React.ComponentType<ListRowProps>
 }) {
-  const spaced = height >= SPACED_ROWS
-  const lines = useMemo(() => listLines(rows, grouping, now, spaced), [rows, grouping, now, spaced])
-  const showProject = useMemo(() => !narrowed || rows.some(row => row.cwd !== rows[0]!.cwd), [rows, narrowed])
+  const headed = height >= HEADED_ROWS
+  const room = height - (headed ? 1 : 0)
+  const lines = useMemo(() => listLines(rows.length, own, height >= SPACED_ROWS), [rows, own, height])
+  const layout = useMemo(() => tableColumns(columns, !narrowed || rows.some(row => row.cwd !== rows[0]!.cwd),
+    rows.reduce((most, row) => Math.max(most, Bun.stringWidth(boundedProjectName(row.cwd, 28))), 0)), [rows, narrowed, columns])
   const active = boundedSelection(selected, rows.length)
-  const [start, end] = lineWindow(lines, active, height)
+  const [start, end] = lineWindow(lines, active, room)
   const [thumbFrom, thumbTo] = lines.length > end - start ? railThumb(start, end - start, lines.length) : [0, 0]
+  const visible = lines.slice(start, end)
+  const figures = layout.prompts ? figuresFor?.(visible.flatMap(line => line.kind === 'row' ? rows[line.index]!.uid : [])) : undefined
 
   return (
     <Box flexDirection="column" width="100%">
-      {lines.slice(start, end).map((line, offset) => {
+      {headed && <TableHead layout={layout} grouping={grouping}/>}
+      {visible.map((line, offset) => {
         const onThumb = offset >= thumbFrom && offset < thumbTo
         if (line.kind !== 'row') return <Text key={`line:${start + offset}`} wrap="truncate-end">
-          <Gutter onThumb={onThumb}/><Text color={secondary}>{line.kind === 'heading' ? line.text : ''}</Text>
+          <Gutter onThumb={onThumb}/><Text color={secondary} bold>{line.kind === 'heading' ? ` ${line.text}` : ''}</Text>
         </Text>
         const row = rows[line.index]!
         return <RowComponent
           key={row.uid} bookmarked={bookmarks?.has(row.uid)} row={row} index={line.index}
           active={line.index === active} now={now} columns={columns} query={query}
-          onThumb={onThumb} showProject={showProject}
+          onThumb={onThumb} layout={layout} figures={figures?.get(row.uid)}
         />
       })}
     </Box>

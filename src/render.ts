@@ -97,6 +97,34 @@ export function userPromptText(text: string): string {
   return INJECTED_SKILL.test(rest) ? '' : rest
 }
 
+/** How messages start that a client writes into the transcript in the user's name. */
+/** A command typed after `!`, which a client stores between tags and may store its output behind. */
+const SHELL_INPUT = /^\s*<bash-input>([\s\S]*?)<\/bash-input>/u
+const NOT_TYPED = [
+  /^<bash-std(?:out|err)>/u, /^(?:Tool loaded\.\s+)?Base directory for this skill: /u,
+  /^Tool loaded\.$/u,
+  /^Another Claude session sent a message:/u,
+  /^This session is being continued from a previous conversation/u,
+  /^Continue from where you left off\.$/u,
+  /^\(Re-invocation of \//u,
+  /^\[(?:Image: (?:original|source)|Request interrupted by user|Your previous response had)/u,
+  /^<(?:task-notification|agent-message|codex_internal_context|artifact-content-authored-by-others|send_user_message_question_reply)\b/u,
+  // A command by itself, such as /exit, asks nothing of the session.
+  /^\/[\w:.-]+$/u,
+]
+/** A message sent during a turn arrives between these two sentences. */
+const MID_TURN = /^The user sent a new message while you were working:\s*/u
+const MID_TURN_NOTE = /\s*\n\nThis is how Claude Code surfaces messages[\s\S]*$/u
+
+/** What the user typed in a stored prompt, or nothing when a client wrote it. */
+export function typedPrompt(text: string): string {
+  const command = SHELL_INPUT.exec(text)?.[1]?.trim()
+  if (command) return `! ${command}`
+  const prompt = userPromptText(text)
+  if (NOT_TYPED.some(pattern => pattern.test(prompt))) return ''
+  return MID_TURN.test(prompt) ? prompt.replace(MID_TURN, '').replace(MID_TURN_NOTE, '').trim() : prompt
+}
+
 const KIND_COLUMNS = 8
 /** Width a path may claim on a timeline row, leaving the ordinal and kind columns their space. */
 const PATH_COLUMNS = 120

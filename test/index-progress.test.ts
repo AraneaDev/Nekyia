@@ -119,3 +119,27 @@ test('colored bars reset their styling before client text and cleanup', () => {
   progress.close()
   expect(frames[1]).toMatch(/\x1b\[1;(?:92|38;2;59;255;158)m━+\x1b\[0m\n.*codex/)
 })
+
+test('the picker centers its loading screen and keeps it in place between phases', () => {
+  const frames: string[] = []
+  const progress = new IndexProgress({
+    picker: true, color: false, now: () => 0, repeat: () => () => {},
+    stream: { isTTY: true, columns: 318, rows: 96, write: text => frames.push(text) },
+  })
+  progress.scan()
+  progress.start(100)
+  progress.progress({ done: 100, total: 100, client: 'codex' })
+  /** The screen row a text ends up on, counted from the top of the cleared screen. */
+  const row = (frame: string, text: string) => frame.slice(frame.lastIndexOf('\x1b') + 1).split('\n').findIndex(line => line.includes(text))
+  expect(frames[0]!.startsWith('\x1b[2J\x1b[H')).toBe(true)
+  // Twelve lines centered on ninety-six rows.
+  expect(frames.map(frame => row(frame, '◇'))).toEqual([42, 42, 42])
+  expect(row(frames.at(-1)!, 'Finishing…')).toBe(53)
+})
+
+test('a standalone run stays below what the shell already shows', () => {
+  const ui = screen(true, false)
+  ui.progress.scan()
+  expect(ui.last()).not.toContain('\x1b[2J')
+  expect(ui.last().split('\n')[0]).toContain('◇')
+})

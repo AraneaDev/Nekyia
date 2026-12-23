@@ -14,11 +14,10 @@ import {
   List,
   matchSpans,
   projectColor,
-  ROW_FIXED_COLUMNS,
-  titleColumns,
+  tableColumns,
   type ListRowProps,
 } from '../src/tui/List'
-import { accent } from '../src/tui/theme'
+import { accent, quiet } from '../src/tui/theme'
 import { boundedDisplayText, type DisplayWork } from '../src/tui/text'
 import { useSessions, type SessionsState } from '../src/tui/useSessions'
 import type { SessionRef } from '../src/types'
@@ -67,7 +66,7 @@ function drawn(rows: Row[], props: Partial<React.ComponentProps<typeof List>> = 
 test('a session is one line: age, client, project, title', () => {
   const rows = [row(0), { ...row(1), cwd: '/w/other', client: 'codex', endedAt: NOW - 22 * 60_000, title: 'retry budget' }]
   expect(drawn(rows, { selected: 1 }).map(line => line.trimEnd())).toEqual([
-    ' TODAY', '  now  claude    proj           session 0', '▌ 22m  codex     other          retry budget',
+    '  AGE  CLIENT    PROJECT        SESSION', '  now  claude    proj           session 0', '▌ 22m  codex     other          retry budget',
   ])
 })
 
@@ -102,8 +101,8 @@ test('a session without a title says so and is never a match', () => {
   })
   for (const title of [null, '']) {
     styles.clear()
-    walk(DefaultListRow({ row: { ...row(0), title }, index: 0, active: false, now: NOW, columns: 92, query: 'prompt', onThumb: false, showProject: true }))
-    expect(styles.get('no prompt recorded')?.dimColor).toBe(true)
+    walk(DefaultListRow({ row: { ...row(0), title }, index: 0, active: false, now: NOW, columns: 92, query: 'prompt', onThumb: false, layout: tableColumns(92, true) }))
+    expect(styles.get('no prompt recorded')).toMatchObject(quiet)
     expect([...styles.values()].some(style => style.backgroundColor === accent)).toBe(false)
   }
 })
@@ -113,7 +112,9 @@ test('the thumb shows only when there is more than fits, headings included', () 
   expect(drawn(rows.slice(0, 5)).join('')).not.toContain('┃')
   const top = drawn(rows, { height: 10 })
   expect(top).toHaveLength(10)
-  expect(top[0]).toStartWith('┃TODAY')
+  expect(top[0]).toStartWith('  AGE')
+  expect(top[1]).toStartWith('▌ now')
+  expect(top[2]).toStartWith('┃')
   const end = drawn(rows, { height: 10, selected: 29 })
   expect(end.at(-1)).toStartWith('▌')
   expect(end.at(-2)).toStartWith('┃')
@@ -129,7 +130,7 @@ test('the list mounts only O(height) row components for a large corpus', () => {
   const view = render(
     <List rows={rows} selected={5_000} height={7} now={NOW} rowComponent={CountingRow} />,
   )
-  expect(renderedRows).toBe(7)
+  expect(renderedRows).toBe(6)
   expect(view.lastFrame()).toContain('session 5000')
   view.unmount()
 })
@@ -143,11 +144,11 @@ test('the selected row, collapsed count and client color render', () => {
   const frame = lastFrame()!
   // Selection is marked in the gutter; a search-tier client is dimmed rather than given a glyph of its own.
   expect(frame).toContain('▌ now  codex')
-  expect(frame.split('\n')[1]).toMatch(/^ {2}now {2}claude/)
+  expect(frame.split('\n')[0]).toMatch(/^ {2}now {2}claude/)
   expect(frame).toContain('+4')
-  expect(clientColor('codex')).toBe('cyan')
+  expect(clientColor('codex')).not.toBe(clientColor('claude'))
   expect(clientColor('unknown')).toBe('white')
-  expect(frame.split('\n')).toHaveLength(3)
+  expect(frame.split('\n')).toHaveLength(2)
   unmount()
 
   const active: number[] = []
@@ -168,8 +169,8 @@ test('empty lists render nothing and an out-of-range selection is clamped', () =
   empty.unmount()
 
   const bounded = render(<List rows={[row(0), row(1)]} selected={99} height={5} now={NOW} />)
-  expect(bounded.lastFrame()?.split('\n')).toHaveLength(3)
-  expect(bounded.lastFrame()?.split('\n')[2]).toStartWith('▌')
+  expect(bounded.lastFrame()?.split('\n')).toHaveLength(2)
+  expect(bounded.lastFrame()?.split('\n')[1]).toStartWith('▌')
   bounded.unmount()
 })
 
@@ -258,7 +259,9 @@ test('useSessions composes text, scope and client filters and resets selection',
     return null
   }
   const view = render(<Harness />)
-  expect(state?.rows.map((item) => item.uid).sort()).toEqual(['claude:one', 'claude:three'])
+  expect(state?.rows.slice(0, state.own).map((item) => item.uid).sort()).toEqual(['claude:one', 'claude:three'])
+  // The rest follows it, and can be selected.
+  expect(state?.rows.slice(state.own).map((item) => item.uid)).toEqual(['codex:two'])
 
   withAct(() => state?.setSelected(1))
   withAct(() => state?.setText('needle'))
@@ -361,7 +364,7 @@ test('the picker opens scoped to a project it has sessions for', () => {
   seed(db, { uid: 'claude:two', nativeId: 'two', cwd: '/elsewhere' })
   const { view, read } = mountSessions(db, '/home/dev/work/proj')
   expect(read().scope).toBe('/home/dev/work/proj')
-  expect(read().rows.map((item) => item.uid)).toEqual(['claude:one'])
+  expect(read().rows.slice(0, read().own).map((item) => item.uid)).toEqual(['claude:one'])
   view.unmount()
   db.close()
 })
@@ -501,15 +504,33 @@ test('equivalent config identities do not rerun the query', () => {
   db.close()
 })
 
-test('the title column grows with the pane instead of a fixed 60', () => {
-  expect(titleColumns(200)).toBe(200 - ROW_FIXED_COLUMNS - 2)
-  expect(titleColumns(120)).toBe(120 - ROW_FIXED_COLUMNS - 2)
-  // Without the project the title gets its fifteen columns.
-  expect(titleColumns(120, false)).toBe(titleColumns(120) + 15)
+test('the columns fill the row exactly and leave the title a readable width', () => {
+  for (let columns = 80; columns <= 330; columns++) for (const longest of [3, 14, 40]) for (const project of [true, false]) {
+    const { title, project: name, branch, activity, prompts, files } = tableColumns(columns, project, longest)
+    const words = [name, branch].reduce((sum, one) => sum + (one ? one + 1 : 0), 0)
+    const numbers = [activity, prompts, files].reduce((sum, one) => sum + (one ? one + 2 : 0), 0)
+    expect(17 + words + title + numbers + 2).toBe(columns)
+    expect(title).toBeGreaterThanOrEqual(40)
+  }
+  expect(tableColumns(280, true, 40).project).toBe(28)
   // Narrow panes keep a readable floor rather than collapsing to nothing.
-  expect(titleColumns(10)).toBe(8)
-  expect(titleColumns(0)).toBe(8)
-  expect(titleColumns(Number.NaN)).toBe(8)
+  for (const columns of [10, 0, Number.NaN]) expect(tableColumns(columns, true).title).toBe(8)
+})
+
+test('figures stand under their headings, and stay empty until they are counted', () => {
+  const figures = new Map([['claude:0', { prompts: 40, edited: ['a', 'b'], activity: [0.5, 1] }], ['claude:1', { prompts: 0, edited: null, activity: [] }]])
+  const [head, first, second, third] = drawn([row(0), row(1), row(2)], { columns: 160, figuresFor: () => figures, height: 9 }).map(line => line.trimEnd())
+  expect(first!.indexOf('▄█')).toBe(head!.indexOf('ACTIVITY'))
+  expect(first!.indexOf('████████')).toBe(head!.indexOf('PROMPTS'))
+  expect(first).toEndWith('40      2')
+  expect(first).toHaveLength(head!.length)
+  expect(second).toEndWith('0      -')
+  expect(third).toEndWith('session 2')
+})
+
+test('sessions from elsewhere follow below a heading', () => {
+  const lines = drawn([row(0), { ...row(1), cwd: '/w/other' }], { own: 1, narrowed: true, selected: 1 }).map(line => line.trimEnd())
+  expect(lines.slice(1)).toEqual(['  now  claude    proj           session 0', '', '  RECENT ELSEWHERE', '▌ now  claude    other          session 1'])
 })
 
 test('a wide list renders titles past the old 92 column row', () => {

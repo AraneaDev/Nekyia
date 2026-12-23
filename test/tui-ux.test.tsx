@@ -18,7 +18,7 @@ test('stacked preview wraps both summaries within its available space',async()=>
  db.upsertDoc({ref,prompts:['request '.repeat(10)+'request end'],prose:['response '.repeat(9)+'reply end'],files:[],truncated:false})
  const view=render(<App db={db} cfg={DEFAULT_CONFIG} adapters={[]} cwd="/" now={now} onExec={()=>{}} rows={24} columns={80}/>)
  await tick()
- expect(view.lastFrame()).toContain('request end')
+ expect(view.lastFrame()).toContain('▎ request request')
  expect(view.lastFrame()).toContain('reply end')
  view.unmount();db.close()
 })
@@ -43,18 +43,18 @@ test('wide picker retains full-width session text and reader uses full screen',a
  view.unmount();db.close()
 })
 
-test('stats follow visible results and collapse without losing search or selection',async()=>{
+test('figures cover the project, whatever is searched, and toggle without losing the search',async()=>{
  const {db,ref}=setup()
  db.upsertRef({...ref,uid:'codex:b',client:'codex',nativeId:'b',title:'Other session'})
  db.upsertDoc({ref:{...ref,uid:'codex:b',client:'codex',nativeId:'b'},prompts:['other'],prose:[],files:[],truncated:false})
- const view=render(<App db={db} cfg={DEFAULT_CONFIG} adapters={[]} cwd="/" now={now} onExec={()=>{}} rows={24} columns={160}/>)
- await tick();expect(view.lastFrame()).not.toContain('Current results')
- view.stdin.write('\x13');await tick();expect(view.lastFrame()).toContain('Current results');expect(view.lastFrame()).toContain('Last 7 days')
+ const picker=(columns:number)=><App db={db} cfg={DEFAULT_CONFIG} adapters={[]} cwd="/" now={now} onExec={()=>{}} rows={24} columns={columns}/>
+ const view=render(picker(160))
+ await tick();expect(view.lastFrame()).toContain('claude 50%  codex 50%')
  view.stdin.write('tenant');await tick();expect(view.lastFrame()).toContain('1 session')
- view.stdin.write('\x13');await tick();expect(view.lastFrame()).not.toContain('Current results');expect(view.lastFrame()).toContain('tenant')
- view.stdin.write('\x13');await tick();expect(view.lastFrame()).toContain('Current results');expect(view.lastFrame()).toContain('Session title')
- view.rerender(<App db={db} cfg={DEFAULT_CONFIG} adapters={[]} cwd="/" now={now} onExec={()=>{}} rows={24} columns={120}/>)
- await tick();expect(view.lastFrame()).not.toContain('Current results')
+ expect(view.lastFrame()).toContain('claude 50%  codex 50%')
+ view.stdin.write('\x13');await tick();expect(view.lastFrame()).not.toContain('50%');expect(view.lastFrame()).toContain('tenant')
+ view.rerender(picker(120));await tick();expect(view.lastFrame()).not.toContain('50%')
+ view.stdin.write('\x13');await tick();expect(view.lastFrame()).toContain('50%')
  view.unmount();db.close()
 })
 

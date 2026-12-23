@@ -8,11 +8,11 @@ Every project shows how many sessions choosing it lists under the current filter
 
 ## Search as you type
 
-Try `retry ten`. The unfinished last word matches prefixes from three characters, or one for Chinese, Japanese and Korean text. A trailing space completes the word. Use double quotes for an exact phrase such as `"delivery id"`.
+Try `retry ten`. The unfinished last word matches prefixes from three characters, or one for Chinese, Japanese and Korean text. A trailing space completes the word. Use double quotes for an exact phrase such as `"predate tenancy"`.
 
 ![A matching reply highlighted in a session with a different title](./media/passage.svg)
 
-The preview shows the matching passage, the latest retained request and reply, your prompts and the files the session edited. A related session may supply the match. Open **Ctrl+K → Inspect matching session** to read that specific conversation. The selected session remains the launch target.
+Below the list you see the matching passage, the end of the conversation, your prompts and the files the session edited. A related session may supply the match. Open **Ctrl+K → Inspect matching session** to read that specific conversation. The selected session remains the launch target.
 
 ## Filter the results
 
@@ -24,12 +24,14 @@ If you expected a match, try fewer words, widen the scope with Tab, then check t
 
 ## Choose a layout
 
-From 112 columns and 18 rows the preview stands beside the list, and below it in a smaller window. The projects stand in a sidebar when there is room for one and on a line under the search otherwise. **Ctrl+S** opens the stats panel from 140 columns and 18 rows: seven days of activity and client counts for the filtered results.
+The list shows for each session its age, client, project, branch and title. **Activity** draws the length of the messages from the first to the last. **Prompts** counts what you typed, and **Files** the files the session edited. A dash means the client did not record it.
 
-**Ctrl+Left** and **Ctrl+Right** move the line between list and preview. If your terminal keeps those keys for itself, use **Ctrl+K → Widen list** or **Narrow list**. The same menu hides the projects or the preview.
+The figures at the top cover the chosen project and the filters, whatever you type in the search field. **Ctrl+S** hides them. Below 112 columns or 32 rows they take one line.
 
-Use **Ctrl+K → Use full-width preview** to put the preview below the list. Choose **Use side preview when space allows** to switch back. Nekyia remembers the layout for the next time you open it.
+The projects stand in a sidebar from 140 columns, and on one line in a smaller window. With more than five folders that hold a single session, the sidebar folds those into one line. **Ctrl+K → Show one-off folders** lists them. A project with at most twenty sessions is followed by recent sessions from elsewhere, which you can open from there too.
 
-![The preview below the results at 80 columns](./media/narrow.svg)
+**Ctrl+Up** and **Ctrl+Down** move the line between the list and the session below it. If your terminal keeps those keys for itself, use **Ctrl+K → Shorter list** or **Taller list**. The same menu hides the projects or the preview. Nekyia remembers the layout for the next time you open it.
+
+![The same list and session at 80 columns](./media/narrow.svg)
 
 Press **Ctrl+B** to bookmark a session or [open its history](./resume.md).

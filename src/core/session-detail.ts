@@ -1,3 +1,4 @@
+import { typedPrompt } from '../render'
 import type { FileState, IndexDb } from './db'
 
 /**
@@ -34,6 +35,8 @@ export interface PromptFacts {
 export interface SessionDetail {
   uid: string
   turns: RetainedTurn[]
+  /** The newest part of the conversation, oldest first, without what clients wrote in the user's name. */
+  recent: RetainedTurn[]
   latestUser: string | null
   latestReply: string | null
   ordered: boolean
@@ -45,6 +48,9 @@ export interface SessionDetail {
 }
 
 const DETAIL_CACHE_LIMIT = 32
+const LISTED_PROMPTS = 200
+/** Shorter prompts, such as "yes", are honestly given more than once. */
+const SENTENCE = 12
 const cache = new WeakMap<IndexDb, Map<string, SessionDetail>>()
 
 /** Reads the file facts. An incomplete log cannot prove that a file was only read, so that becomes unknown. */
@@ -55,6 +61,26 @@ function fileFacts(db: IndexDb, uid: string, recorded: boolean, atLeast: boolean
     recorded, atLeast, edited: found.edited, read: 0, unknown: found.read + found.unknown,
     entries: found.files.map(file => file.state === 'read' ? { ...file, state: 'unknown' } : file),
   }
+}
+
+/** Keeps the turns that were typed. Compacting a conversation replays them, so a sentence counts once; a short answer may recur. */
+export function typedOnly<T extends { text: string }>(turns: readonly T[]): T[] {
+  const seen = new Set<string>()
+  return turns.flatMap(turn => {
+    const text = typedPrompt(turn.text)
+    if (!text || seen.has(text)) return []
+    if (text.length >= SENTENCE) seen.add(text)
+    return [{ ...turn, text }]
+  })
+}
+
+/** The end of the conversation as people see it: what was typed, and the reply each run of steps ended with. */
+function recentTalk(db: IndexDb, uid: string): RetainedTurn[] {
+  const turns = db.recentTurns(uid)
+  const typed = new Map(typedOnly(turns.filter(turn => turn.role === 'user')).map(turn => [turn.ordinal, turn]))
+  const said = turns.flatMap(turn => turn.role === 'user' ? typed.get(turn.ordinal) ?? [] : [turn])
+  return said.filter((turn, at) => turn.role === 'user' || said[at + 1]?.role !== 'assistant')
+    .map(turn => ({ ...turn, text: summary(turn.text) ?? '' })).filter(turn => turn.text.trim())
 }
 
 /** Trim any partial UTF-8 boundary without exceeding the database's byte budget. */
@@ -88,7 +114,7 @@ export function readSessionDetail(db: IndexDb, uid: string): SessionDetail {
     return cached
   }
   const detail: SessionDetail = {
-    uid, turns: [], latestUser: null, latestReply: null, ordered: false, fileCount: null, fileCountCapped: false,
+    uid, turns: [], recent: [], latestUser: null, latestReply: null, ordered: false, fileCount: null, fileCountCapped: false,
     files: { recorded: false, atLeast: false, edited: 0, read: 0, unknown: 0, entries: [] },
     prompts: { atLeast: false, total: 0, lines: [] }, reasons: [],
   }
@@ -107,12 +133,17 @@ export function readSessionDetail(db: IndexDb, uid: string): SessionDetail {
     })
     detail.ordered = detail.turns.length > 0
     if (detail.ordered) {
-      const prompts = db.promptLines(uid)
-      detail.prompts = { atLeast: Boolean(ref.truncated || ref.degraded), total: prompts.total, lines: prompts.prompts }
-      const user = db.latestTurn(uid, 'user')
+      const typed = typedOnly(db.userTurns(uid))
+      detail.prompts = {
+        atLeast: Boolean(ref.truncated || ref.degraded), total: typed.length,
+        lines: typed.map(({ text }, at) => ({ number: at + 1, text: text.slice(0, 512) })).slice(-LISTED_PROMPTS),
+      }
+      // A session run by another agent has no typed prompt, and still was asked something.
+      const user = db.latestTurn(uid, 'user', undefined, typed.at(-1)?.ordinal)
       const reply = db.latestTurn(uid, 'assistant')
-      detail.latestUser = summary(user?.text)
+      detail.latestUser = summary(user && (typedPrompt(user.text) || user.text))
       detail.latestReply = summary(reply?.text)
+      detail.recent = recentTalk(db, uid)
       if (history.capped || user?.capped || reply?.capped) detail.reasons.push('reader-cap')
     } else {
       const facets = db.groupedText(uid)
