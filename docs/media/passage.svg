@@ -289,8 +289,11 @@
 <rect x="74.8" y="75.0" width="75.6" height="18" fill="#16352d"/>
 <text x="74.8" y="88.0" fill="#c678dd" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude</text>
 <rect x="150.4" y="75.0" width="8.4" height="18" fill="#16352d"/>
-<rect x="158.8" y="75.0" width="445.2" height="18" fill="#16352d"/>
-<text x="158.8" y="88.0" fill="#edf3f6" font-weight="600" textLength="445.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">a retried charge can double bill when the webhook la…</text>
+<rect x="158.8" y="75.0" width="117.6" height="18" fill="#16352d"/>
+<text x="158.8" y="88.0" fill="#c678dd" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">billing-svc</text>
+<rect x="276.4" y="75.0" width="8.4" height="18" fill="#16352d"/>
+<rect x="284.8" y="75.0" width="319.2" height="18" fill="#16352d"/>
+<text x="284.8" y="88.0" fill="#edf3f6" font-weight="600" textLength="319.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">a retried charge can double bill when…</text>
 <line x1="625.0" y1="75.0" x2="625.0" y2="84.0" stroke="#edf3f6" stroke-width="1" shape-rendering="crispEdges"/>
 <line x1="625.0" y1="84.0" x2="625.0" y2="93.0" stroke="#edf3f6" stroke-width="1" shape-rendering="crispEdges"/>
 <text x="637.6" y="88.0" fill="#edf3f6" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">twice</text>

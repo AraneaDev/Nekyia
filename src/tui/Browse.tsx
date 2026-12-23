@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { Box, Text } from 'ink'
 import type { MatchEvidence } from '../core/search-match'
 import type { SessionDetail } from '../core/session-detail'
@@ -78,9 +78,13 @@ export function Browse(props: BrowseProps) {
   // The launch line keeps its place at the bottom, except where the preview is a single line.
   const launchRows = split.preview > 1 ? 1 : 0
   const textRows = split.preview - launchRows
-  const pane: PreviewPane = previewPane(sessions[props.selected], detail, props.evidence, {
-    columns: Math.min(TEXT_COLUMNS, width.talk - 2), rows: textRows, filesColumns: Math.max(0, width.files - 2), now,
-  })
+  const row = sessions[props.selected]
+  const { evidence } = props
+  const textColumns = Math.min(TEXT_COLUMNS, width.talk - 2)
+  const filesColumns = Math.max(0, width.files - 2)
+  // Typing redraws the header on every key, and need not wrap the reply again.
+  const pane: PreviewPane = useMemo(() => previewPane(row, detail, evidence, { columns: textColumns, rows: textRows, filesColumns, now }),
+    [row, detail, evidence, textColumns, textRows, filesColumns, now])
   const paneColumns = width.talk + (width.files ? width.files + 1 : 0)
   const preview = split.preview > 0 && <Box width={paneColumns} height={split.preview} flexShrink={0} flexDirection="column" overflow="hidden">
     <Box height={textRows} flexShrink={0}>
@@ -105,7 +109,8 @@ export function Browse(props: BrowseProps) {
       {sessions.length ? <>
         <Box width={layout.listWidth} flexShrink={0}>
           <List rows={sessions} selected={props.selected} height={split.list} now={now} columns={layout.listWidth}
-            query={props.query} grouping={props.grouping} bookmarks={props.bookmarks}/>
+            query={props.query} grouping={props.grouping} bookmarks={props.bookmarks}
+            narrowed={Boolean(props.projects[props.projectIndex]?.cwd)}/>
         </Box>
         {layout.preview === 'side' && <><VerticalRule rows={split.list}/>{preview}</>}
       </> : <Box width={layout.listWidth + besideList} flexShrink={0} flexDirection="column" overflow="hidden" paddingLeft={1}>{props.empty}</Box>}

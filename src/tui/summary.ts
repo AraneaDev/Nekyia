@@ -3,7 +3,7 @@ import type { MatchEvidence } from '../core/search-match'
 import { qualityBadge, type FileFacts, type SessionDetail } from '../core/session-detail'
 import { projectName, relTime } from '../render'
 import { clientColor } from './List'
-import { cutLine, lineWidth, richLines, wrapLine, type RichLine, type Segment } from './rich-text'
+import { cutLine, lineWidth, richText, wrapLine, type RichLine, type Segment } from './rich-text'
 import { boundedDisplayText, boundedPathTail, sanitizeDisplaySample } from './text'
 
 /** Room for the preview, in terminal cells. */
@@ -107,12 +107,13 @@ const heading = (title: string, note = ''): RichLine => [{ text: title, tone: 't
 
 /** A request or reply; one line shows how it starts, because a count alone says nothing. */
 function textSection(title: string, body: string, columns: number, limit: number): Section {
+  const at = richText(body, columns)
   return {
-    title: heading(title), wanted: richLines(body, columns, limit).length,
+    title: heading(title), wanted: at(limit).length,
     /** Draws the text, or its first line when there is no room for more. */
     lines: room => {
-      if (room > 1) return richLines(body, columns, Math.min(room, limit))
-      const [first, second] = richLines(body, columns, 2)
+      if (room > 1) return at(Math.min(room, limit))
+      const [first, second] = at(2)
       return first ? [second ? cutLine(first, columns, true) : first] : []
     },
   }

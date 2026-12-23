@@ -70,3 +70,14 @@ test('hostile input stays fast', () => {
     expect(performance.now() - start).toBeLessThan(100)
   }
 })
+
+test('a code block opened and closed on one line keeps its text and the formatting after it', () => {
+  const lines = richLines('Run this:\n```npm install```\nthen **bold**\n- item\n~~~\n**raw**\n~~~', 60, 20)
+  expect(lines).toEqual([
+    [{ text: 'Run this:', tone: 'plain' }], [{ text: 'npm install', tone: 'code' }],
+    [{ text: 'then ', tone: 'plain' }, { text: 'bold', tone: 'bold' }], [{ text: '• item', tone: 'plain' }], [{ text: '**raw**', tone: 'plain' }],
+  ])
+  const odd = richLines('```a`b\nafter **bold**', 60, 20).map(line => line.map(part => part.text).join(''))
+  expect(odd[0]).toMatch(/a`?b/u)
+  expect(odd[1]).toBe('after bold')
+})
