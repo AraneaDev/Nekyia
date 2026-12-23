@@ -13,6 +13,8 @@ import { IndexProgress } from './index-progress'
 export interface ReindexOptions {
   picker?: boolean
   onNotice?: (message: string) => void
+  /** Receives every line that would otherwise go to stderr; `quiet` still silences them. */
+  error?: (message: string) => void
   rebuild?: boolean
   quiet?: boolean
   yes?: boolean
@@ -75,15 +77,18 @@ function adaptersForRun(): AdapterSet {
   return { adapters, diagnostics }
 }
 
+/** Where messages go for a caller that supplied no sink of its own. */
+const stderrLine = (message: string): void => { console.error(message) }
+
 /**
- * Logs diagnostics to stderr, unless the quiet flag is true.
+ * Reports diagnostics to the given sink, unless the quiet flag is true.
  */
-function showDiagnostics(diagnostics: Diagnostic[], quiet: boolean): void {
+function showDiagnostics(diagnostics: Diagnostic[], quiet: boolean, error: (message: string) => void): void {
   if (quiet) return
   for (const diagnostic of diagnostics) {
     if (diagnostic.level === 'ok') continue
     const location = diagnostic.path ? ` (${diagnostic.path})` : ''
-    console.error(`[${diagnostic.level}] ${diagnostic.client}: ${diagnostic.message}${location}`)
+    error(`[${diagnostic.level}] ${diagnostic.client}: ${diagnostic.message}${location}`)
   }
 }
 
@@ -103,11 +108,12 @@ export async function reindexWith(
   opts: ReindexOptions = {},
 ): Promise<number> {
   const quiet = opts.quiet === true
+  const error = opts.error ?? stderrLine
   // A rejected manifest means the adapter set is incomplete. Scanning without
   // that client would make global missing detection authoritative by accident.
   // Abort before any database mutation; warning-only diagnostics remain usable.
   if (adapterSet.diagnostics.some((diagnostic) => diagnostic.level === 'error')) {
-    showDiagnostics(adapterSet.diagnostics, quiet)
+    showDiagnostics(adapterSet.diagnostics, quiet, error)
     return 1
   }
   const progress = new IndexProgress(opts)
@@ -162,7 +168,7 @@ export async function reindexWith(
     }
     return 0
   }
-  showDiagnostics(diagnostics, quiet)
+  showDiagnostics(diagnostics, quiet, error)
   if (!quiet) {
     // `changed` is what was attempted. A hydration that failed leaves the
     // previous document in place, so counting it as updated would report work
@@ -173,7 +179,7 @@ export async function reindexWith(
       ...(failed > 0 ? [`${failed} failed`] : []),
       `${discovered.missing.length} missing`,
     ]
-    console.error(parts.join(', '))
+    error(parts.join(', '))
   }
   return discoveryDiagnostics.some((diagnostic) => diagnostic.level === 'error')
     || hydrationDiagnostics.some(hydrationFailed)
@@ -183,6 +189,7 @@ export async function reindexWith(
 
 /** Refreshes fingerprints, then hydrates only the sessions that changed. */
 export async function runReindex(opts: ReindexOptions = {}): Promise<number> {
+  const error = opts.error ?? stderrLine
   // Indexing is the operation that acts on `exclude`, and it acts permanently.
   // A config that could not be honoured falls back to an empty exclusion list,
   // so continuing would write the directories the user asked Nekyia to stay out
@@ -190,8 +197,8 @@ export async function runReindex(opts: ReindexOptions = {}): Promise<number> {
   const { config: cfg, problem } = loadConfigChecked()
   if (problem !== null) {
     if (!opts.quiet) {
-      console.error(`refusing to index: ${problem}`)
-      console.error('fix the config, or move it aside to index with the defaults.')
+      error(`refusing to index: ${problem}`)
+      error('fix the config, or move it aside to index with the defaults.')
     }
     return 1
   }
@@ -199,13 +206,13 @@ export async function runReindex(opts: ReindexOptions = {}): Promise<number> {
   // Manifest construction errors make the adapter set incomplete. Refuse before
   // consent and, critically, before IndexDb.open creates any first-run files.
   if (adapterSet.diagnostics.some((diagnostic) => diagnostic.level === 'error')) {
-    showDiagnostics(adapterSet.diagnostics, opts.quiet === true)
+    showDiagnostics(adapterSet.diagnostics, opts.quiet === true, error)
     return 1
   }
 
   const { askConsent, indexPathIsObstructed, needsConsent, recordConsent } = await import('./firstrun')
   if (indexPathIsObstructed()) {
-    if (!opts.quiet) console.error('index path exists but is not a regular file')
+    if (!opts.quiet) error('index path exists but is not a regular file')
     return 1
   }
   if (needsConsent()) {
@@ -224,15 +231,15 @@ export async function runReindex(opts: ReindexOptions = {}): Promise<number> {
         })
     if (!accepted) return 1
     if (indexPathIsObstructed()) {
-      if (!opts.quiet) console.error('index path exists but is not a regular file')
+      if (!opts.quiet) error('index path exists but is not a regular file')
       return 1
     }
     try {
       recordConsent()
-    } catch (error) {
+    } catch (cause) {
       if (!opts.quiet) {
-        const detail = error instanceof Error ? error.message : String(error)
-        console.error(`could not record indexing consent: ${detail}`)
+        const detail = cause instanceof Error ? cause.message : String(cause)
+        error(`could not record indexing consent: ${detail}`)
       }
       return 1
     }
