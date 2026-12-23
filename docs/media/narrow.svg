@@ -227,9 +227,9 @@
 <rect x="49.6" y="543.0" width="361.2" height="18" fill="#191d26"/>
 <text x="49.6" y="556.0" fill="#edf3f6" textLength="235.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Shall I open a pull request?</text>
 <rect x="419.2" y="543.0" width="268.8" height="18" fill="#191d26"/>
-<text x="24.4" y="574.0" fill="#e5c07b" textLength="478.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">the directory /home/dev/work/api-gateway no longer exists</text>
+<text x="24.4" y="574.0" fill="#74808a" textLength="201.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Resume session available</text>
 <text x="24.4" y="610.0" fill="#3bff9e" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">enter</text>
-<text x="74.8" y="610.0" fill="#74808a" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Resume</text>
+<text x="74.8" y="610.0" fill="#edf3f6" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Resume</text>
 <text x="150.4" y="610.0" fill="#3bff9e" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">ctrl+k</text>
 <text x="209.2" y="610.0" fill="#74808a" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Actions</text>
 <text x="293.2" y="610.0" fill="#3bff9e" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">ctrl+g</text>

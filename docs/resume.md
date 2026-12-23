@@ -4,7 +4,7 @@ Press **Ctrl+O** on a result. The history uses the full terminal: your prompts o
 
 ![Conversation history in the full-screen reader](./media/inspect.svg)
 
-**Ctrl+F** finds literal text within the retained conversation, as you see it on the screen, and starts from where you are reading. In older sessions that were stored without separate turns, it starts at the first hit. The list of prompts counts the hits for each one, and the bar beside the conversation shows where they are. Use **F3** and **Shift+F3** to cycle hits. Escape closes find first, then returns to the selected result. When a history is capped, search covers only the retained portion. Open **Actions → Session details** for quality and availability information.
+**Ctrl+F** finds literal text within the retained conversation, as you see it on the screen, and starts from where you are reading. The list of prompts counts the hits for each one, and the bar beside the conversation shows where they are. Use **F3** and **Shift+F3** to cycle hits. Escape closes find first, then returns to the selected result. When a history is capped, search covers only the retained portion. Open **Actions → Session details** for quality and availability information.
 
 ## Resume in the original client
 

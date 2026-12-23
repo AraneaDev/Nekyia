@@ -201,9 +201,9 @@
 <line x1="1473.4" y1="246.0" x2="1473.4" y2="255.0" stroke="#3bff9e" stroke-width="3" shape-rendering="crispEdges"/>
 <rect x="1477.6" y="237.0" width="8.4" height="18" fill="#191d26"/>
 <rect x="1502.8" y="237.0" width="25.2" height="18" fill="#191d26"/>
-<rect x="1528.0" y="237.0" width="336.0" height="18" fill="#191d26"/>
-<text x="1528.0" y="250.0" fill="#e5c07b" textLength="336.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">the directory /home/dev/work/api-gateway</text>
-<rect x="1864.0" y="237.0" width="25.2" height="18" fill="#191d26"/>
+<rect x="1528.0" y="237.0" width="218.4" height="18" fill="#191d26"/>
+<text x="1528.0" y="250.0" fill="#3bff9e" textLength="218.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">enter resumes this session</text>
+<rect x="1746.4" y="237.0" width="142.8" height="18" fill="#191d26"/>
 <rect x="24.4" y="255.0" width="403.2" height="18" fill="#191d26"/>
 <rect x="444.4" y="255.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="469.6" y="255.0" width="991.2" height="18" fill="#10141a"/>
@@ -213,10 +213,7 @@
 <line x1="1473.4" y1="255.0" x2="1473.4" y2="264.0" stroke="#3bff9e" stroke-width="3" shape-rendering="crispEdges"/>
 <line x1="1473.4" y1="264.0" x2="1473.4" y2="273.0" stroke="#3bff9e" stroke-width="3" shape-rendering="crispEdges"/>
 <rect x="1477.6" y="255.0" width="8.4" height="18" fill="#191d26"/>
-<rect x="1502.8" y="255.0" width="25.2" height="18" fill="#191d26"/>
-<rect x="1528.0" y="255.0" width="134.4" height="18" fill="#191d26"/>
-<text x="1528.0" y="268.0" fill="#e5c07b" textLength="134.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">no longer exists</text>
-<rect x="1662.4" y="255.0" width="226.8" height="18" fill="#191d26"/>
+<rect x="1502.8" y="255.0" width="386.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="273.0" width="8.4" height="18" fill="#191d26"/>
 <rect x="32.8" y="273.0" width="16.8" height="18" fill="#191d26"/>
 <rect x="49.6" y="273.0" width="16.8" height="18" fill="#191d26"/>
@@ -228,7 +225,6 @@
 <line x1="1473.4" y1="273.0" x2="1473.4" y2="282.0" stroke="#3bff9e" stroke-width="3" shape-rendering="crispEdges"/>
 <line x1="1473.4" y1="282.0" x2="1473.4" y2="291.0" stroke="#3bff9e" stroke-width="3" shape-rendering="crispEdges"/>
 <rect x="1477.6" y="273.0" width="8.4" height="18" fill="#191d26"/>
-<rect x="1502.8" y="273.0" width="386.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="291.0" width="8.4" height="18" fill="#191d26"/>
 <rect x="32.8" y="291.0" width="16.8" height="18" fill="#191d26"/>
 <rect x="49.6" y="291.0" width="16.8" height="18" fill="#191d26"/>
@@ -240,13 +236,19 @@
 <line x1="1473.4" y1="291.0" x2="1473.4" y2="300.0" stroke="#3bff9e" stroke-width="3" shape-rendering="crispEdges"/>
 <line x1="1473.4" y1="300.0" x2="1473.4" y2="309.0" stroke="#3bff9e" stroke-width="3" shape-rendering="crispEdges"/>
 <rect x="1477.6" y="291.0" width="8.4" height="18" fill="#191d26"/>
+<rect x="1502.8" y="291.0" width="386.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="309.0" width="403.2" height="18" fill="#191d26"/>
 <rect x="444.4" y="309.0" width="1024.8" height="18" fill="#191d26"/>
 <rect x="1469.2" y="309.0" width="8.4" height="18" fill="#191d26"/>
 <line x1="1473.4" y1="309.0" x2="1473.4" y2="318.0" stroke="#3bff9e" stroke-width="3" shape-rendering="crispEdges"/>
 <line x1="1473.4" y1="318.0" x2="1473.4" y2="327.0" stroke="#3bff9e" stroke-width="3" shape-rendering="crispEdges"/>
 <rect x="1477.6" y="309.0" width="8.4" height="18" fill="#191d26"/>
-<rect x="1502.8" y="309.0" width="386.4" height="18" fill="#191d26"/>
+<rect x="1502.8" y="309.0" width="25.2" height="18" fill="#191d26"/>
+<rect x="1528.0" y="309.0" width="42.0" height="18" fill="#191d26"/>
+<text x="1528.0" y="322.0" fill="#b8a8ff" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">FILES</text>
+<rect x="1570.0" y="309.0" width="84.0" height="18" fill="#191d26"/>
+<text x="1586.8" y="322.0" fill="#74808a" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">5 edited</text>
+<rect x="1654.0" y="309.0" width="235.2" height="18" fill="#191d26"/>
 <rect x="24.4" y="327.0" width="8.4" height="18" fill="#191d26"/>
 <rect x="32.8" y="327.0" width="16.8" height="18" fill="#191d26"/>
 <rect x="49.6" y="327.0" width="16.8" height="18" fill="#191d26"/>
@@ -262,12 +264,7 @@
 <line x1="1473.4" y1="327.0" x2="1473.4" y2="336.0" stroke="#3bff9e" stroke-width="3" shape-rendering="crispEdges"/>
 <line x1="1473.4" y1="336.0" x2="1473.4" y2="345.0" stroke="#3bff9e" stroke-width="3" shape-rendering="crispEdges"/>
 <rect x="1477.6" y="327.0" width="8.4" height="18" fill="#191d26"/>
-<rect x="1502.8" y="327.0" width="25.2" height="18" fill="#191d26"/>
-<rect x="1528.0" y="327.0" width="42.0" height="18" fill="#191d26"/>
-<text x="1528.0" y="340.0" fill="#b8a8ff" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">FILES</text>
-<rect x="1570.0" y="327.0" width="84.0" height="18" fill="#191d26"/>
-<text x="1586.8" y="340.0" fill="#74808a" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">5 edited</text>
-<rect x="1654.0" y="327.0" width="235.2" height="18" fill="#191d26"/>
+<rect x="1502.8" y="327.0" width="386.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="345.0" width="8.4" height="18" fill="#191d26"/>
 <rect x="32.8" y="345.0" width="16.8" height="18" fill="#191d26"/>
 <rect x="49.6" y="345.0" width="16.8" height="18" fill="#191d26"/>
@@ -285,7 +282,11 @@
 <line x1="1473.4" y1="345.0" x2="1473.4" y2="354.0" stroke="#3bff9e" stroke-width="3" shape-rendering="crispEdges"/>
 <line x1="1473.4" y1="354.0" x2="1473.4" y2="363.0" stroke="#3bff9e" stroke-width="3" shape-rendering="crispEdges"/>
 <rect x="1477.6" y="345.0" width="8.4" height="18" fill="#191d26"/>
-<rect x="1502.8" y="345.0" width="386.4" height="18" fill="#191d26"/>
+<rect x="1502.8" y="345.0" width="25.2" height="18" fill="#191d26"/>
+<rect x="1528.0" y="345.0" width="16.8" height="18" fill="#191d26"/>
+<text x="1528.0" y="358.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">●</text>
+<rect x="1544.8" y="345.0" width="344.4" height="18" fill="#191d26"/>
+<text x="1544.8" y="358.0" fill="#edf3f6" textLength="159.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">docs/rate-limits.md</text>
 <rect x="24.4" y="363.0" width="403.2" height="18" fill="#191d26"/>
 <rect x="444.4" y="363.0" width="25.2" height="18" fill="#191d26"/>
 <rect x="469.6" y="363.0" width="16.8" height="18" fill="#222a35"/>
@@ -300,7 +301,7 @@
 <rect x="1528.0" y="363.0" width="16.8" height="18" fill="#191d26"/>
 <text x="1528.0" y="376.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">●</text>
 <rect x="1544.8" y="363.0" width="344.4" height="18" fill="#191d26"/>
-<text x="1544.8" y="376.0" fill="#edf3f6" textLength="159.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">docs/rate-limits.md</text>
+<text x="1544.8" y="376.0" fill="#edf3f6" textLength="226.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">src/gateway/retry-budget.ts</text>
 <rect x="24.4" y="381.0" width="8.4" height="18" fill="#191d26"/>
 <rect x="32.8" y="381.0" width="16.8" height="18" fill="#191d26"/>
 <rect x="49.6" y="381.0" width="16.8" height="18" fill="#191d26"/>
@@ -316,7 +317,7 @@
 <rect x="1528.0" y="381.0" width="16.8" height="18" fill="#191d26"/>
 <text x="1528.0" y="394.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">●</text>
 <rect x="1544.8" y="381.0" width="344.4" height="18" fill="#191d26"/>
-<text x="1544.8" y="394.0" fill="#edf3f6" textLength="226.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">src/gateway/retry-budget.ts</text>
+<text x="1544.8" y="394.0" fill="#edf3f6" textLength="176.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">src/gateway/router.ts</text>
 <rect x="24.4" y="399.0" width="8.4" height="18" fill="#191d26"/>
 <rect x="32.8" y="399.0" width="16.8" height="18" fill="#191d26"/>
 <rect x="49.6" y="399.0" width="16.8" height="18" fill="#191d26"/>
@@ -332,7 +333,7 @@
 <rect x="1528.0" y="399.0" width="16.8" height="18" fill="#191d26"/>
 <text x="1528.0" y="412.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">●</text>
 <rect x="1544.8" y="399.0" width="344.4" height="18" fill="#191d26"/>
-<text x="1544.8" y="412.0" fill="#edf3f6" textLength="176.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">src/gateway/router.ts</text>
+<text x="1544.8" y="412.0" fill="#edf3f6" textLength="176.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">src/gateway/tenant.ts</text>
 <rect x="24.4" y="417.0" width="403.2" height="18" fill="#191d26"/>
 <rect x="444.4" y="417.0" width="1024.8" height="18" fill="#191d26"/>
 <rect x="1469.2" y="417.0" width="8.4" height="18" fill="#191d26"/>
@@ -343,7 +344,7 @@
 <rect x="1528.0" y="417.0" width="16.8" height="18" fill="#191d26"/>
 <text x="1528.0" y="430.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">●</text>
 <rect x="1544.8" y="417.0" width="344.4" height="18" fill="#191d26"/>
-<text x="1544.8" y="430.0" fill="#edf3f6" textLength="176.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">src/gateway/tenant.ts</text>
+<text x="1544.8" y="430.0" fill="#edf3f6" textLength="210.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">test/retry-budget.test.ts</text>
 <rect x="24.4" y="435.0" width="8.4" height="18" fill="#191d26"/>
 <rect x="32.8" y="435.0" width="16.8" height="18" fill="#191d26"/>
 <rect x="49.6" y="435.0" width="16.8" height="18" fill="#191d26"/>
@@ -356,11 +357,7 @@
 <line x1="1473.4" y1="435.0" x2="1473.4" y2="444.0" stroke="#3bff9e" stroke-width="3" shape-rendering="crispEdges"/>
 <line x1="1473.4" y1="444.0" x2="1473.4" y2="453.0" stroke="#3bff9e" stroke-width="3" shape-rendering="crispEdges"/>
 <rect x="1477.6" y="435.0" width="8.4" height="18" fill="#191d26"/>
-<rect x="1502.8" y="435.0" width="25.2" height="18" fill="#191d26"/>
-<rect x="1528.0" y="435.0" width="16.8" height="18" fill="#191d26"/>
-<text x="1528.0" y="448.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">●</text>
-<rect x="1544.8" y="435.0" width="344.4" height="18" fill="#191d26"/>
-<text x="1544.8" y="448.0" fill="#edf3f6" textLength="210.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">test/retry-budget.test.ts</text>
+<rect x="1502.8" y="435.0" width="386.4" height="18" fill="#191d26"/>
 <rect x="24.4" y="453.0" width="8.4" height="18" fill="#191d26"/>
 <rect x="32.8" y="453.0" width="16.8" height="18" fill="#191d26"/>
 <rect x="49.6" y="453.0" width="16.8" height="18" fill="#191d26"/>
@@ -828,13 +825,15 @@
 <text x="58.0" y="1042.0" fill="#74808a" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">back</text>
 <text x="116.8" y="1042.0" fill="#3bff9e" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">ctrl+f</text>
 <text x="175.6" y="1042.0" fill="#74808a" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Find</text>
-<text x="234.4" y="1042.0" fill="#3bff9e" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">left/right</text>
-<text x="326.8" y="1042.0" fill="#74808a" textLength="193.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Previous or next prompt</text>
-<text x="545.2" y="1042.0" fill="#3bff9e" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">up/down</text>
-<text x="612.4" y="1042.0" fill="#74808a" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Scroll</text>
-<text x="688.0" y="1042.0" fill="#3bff9e" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">ctrl+k</text>
-<text x="746.8" y="1042.0" fill="#74808a" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Actions</text>
-<text x="830.8" y="1042.0" fill="#3bff9e" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">F1</text>
-<text x="856.0" y="1042.0" fill="#74808a" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Help</text>
+<text x="234.4" y="1042.0" fill="#3bff9e" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">enter</text>
+<text x="284.8" y="1042.0" fill="#74808a" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Resume</text>
+<text x="360.4" y="1042.0" fill="#3bff9e" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">left/right</text>
+<text x="452.8" y="1042.0" fill="#74808a" textLength="193.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Previous or next prompt</text>
+<text x="671.2" y="1042.0" fill="#3bff9e" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">up/down</text>
+<text x="738.4" y="1042.0" fill="#74808a" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Scroll</text>
+<text x="814.0" y="1042.0" fill="#3bff9e" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">ctrl+k</text>
+<text x="872.8" y="1042.0" fill="#74808a" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Actions</text>
+<text x="956.8" y="1042.0" fill="#3bff9e" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">F1</text>
+<text x="982.0" y="1042.0" fill="#74808a" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Help</text>
 </g>
 </svg>

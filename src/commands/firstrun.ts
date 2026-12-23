@@ -1,4 +1,4 @@
-import { indexScreenAway } from '../tui/index-screen'
+import { whenContinued } from '../tui/index-screen'
 import Database from 'bun:sqlite'
 import { Glob } from 'bun'
 import { randomUUID } from 'node:crypto'
@@ -52,14 +52,6 @@ export interface ConsentOptions {
   readLine?: () => Promise<string | null>
   /** Calls back when the process continues after being suspended, until the returned function is called. */
   onContinue?: (repaint: () => void) => () => void
-}
-
-/** Listens for the process continuing after being suspended. */
-function whenContinued(repaint: () => void): () => void {
-  /** The index screen listens first, so it has already come back when the shell gave the terminal up. */
-  const listener = (): void => { if (!indexScreenAway()) repaint() }
-  process.on('SIGCONT', listener)
-  return () => { process.off('SIGCONT', listener) }
 }
 
 /** The result of estimating session count in a directory, tracking if counting failed. */

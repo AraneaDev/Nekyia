@@ -287,3 +287,15 @@ test('a large history lays out quickly', () => {
   expect(promptRows(buildHistoryLines(turns, 110, true))).toHaveLength(500)
   expect(performance.now() - from).toBeLessThan(3000)
 })
+
+test('finding starts from where you are reading, also without separate turns', async () => {
+  const latestUser = Array.from({ length: 60 }, (_, index) => `line ${index} tenant`).join('\n')
+  const { view, frame } = open({ detail: { ...detailOf([]), ordered: false, latestUser, latestReply: 'done' }, rows: 20, columns: 80 })
+  await tick()
+  view.stdin.write('\u001b[6~'); await tick()
+  view.stdin.write('\u001b[6~'); await tick()
+  view.stdin.write('\u0006'); await tick(); view.stdin.write('tenant'); await tick()
+  const at = Number(/hit (\d+) of 60/u.exec(frame())![1])
+  expect(at).toBeGreaterThan(15)
+  view.unmount()
+})
