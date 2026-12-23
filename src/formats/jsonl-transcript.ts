@@ -7,6 +7,7 @@ import type { Manifest } from '../manifests/load'
 import { MAX_SESSION_FILE_EVENTS, MAX_SESSION_FILES, isSafeNativeId, makeUid } from '../types'
 import type { Diagnostic, DialogueTurn, FileEvent, FileEventKind, SessionDoc, SessionRef } from '../types'
 import { collectPatchEntries, collectPaths, type PatchEntry } from './paths'
+import { firstLine } from '../core/title'
 import { userPromptText } from '../render'
 import { readTranscriptPrefix, transcriptChunks } from './transcript-stream'
 
@@ -119,21 +120,6 @@ function textOfType(
     .filter((text) => text.length > 0 && accept(text))
     .join('\n')
     .trim()
-}
-
-/**
- * Titles are bounded here only to keep one runaway line out of the index. The
- * limit matches the widest the display will ever draw, so a wide terminal is
- * never short of text that was thrown away at index time.
- */
-const TITLE_LIMIT = 512
-
-/**
- * Retrieves the first non-empty line from a given text.
- */
-function firstLine(value: string): string {
-  const line = value.split(/\r?\n/, 1)[0]!.trim()
-  return line.length <= TITLE_LIMIT ? line : `${line.slice(0, TITLE_LIMIT - 1)}…`
 }
 
 /**

@@ -3,6 +3,7 @@ import type { Config } from '../config'
 import { isArchivedSession, type Diagnostic, type SessionDoc, type SessionRef } from '../types'
 import type { Adapter } from './adapter'
 import type { IndexDb } from './db'
+import { titleFromPrompts } from './title'
 
 /** Hydration progress, reported so a long first index can show what it is working on. */
 export interface Progress {
@@ -170,7 +171,10 @@ export async function hydrateAll(
             })
             keepArchiveCapability(db, ref, diagnostics[index]!)
           } else {
-            db.upsertHydrated(doc)
+            // Discovery reads only the head of a transcript, so a first prompt
+            // beyond it is seen here for the first time.
+            const title = doc.ref.title ?? titleFromPrompts(doc.prompts)
+            db.upsertHydrated({ ...doc, ref: { ...doc.ref, title } })
           }
         } catch (error) {
           diagnostics[index]!.push({

@@ -334,3 +334,24 @@ test('a failed read of a plain session leaves its stored source alone', async ()
   expect(db.getRef(plain.uid)!.sourcePaths).toEqual(['/p/plain.jsonl'])
   db.close()
 })
+
+for (const [name, given, prompts, expected] of [
+  ['a missing title is filled from the first prompt', null, ['first', 'second'], 'first'],
+  ['a title found by discovery is kept', 'kept', ['first'], 'kept'],
+  ['a session without prompts keeps no title', null, [], null],
+] as const) {
+  test(name, async () => {
+    const db = IndexDb.open(':memory:')
+    const ref = { ...r('fake'), title: given }
+    const adapter = fakeAdapter('fake', (value) => ({
+      ref: value, prompts: [...prompts], prose: ['reply'], files: [], truncated: false,
+    }))
+    await hydrateAll(db, DEFAULT_CONFIG, [adapter], [ref])
+    expect(db.getRef(ref.uid)?.title).toBe(expected)
+    expect(db.raw().query('SELECT title FROM session_text WHERE uid = ?').get(ref.uid))
+      .toEqual({ title: expected ?? '' })
+    expect(db.raw().query("SELECT title FROM session_passage WHERE uid = ? AND title <> ''").all(ref.uid))
+      .toEqual(expected === null ? [] : [{ title: expected }])
+    db.close()
+  })
+}
