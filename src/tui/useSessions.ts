@@ -96,6 +96,8 @@ export interface SessionsState {
   cycleTimePreset: () => void
   clearTimePreset: () => void
   selected: number
+  /** Goes up when a refresh took away the session the cursor was on. */
+  lost: number
   setSelected: (selected: SetStateAction<number>) => void
   move: (delta: number) => void
 }
@@ -167,16 +169,13 @@ export function useSessions(
   settleMs = 0,
   showOneOffs = false,
 ): SessionsState {
-  // The picker holds one index handle for its whole run, so the session table is
+  // An index handle never changes under the picker, so the session table is
   // read once here and every keystroke reuses those rows and the fork chains
   // derived from them, instead of rescanning the table per character typed.
   //
-  // The invariant this buys is that the picker's view of the session table is
-  // frozen at open. A session marked `missing` after this point keeps listing as
-  // present until the picker is restarted. Nothing writes to the index while a
-  // picker is up, and the non-interactive callers go through `query()`, which
-  // reads fresh every call, so only this list can go stale. Should indexing ever
-  // run alongside the picker, this memo is what has to be invalidated.
+  // The view of the session table is frozen for as long as the handle is the
+  // same. A background refresh does write to the index meanwhile; what it
+  // changed comes in all at once when `LivePicker` passes a new handle.
   const snapshot = useMemo(() => readSessionSnapshot(db), [db])
 
   // Config is commonly rebuilt by a parent render. Depend only on the values
@@ -225,6 +224,9 @@ export function useSessions(
     ...clearedFilters(), scope: initialScope(db, queryConfig, snapshot, cwd),
   })
   const [selectionNow, setSelectionNow] = useState(() => now ?? clock())
+  // "Today" has to take in what a refresh brought, which is newer than the opening.
+  const [seen, setSeen] = useState(snapshot)
+  if (seen !== snapshot) { setSeen(snapshot); setSelectionNow(clock()) }
   const activeTimeRange = useMemo(() => filters.time.kind === 'preset'
     ? presetTimeRange(filters.time.preset, selectionNow) : filters.time.range, [filters.time, selectionNow])
   const scope = filters.scope
@@ -249,11 +251,13 @@ export function useSessions(
     backgroundClient.current = service
     return () => { service.close(); if (backgroundClient.current === service) backgroundClient.current = null }
   }, [path, snapshot, backgroundSearch])
-  const request = useMemo(() => ({ cfg: queryConfig, opts: {
+  /** Stands for the question itself: an answer from before a refresh still shows until the new one is there. */
+  const question = useMemo(() => ({}), [queryConfig, queryText, filters])
+  const request = useMemo(() => ({ question, snapshot, cfg: queryConfig, opts: {
     ...options(queryText, filters), limit: SESSION_DISPLAY_LIMIT + 1,
   }, suggestions: emptySuggestions({text:queryText, filters}, () => 1).map(item => ({item,
     opts: {...options(item.text,item.filters),limit:1},
-  })) }), [queryConfig, options, queryText, filters])
+  })) }), [question, snapshot, queryConfig, options, queryText, filters])
   const [answer, setAnswer] = useState<{request: typeof request; value: SearchAnswer | null; error: string | null} | null>(null)
   const restoredSelection = useRef(false)
   useEffect(() => {
@@ -263,7 +267,7 @@ export function useSessions(
       setAnswer({request,value:null,error:startupFailure.current??'Background search unavailable; restart the picker'})
       return
     }
-    backgroundClient.current.request({ kind: 'search', ...request,
+    backgroundClient.current.request({ kind: 'search', cfg: request.cfg, opts: request.opts, suggestions: request.suggestions,
       preferredUid: !restoredSelection.current && queryText === initial?.text ? initial.selectedUid : null,
     }).then(value => {
       if (!current || !value) return
@@ -279,18 +283,19 @@ export function useSessions(
   }, [backgroundSearch, queryText, request])
   const searchPending = backgroundSearch && Boolean(queryText) && answer?.request !== request
   const pending = typingPending || searchPending
-  const searchError = backgroundSearch && answer?.request === request ? answer.error : null
+  const answered = answer?.request.question === question ? answer : null
+  const searchError = backgroundSearch ? answered?.error ?? null : null
   const found = useMemo(() => backgroundSearch && queryText
-    ? answer?.request === request ? answer.value?.rows ?? [] : []
+    ? answered?.value?.rows ?? []
     : querySnapshot(db, queryConfig, snapshot, { ...options(queryText, filters), limit: SESSION_DISPLAY_LIMIT + 1 }),
-  [db, queryConfig, snapshot, options, queryText, filters, backgroundSearch, request, answer])
+  [db, queryConfig, snapshot, options, queryText, filters, backgroundSearch, answered])
   const requestEvidence = useCallback(async (uid: string, expression: string) => {
     const value = await backgroundClient.current?.request({ kind: 'evidence', uid, expression })
     return value?.evidence ?? null
   }, [])
-  const matchEvidence = answer?.request === request ? answer.value?.evidence ?? null : null
-  const suggestions = answer?.request === request ? answer.value?.suggestions ?? [] : []
-  const matchExpression = answer?.request === request ? answer.value?.expression ?? null : null
+  const matchEvidence = answered?.value?.evidence ?? null
+  const suggestions = answered?.value?.suggestions ?? []
+  const matchExpression = answered?.value?.expression ?? null
   const overflowed = found.length > SESSION_DISPLAY_LIMIT
   const chainOf = useMemo(() => chainIds(snapshot), [snapshot])
   const own = Math.min(found.length, SESSION_DISPLAY_LIMIT)
@@ -307,6 +312,21 @@ export function useSessions(
   const [selectedState, setSelectedState] = useState(() => restoreSelection(
     rows.map(row => row.uid), initial?.selectedUid ?? null, initial?.selectedIndex ?? 0,
   ))
+  // Rows from another reading of the index: the cursor stays on its session, or
+  // else on the conversation it belongs to, or else at its height in the list.
+  const from = backgroundSearch && queryText && answered ? answered.request.snapshot : snapshot
+  const [drawn, setDrawn] = useState({ rows, from })
+  const [lost, setLost] = useState(0)
+  if (drawn.rows !== rows) {
+    setDrawn({ rows, from })
+    const uid = drawn.rows[clampSelection(selectedState, drawn.rows.length)]?.uid
+    if (drawn.from !== from && uid !== undefined && rows.length) {
+      const same = rows.findIndex(row => row.uid === uid)
+      const at = same >= 0 || !snapshot.some(ref => ref.uid === uid) ? same : rows.findIndex(row => chainOf(row.uid) === chainOf(uid))
+      setSelectedState(at >= 0 ? at : clampSelection(selectedState, rows.length))
+      if (at < 0) setLost(count => count + 1)
+    }
+  }
   const rowsRef = useRef(rows)
   rowsRef.current = rows
   const selected = clampSelection(selectedState, rows.length)
@@ -385,5 +405,5 @@ export function useSessions(
     ...options(value,f),limit:1,
   }).length,[db,queryConfig,snapshot,options])
   return {rows,suggestions,backgroundSearch,searchPending,searchError,matchEvidence,matchExpression,requestEvidence,overflowed,text,queryText,pending,settle,setText,scope,setScope,toggleScope,projects,projectIndex,folded,chainOf,scopeRefs,own,stepProject,client,setClient,clientCycle,cycleClient,
-    timePreset,activeTimeRange,cycleTimePreset,clearTimePreset,selected,setSelected,move,filters,applyFilters,snapshot,countMatches}
+    timePreset,activeTimeRange,cycleTimePreset,clearTimePreset,selected,lost,setSelected,move,filters,applyFilters,snapshot,countMatches}
 }

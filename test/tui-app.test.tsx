@@ -643,124 +643,12 @@ test('runPick tears Ink and the database down before checking and running the pl
       expect(value).toEqual(plan)
       return 17
     },
-    openScreen: plainScreen, consentFits: () => true,
+    openScreen: plainScreen, consentFits: () => true, indexOutdated: () => false, startRefresh: () => () => {},
     ensureIndex: async () => { throw new Error('index already exists') },
     error: () => { throw new Error('unexpected error output') },
   }
   expect(await runPick(deps)).toBe(17)
   expect(events).toEqual(['wait', 'unmount', 'close', 'check', 'run'])
-})
-
-test('runPick reindexes and reopens the index when the picker asks for it, then continues', async () => {
-  const events: string[] = []
-  let mounts = 0
-  const db = { close: () => { events.push('close') } } as unknown as IndexDb
-  const deps: PickDependencies = {
-    isTTY: () => true,
-    needsConsent: () => false,
-    indexExists: () => true,
-    indexPath: () => '/index.db',
-    indexedAt: () => undefined,
-    loadConfig: () => DEFAULT_CONFIG,
-    buildAdapters: () => ({ adapters, diagnostics: [] }),
-    openDb: () => { events.push('open'); return db },
-    cwd: () => '/home/dev/work/proj',
-    now: () => NOW,
-    mount: (props) => {
-      mounts += 1
-      const thisMount = mounts
-      return {
-        waitUntilExit: async () => {
-          events.push(`wait${thisMount}`)
-          if (thisMount === 1) props.onReindex?.()
-        },
-        unmount: () => { events.push(`unmount${thisMount}`) },
-      }
-    },
-    checkPlan: () => { throw new Error('nothing was ever selected') },
-    runPlan: async () => { throw new Error('nothing was ever selected') },
-    openScreen: plainScreen, consentFits: () => true,
-    ensureIndex: async () => { events.push('reindex'); return 0 },
-    error: () => { throw new Error('unexpected error output') },
-  }
-  expect(await runPick(deps)).toBe(0)
-  expect(mounts).toBe(2)
-  expect(events).toEqual(['open', 'wait1', 'unmount1', 'close', 'reindex', 'open', 'wait2', 'unmount2', 'close'])
-})
-
-test('a manual reindex that changes nothing on disk still reads as fresh on the remount', async () => {
-  // A real reindex that finds nothing new never touches the index file's mtime,
-  // so trusting that mtime after a reindex the user just asked for would leave
-  // the status line calling a just-refreshed index stale forever. The moment
-  // the refresh completed has to stand in for it instead.
-  let mounts = 0
-  const indexedAtSeen: (number | undefined)[] = []
-  const db = { close: () => {} } as unknown as IndexDb
-  const deps: PickDependencies = {
-    isTTY: () => true,
-    needsConsent: () => false,
-    indexExists: () => true,
-    indexPath: () => '/index.db',
-    indexedAt: () => NOW - 999 * 3_600_000,
-    loadConfig: () => ({ ...DEFAULT_CONFIG, autoReindexAfterHours: 24_000 }),
-    buildAdapters: () => ({ adapters, diagnostics: [] }),
-    openDb: () => db,
-    cwd: () => '/home/dev/work/proj',
-    now: () => NOW,
-    mount: (props) => {
-      mounts += 1
-      const thisMount = mounts
-      indexedAtSeen.push(props.indexedAt)
-      return {
-        waitUntilExit: async () => { if (thisMount === 1) props.onReindex?.() },
-        unmount: () => {},
-      }
-    },
-    checkPlan: () => { throw new Error('nothing was ever selected') },
-    runPlan: async () => { throw new Error('nothing was ever selected') },
-    openScreen: plainScreen, consentFits: () => true,
-    ensureIndex: async () => 0,
-    error: () => { throw new Error('unexpected error output') },
-  }
-  expect(await runPick(deps)).toBe(0)
-  expect(indexedAtSeen).toEqual([NOW - 999 * 3_600_000, NOW])
-})
-
-test('a failed manual reindex recovers the readable index and reports failure', async () => {
-  const messages: string[] = []
-  let mounts = 0
-  const notices: (string | undefined)[] = []
-  const ages: (number | undefined)[] = []
-  const db = { close: () => {} } as unknown as IndexDb
-  const deps: PickDependencies = {
-    isTTY: () => true,
-    needsConsent: () => false,
-    indexExists: () => true,
-    indexPath: () => '/index.db',
-    indexedAt: () => NOW - 7 * 3_600_000,
-    loadConfig: () => ({ ...DEFAULT_CONFIG, autoReindexAfterHours: 24_000 }),
-    buildAdapters: () => ({ adapters, diagnostics: [] }),
-    openDb: () => db,
-    cwd: () => '/home/dev/work/proj',
-    now: () => NOW,
-    mount: (props) => {
-      notices.push(props.initialNotice)
-      ages.push(props.indexedAt)
-      return ({
-      waitUntilExit: async () => { if (++mounts === 1) props.onReindex?.() },
-      unmount: () => {},
-    }) },
-    checkPlan: () => { throw new Error('nothing was ever selected') },
-    runPlan: async () => { throw new Error('nothing was ever selected') },
-    openScreen: plainScreen, consentFits: () => true,
-    ensureIndex: async () => { throw new Error('disk full') },
-    error: (value) => { messages.push(value) },
-  }
-  expect(await runPick(deps)).toBe(0)
-  expect(messages).toEqual([])
-  expect(notices).toEqual([undefined, 'Refresh failed: disk full; continuing with the existing index'])
-  expect(ages).toEqual([NOW - 7 * 3_600_000, NOW - 7 * 3_600_000])
-  expect(mounts).toBe(2)
 })
 
 test('runPick handles non-TTY, missing index, mount failures and exits without a selection', async () => {
@@ -1297,7 +1185,7 @@ function launchingDeps(overrides: Partial<PickDependencies> = {}): PickDependenc
     },
     checkPlan: () => ({ ok: true }),
     runPlan: async () => 0,
-    openScreen: plainScreen, consentFits: () => true,
+    openScreen: plainScreen, consentFits: () => true, indexOutdated: () => false, startRefresh: () => () => {},
     ensureIndex: async () => { throw new Error('index already exists') },
     error: (text) => { throw new Error(`unexpected error output: ${text}`) },
     ...overrides,

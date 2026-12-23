@@ -61,3 +61,33 @@ test('a session that can no longer be read is titled from the index in the same 
     expect(db.getRef('x:1')).toMatchObject({ title: 'old question', missing: false, fingerprint: 'old' })
   } finally { db.close() }
 })
+
+test('a reread under new rules that stops halfway goes on with the rest', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'nekyia-restate-'))
+  const db = IndexDb.open(join(dir, 'index.db'))
+  try {
+    const read: string[] = []
+    let stopAfter = Infinity
+    const refs = ['a', 'b', 'c'].map((id): SessionRef => ({ uid: `claude:${id}`, client: 'claude', nativeId: id, cwd: '/w', gitBranch: null, title: id, startedAt: 1, endedAt: 2, turns: 1, parentNativeId: null, tier: 'resume', origin: 'manifest', sourcePaths: [], fingerprint: 'same' }))
+    const adapter = {
+      id: 'claude', manifest: { id: 'claude' }, detect: () => true, discover: async () => ({ refs, diagnostics: [], authoritative: true }),
+      hydrate: async (ref: SessionRef) => {
+        if (read.length >= stopAfter) throw new Error('stopped')
+        read.push(ref.nativeId); return { ref, prompts: ['p'], prose: [], files: [], truncated: false }
+      },
+    } as unknown as Adapter
+    const run = () => reindexWith(db, DEFAULT_CONFIG, { adapters: [adapter], diagnostics: [] }, { quiet: true })
+    await run()
+    expect(read.splice(0)).toHaveLength(3)
+    await run()
+    expect(read).toHaveLength(0)
+    db.setExtraction('claude', 'old rules')
+    stopAfter = 1
+    await run()
+    const first = read.splice(0)
+    expect(first).toHaveLength(1)
+    stopAfter = Infinity
+    await run()
+    expect([...first, ...read].sort()).toEqual(['a', 'b', 'c'])
+  } finally { db.close(); rmSync(dir, { recursive: true, force: true }) }
+})

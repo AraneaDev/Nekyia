@@ -25,9 +25,13 @@ The estimate starts after at least two seconds and five completed sessions. It c
 
 ## Refresh later
 
-A fresh index opens directly in the picker. By default Nekyia checks for changes when the index is at least an hour old. Set `autoReindexAfterHours` in the [configuration file](./privacy.md) to change the interval. Zero checks on each launch when the index age is known.
+The picker opens right away on the index you have. When that index is at least an hour old, Nekyia looks for changes in the background while you browse, search or resume. The header shows how far it is. All changes then appear at once: new sessions get a green dot and your cursor stays on the same session. If you have the history or a menu open, the new list waits until you close it.
 
-Press **Ctrl+R** for an immediate refresh. Nekyia restores the query, filters, selection and reader position where possible. If the selected result disappears, the nearest match becomes active. Use `nek index --rebuild` to reread every available transcript.
+Set `autoReindexAfterHours` in the [configuration file](./privacy.md) to change the interval. Zero checks on each launch when the index age is known.
+
+Press **Ctrl+R** to refresh now. If a refresh fails, you keep working with the index you had. Quitting or resuming a session stops the refresh. Nekyia keeps what it already read and continues with the rest the next time.
+
+You see the indexing screen on the first run, and once after an update that changes the format of the index. Use `nek index --rebuild` to reread every available transcript.
 
 [Find your first session →](./search.md)
 

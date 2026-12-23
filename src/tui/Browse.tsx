@@ -14,7 +14,7 @@ import { ProjectSidebar, ProjectStrip, type ProjectCount } from './Projects'
 import type { RichLine } from './rich-text'
 import { sessionCards, type Cards } from './summary'
 import { ellipsizedDisplayText, MAX_DISPLAY_COLUMNS } from './text'
-import { panel, quiet, ruled, warning } from './theme'
+import { accent, panel, quiet, ruled, warning } from './theme'
 
 /** Everything the browse view draws. It holds no state of its own. */
 export interface BrowseProps {
@@ -35,6 +35,10 @@ export interface BrowseProps {
   bookmarks: ReadonlySet<string>
   detail: SessionDetail | null
   evidence: MatchEvidence | null
+  /** Sessions the last refresh brought. */
+  fresh?: ReadonlySet<string>
+  /** How far a running refresh is, from 0 to 1; null when there is none. */
+  progress?: number | null
   /** What enter would do, or why it cannot. */
   launch: { text: string; problem: boolean }
   projects: readonly ProjectCount[]
@@ -59,6 +63,14 @@ function Gap({ rows, columns }: { rows: number; columns: number }) {
 /** A row between two parts of the screen, drawn as a line where there are no backgrounds. */
 function Between({ columns }: { columns: number }) {
   return <Text {...ruled}>{panel ? ' ' : '─'.repeat(Math.min(MAX_DISPLAY_COLUMNS, columns))}</Text>
+}
+
+/** The row below the header while the index is refreshed: a thin line that fills up. */
+function ProgressLine({ part, columns, margin }: { part: number; columns: number; margin: number }) {
+  const width = Math.max(0, Math.min(MAX_DISPLAY_COLUMNS, columns) - 2 * margin)
+  // A line without a beginning would look like a border.
+  const done = Math.min(width, Math.max(Math.ceil(width / 40), Math.floor(width * part)))
+  return <Text>{' '.repeat(margin)}<Text color={accent}>{'━'.repeat(done)}</Text><Text {...ruled}>{'─'.repeat(width - done)}</Text></Text>
 }
 
 /** Columns between the edge of a card and its text, on both sides together. */
@@ -92,7 +104,7 @@ export function Browse(props: BrowseProps) {
       .map((line, index) => <Line key={index} line={line}/>)}
     {layout.figures === 'line' && <FigureLine figures={props.figures} columns={columns}/>}
     {layout.projects === 'strip' && <ProjectStrip folded={props.folded} projects={props.projects} selected={props.projectIndex} columns={columns}/>}
-    {rows >= 18 && <Between columns={columns}/>}
+    {rows >= 18 && (typeof props.progress === 'number' ? <ProgressLine part={props.progress} columns={columns} margin={margin}/> : <Between columns={columns}/>)}
     {layout.figures === 'band' && <><FigureBand figures={props.figures} columns={columns} roomy={roomy}/><Between columns={columns}/></>}
     <Box height={bodyRows} flexShrink={0} overflow="hidden" paddingX={margin}>
       {layout.projects === 'sidebar' && <>
@@ -102,7 +114,7 @@ export function Browse(props: BrowseProps) {
       {sessions.length ? <Box width={mainWidth} flexShrink={0} flexDirection="column">
         <Box height={listRows} flexShrink={0} overflow="hidden">
           <List rows={sessions} own={props.own} selected={props.selected} height={listRows} now={now} columns={mainWidth}
-            query={props.query} grouping={props.grouping} bookmarks={props.bookmarks} figuresFor={props.figuresFor} roomy={roomy}
+            query={props.query} grouping={props.grouping} bookmarks={props.bookmarks} fresh={props.fresh} figuresFor={props.figuresFor} roomy={roomy}
             narrowed={Boolean(props.projects[props.projectIndex]?.cwd)}/>
         </Box>
         {previewRows > 0 && <>

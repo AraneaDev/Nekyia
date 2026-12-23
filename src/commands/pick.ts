@@ -6,13 +6,13 @@ import { IndexDb } from '../core/db'
 import { layoutStore, settling } from '../core/layout-state'
 import { checkPlan, runPlan, type RunResult } from '../core/resume'
 import { configDir, indexPath, loadConfigChecked, type Config } from '../config'
-import { App, type AppProps } from '../tui/App'
+import { LivePicker, type LivePickerProps } from '../tui/LivePicker'
 import { SEARCH_SETTLE_MS } from '../tui/useSessions'
 import { openIndexScreen, type IndexScreen } from '../tui/index-screen'
 import { releaseTerminal } from '../tui/clipboard'
 import { boundedDisplayText, boundedErrorMessage as message } from '../tui/text'
 import type { ExecPlan } from '../types'
-import type { PickerRestore } from '../tui/state'
+import { startRefresh } from './background-refresh'
 import { adaptersForRun, runReindex } from './reindex'
 import { consentRows, needsConsent } from './firstrun'
 
@@ -60,9 +60,13 @@ export interface PickDependencies {
   loadConfig: (onError: (message: string) => void) => Config
   buildAdapters: typeof buildAdapters
   openDb(path: string): IndexDb
+  /** Whether the index has to be converted, which is not safe while the picker reads it. */
+  indexOutdated(path: string): boolean
+  /** Refreshes the index beside the picker. */
+  startRefresh: typeof startRefresh
   cwd(): string
   now(): number
-  mount(props: AppProps): PickerInstance
+  mount(props: LivePickerProps): PickerInstance
   checkPlan(plan: ExecPlan): RunResult
   runPlan(plan: ExecPlan): Promise<number>
   ensureIndex(onNotice: (message: string) => void, onError: (message: string) => void, screen: boolean): Promise<number>
@@ -76,8 +80,8 @@ export interface PickDependencies {
 }
 
 /** Mounts the picker on the alternate screen, so the session list never displaces the user's scrollback. */
-export function mountPicker(props: AppProps, renderer: typeof render = render): PickerInstance {
-  return renderer(React.createElement(App, props), {
+export function mountPicker(props: LivePickerProps, renderer: typeof render = render): PickerInstance {
+  return renderer(React.createElement(LivePicker, props), {
     alternateScreen: true,
     // History scrolling changes a viewport, not the surrounding chrome. Let
     // Ink patch only the changed terminal rows instead of erasing and
@@ -120,6 +124,9 @@ const defaults: PickDependencies = {
   buildAdapters,
   /** Opens the index database for reading. */
   openDb: (path) => IndexDb.openReadonly(path),
+  /** An index that cannot be read is reported when it is opened. */
+  indexOutdated: (path) => { try { return IndexDb.isOutdated(path) } catch { return false } },
+  startRefresh,
   /** Returns the current working directory. */
   cwd: () => process.cwd(),
   /** Returns the current timestamp in milliseconds. */
@@ -138,8 +145,11 @@ const defaults: PickDependencies = {
   },
   /** Outputs an error message to stderr. */
   error: (message) => { console.error(message) },
-  /** Reads the last modification time of the index file. */
+  /** Reads when a refresh was last finished. Older versions recorded only the date of the file. */
   indexedAt: (path) => {
+    try {
+      return IndexDb.refreshedAt(path) ?? statSync(path).mtimeMs
+    } catch { /* The date of the file may still be readable. */ }
     try {
       return statSync(path).mtimeMs
     } catch {
@@ -193,42 +203,36 @@ async function runLifecycle(deps: PickDependencies, terminal: IndexTerminal): Pr
 
   const path = deps.indexPath()
   let requiresSetup: boolean
-  let staleIndexAt: number | undefined
+  let refreshOnOpen = false
+  let indexedAt: number | undefined
+  let outdated = false
   try {
     requiresSetup = deps.needsConsent() || !deps.indexExists(path)
-    // Config defaults to a one-hour refresh threshold. An unreadable age is
-    // left alone rather than guessed at, matching the picker's status line.
     if (!requiresSetup) {
+      indexedAt = deps.indexedAt(path)
+      requiresSetup = outdated = deps.indexOutdated(path)
+      // Config defaults to a one-hour refresh threshold. An unreadable age is
+      // left alone rather than guessed at, matching the picker's status line.
       const threshold = deps.loadConfig(terminal.error).autoReindexAfterHours
-      const indexedAt = threshold === undefined ? undefined : deps.indexedAt(path)
-      if (threshold !== undefined && indexedAt !== undefined
-        && deps.now() - indexedAt >= threshold * 3_600_000) {
-        staleIndexAt = indexedAt
-        requiresSetup = true
-      }
+      refreshOnOpen = !outdated && threshold !== undefined && indexedAt !== undefined
+        && deps.now() - indexedAt >= threshold * 3_600_000
     }
   } catch (error) {
     terminal.error(`could not inspect first-run state: ${message(error)}`)
     return 1
   }
-  // A run that leaves every session already up to date never rewrites the
-  // index file, so its mtime can survive a reindex untouched. The moment a
-  // requested refresh actually completes is what "how old is this" means from
-  // here on, not whatever `indexedAt` still reads off a file that had nothing
-  // new to write.
   const layout = settling(layoutStore(configDir()))
   let initialNotice: string | undefined
-  let refreshedAt: number | undefined
   if (requiresSetup) {
     let code: number
     try {
       const screen = mayUseIndexScreen(deps)
       if (screen) terminal.enter()
       code = await deps.ensureIndex(notice => { initialNotice = notice }, terminal.error, screen)
-      if (code === 0) refreshedAt = deps.now()
+      if (code === 0) indexedAt = deps.now()
     } catch (error) {
       terminal.error(`could not build the session index: ${message(error)}`)
-      if (staleIndexAt === undefined) return 1
+      if (!outdated) return 1
       code = 1
       initialNotice = `Refresh failed: ${message(error)}`
     }
@@ -261,9 +265,17 @@ async function runLifecycle(deps: PickDependencies, terminal: IndexTerminal): Pr
     }
   }
 
+  const open = new Set<IndexDb>()
+  const source = {
+    /** Opens the index as it is now. */
+    open: (): IndexDb => { const db = deps.openDb(path); open.add(db); return db },
+    /** Closes an index once, whoever asks first. */
+    close: (db: IndexDb): void => { if (open.delete(db)) db.close() },
+    refresh: deps.startRefresh,
+  }
   let db: IndexDb
   try {
-    db = deps.openDb(path)
+    db = source.open()
   } catch (error) {
     terminal.error(`could not open the session index: ${message(error)}`)
     return 1
@@ -273,94 +285,50 @@ async function runLifecycle(deps: PickDependencies, terminal: IndexTerminal): Pr
   let pending: ExecPlan | null = null
   let pendingCopy: Promise<void> | null = null
   let lifecycleError: unknown
-  let lastState: PickerRestore | undefined
-  let knownIndexedAt = refreshedAt
-  let capturedAge = false
-  /** Capture an immutable transient snapshot; no picker state is written to disk. */
-  const captureState = (state: PickerRestore): void => { lastState = structuredClone(state) }
-  // A manual reindex exits the picker rather than refreshing in place: Ink owns
-  // its frame, and `ensureIndex`'s progress output positions its own cursor, so
-  // the two cannot share one. Progress gets the indexing screen instead. Closing and reopening the
-  // index around it is what lets the same `mount` be asked for again with a
-  // fresh `indexedAt`, instead of duplicating the picker's own lifecycle here.
-  for (;;) {
-    let reindexRequested = false
+  try {
+    // A setup that ended with errors may still have written the index.
+    indexedAt ??= deps.indexedAt(path)
+    const cfg = deps.loadConfig(terminal.error)
+    const { adapters } = deps.buildAdapters()
+    // Last thing before Ink takes over, so the shell never shows in between.
+    terminal.leave()
+    picker = deps.mount({
+      source,
+      refreshOnOpen,
+      db,
+      cfg,
+      adapters,
+      cwd: deps.cwd(),
+      now: deps.now(),
+      clock: deps.now,
+      indexedAt,
+      initialNotice,
+      searchSettleMs: SEARCH_SETTLE_MS,
+      layoutStore: layout.store,
+      /** Captures the chosen execution plan and optional copy task when the user selects a session. */
+      onExec: (plan, copy) => {
+        if (pending) return
+        pending = plan
+        pendingCopy = copy ?? null
+      },
+    })
+    await picker.waitUntilExit()
+    await layout.settled()
+  } catch (error) {
+    lifecycleError = error
+  } finally {
+    // Unmounting also stops a refresh that is still running.
     try {
-      if (!capturedAge) {
-        knownIndexedAt = refreshedAt ?? staleIndexAt ?? deps.indexedAt(path)
-        capturedAge = true
-      }
-      const cfg = deps.loadConfig(terminal.error)
-      const { adapters } = deps.buildAdapters()
-      // Last thing before Ink takes over, so the shell never shows in between.
-      terminal.leave()
-      picker = deps.mount({
-        db,
-        cfg,
-        adapters,
-        cwd: deps.cwd(),
-        now: deps.now(),
-        clock: deps.now,
-        indexedAt: knownIndexedAt,
-        initialState: lastState,
-        onStateChange: captureState,
-        initialNotice,
-        searchSettleMs: SEARCH_SETTLE_MS,
-        layoutStore: layout.store,
-        /** Captures the chosen execution plan and optional copy task when the user selects a session. */
-        onExec: (plan, copy) => {
-          if (pending) return
-          pending = plan
-          pendingCopy = copy ?? null
-        },
-        /** Marks a manual reindex requested, so the loop refreshes the index instead of exiting. */
-        onReindex: () => { reindexRequested = true },
-      })
-      await picker.waitUntilExit()
-      await layout.settled()
+      picker?.unmount()
     } catch (error) {
-      lifecycleError = error
-    } finally {
+      lifecycleError ??= error
+    }
+    for (const one of [...open]) {
       try {
-        picker?.unmount()
+        source.close(one)
       } catch (error) {
         lifecycleError ??= error
       }
-      try {
-        db.close()
-      } catch (error) {
-        lifecycleError ??= error
-      }
-    }
-
-    if (lifecycleError || pending || !reindexRequested) break
-
-    initialNotice = undefined
-    let refreshFailure: string | undefined
-    try {
-      const screen = mayUseIndexScreen(deps)
-      if (screen) terminal.enter()
-      const code = await deps.ensureIndex(notice => { initialNotice = notice }, terminal.error, screen)
-      if (code === 0) knownIndexedAt = deps.now()
-      else refreshFailure = `Refresh failed (exit ${code})`
-    } catch (error) {
-      refreshFailure = `Refresh failed: ${message(error)}`
-    }
-    // Failed indexing can leave the previous readable index intact. Reopen it
-    // before deciding the command has failed, preserving state and its old age.
-    try {
-      db = deps.openDb(path)
-    } catch (error) {
-      terminal.error(`${refreshFailure ? `${refreshFailure}; ` : ''}could not reopen a readable session index: ${message(error)}`)
-      return 1
-    }
-    if (refreshFailure) initialNotice = `${refreshFailure}; continuing with the existing index`
-    if (lastState?.reader && !db.getRef(lastState.reader.anchor.uid)) {
-      lastState = { ...lastState, reader: null }
-      initialNotice = [initialNotice, 'Reader session no longer available; returned to browse'].filter(Boolean).join(' · ')
-    }
-    if (lastState?.selectedUid && !db.getRef(lastState.selectedUid)) {
-      initialNotice = [initialNotice, 'Selected session no longer matches; restored nearest result'].filter(Boolean).join(' · ')
     }
   }
 

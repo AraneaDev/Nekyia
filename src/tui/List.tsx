@@ -107,6 +107,8 @@ function boundedSelection(selected: number, total: number): number {
 /** One rendered session row, given the width it must fill and the query to light inside it. */
 export interface ListRowProps {
   bookmarked?: boolean
+  /** Whether the last refresh brought this session. */
+  fresh?: boolean
   row: Row
   index: number
   active: boolean
@@ -189,7 +191,7 @@ function promptCell(prompts: number | null, columns: number): [string, string] {
 }
 
 /** Draws one session as a row of the table. */
-export function DefaultListRow({ row, index, active, now, columns, query, onThumb, bookmarked, layout, figures }: ListRowProps) {
+export function DefaultListRow({ row, index, active, now, columns, query, onThumb, bookmarked, fresh, layout, figures }: ListRowProps) {
   const client = boundedDisplayText(row.clientLabel ?? row.client, 9) || '?'
   const project = boundedProjectName(row.cwd, Math.max(1, layout.project))
   const suffix = `${bookmarked ? ' ★' : ''}${row.collapsed ? `  +${row.collapsed}` : ''}`
@@ -197,12 +199,15 @@ export function DefaultListRow({ row, index, active, now, columns, query, onThum
   // Text the session does not contain must not look like a match.
   const [before, hit, after] = matchSpans(title, row.title ? query : '')
   const age = ageEmphasis(row.endedAt, now)
+  const span = relTime(row.endedAt, now)
+  const dot = fresh && Bun.stringWidth(span) < 4
   const faint = active ? quietSelected : quiet
   const word = ' '.repeat(layout.gap)
   const [bar, prompts] = figures ? promptCell(figures.prompts, layout.prompts) : ['', '']
   return <Text wrap="truncate-end" {...(active ? { color: selectedText, backgroundColor: selection } : index % 2 ? { backgroundColor: zebra } : {})}>
     <Gutter active={active} onThumb={onThumb}/>
-    <Text {...(age.dim ? faint : {})} bold={age.bold}>{relTime(row.endedAt, now).padStart(4)}</Text>{'  '}
+    {dot && <Text color={accent}>●</Text>}
+    <Text {...(age.dim ? faint : {})} bold={age.bold}>{span.padStart(dot ? 3 : 4)}</Text>{'  '}
     {/* A client that cannot resume is dimmed: it says how live the session is without another symbol to learn. */}
     <Text {...(row.tier === 'resume' ? { color: clientColor(client) } : clientPalette[client] ? faint : { color: clientColor(client), dimColor: true })}>{padColumns(client, 9)}</Text>{' '}
     {layout.project > 0 && <><Text color={projectColor(project) && secondary} {...(projectColor(project) ? {} : faint)}>{padColumns(project, layout.project)}</Text>{word}</>}
@@ -243,11 +248,13 @@ function TableHead({ layout, grouping }: { layout: TableColumns; grouping: Group
  */
 export const List = React.memo(function List({
   rows, own = rows.length, selected, height, now, columns = 92, query = '', grouping = 'day',
-  rowComponent: RowComponent = DefaultListRow, bookmarks, narrowed = false, figuresFor, roomy = false,
+  rowComponent: RowComponent = DefaultListRow, bookmarks, fresh, narrowed = false, figuresFor, roomy = false,
 }: {
   /** Whether to keep a row clear above and below the names of the columns. */
   roomy?: boolean
   bookmarks?: ReadonlySet<string>
+  /** Sessions the last refresh brought, which get a dot. */
+  fresh?: ReadonlySet<string>
   rows: Row[]
   /** How many of the rows belong to the chosen project; the others follow below a heading. */
   own?: number
@@ -291,7 +298,7 @@ export const List = React.memo(function List({
         </Text>
         const row = rows[line.index]!
         return <RowComponent
-          key={row.uid} bookmarked={bookmarks?.has(row.uid)} row={row} index={line.index}
+          key={row.uid} bookmarked={bookmarks?.has(row.uid)} fresh={fresh?.has(row.uid)} row={row} index={line.index}
           active={line.index === active} now={now} columns={columns} query={query}
           onThumb={onThumb} layout={layout} figures={figures?.get(row.uid)}
         />
