@@ -27,6 +27,19 @@ export function searchableText(text: string): string {
   return result
 }
 
+const HARNESS_START = new RegExp(
+  `^(?:# AGENTS\\.md instructions for |Another Claude session sent a message:|<(?:${ENVELOPES.join('|')}|task-notification)>)`, 'u',
+)
+
+/**
+ * Whether text already passed through `searchableText` still opens with harness
+ * text: a block cut off before its closing tag, or a message from an agent that
+ * was indexed before those were told apart from prompts.
+ */
+export function startsWithHarnessText(text: string): boolean {
+  return HARNESS_START.test(text)
+}
+
 /** Legacy facets have no message boundaries; standalone harness records split searchable segments. */
 export function* legacySearchTurns(role: DialogueTurn['role'], text: string): Generator<DialogueTurn> {
   const tags = ENVELOPES.join('|')

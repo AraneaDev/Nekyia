@@ -2,7 +2,7 @@ import Database from 'bun:sqlite'
 import { lstatSync, mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { DialogueTurn, SessionDoc, SessionRef } from '../types'
-import { legacySearchTurns, searchableText, writePassages, writeTitlePassages } from './passages'
+import { legacySearchTurns, writePassages, writeTitlePassages } from './passages'
 import { titleFromPrompts } from './title'
 
 /**
@@ -1264,26 +1264,27 @@ export class IndexDb {
   }
 
   /**
-   * Titles sessions whose source is gone from the prompts the index still
-   * holds, and returns how many it titled.
+   * Titles sessions from the prompts the index still holds, and returns how
+   * many it titled.
    *
-   * Hydration does this for every session it can read, but these have nothing
-   * left to read. Only the opening prompts are looked at, and only their start.
+   * Hydration does this for every session it can read. What is left are
+   * sessions whose source is gone or could not be read. Only the opening
+   * prompts are looked at, and only their start.
    */
   fillMissingTitles(): number {
-    const untitled = this.db.query('SELECT uid FROM session WHERE missing = 1 AND title IS NULL')
+    const untitled = this.db.query('SELECT uid FROM session WHERE title IS NULL')
       .all() as Array<{ uid: string }>
     const turns = this.db.query(`
-      SELECT substr(text, 1, 8192) AS text FROM session_turn
+      SELECT substr(text, 1, 65536) AS text FROM session_turn
       WHERE uid = ? AND role = 'user' ORDER BY ordinal LIMIT 20
     `)
-    const grouped = this.db.query('SELECT substr(prompts, 1, 8192) AS text FROM session_text WHERE uid = ?')
+    const grouped = this.db.query('SELECT substr(prompts, 1, 65536) AS text FROM session_text WHERE uid = ?')
     let filled = 0
     this.db.transaction(() => {
       for (const { uid } of untitled) {
         const stored = turns.all(uid) as Array<{ text: string }>
         const prompts = stored.length ? stored : grouped.all(uid) as Array<{ text: string }>
-        const title = titleFromPrompts(prompts.map(prompt => searchableText(prompt.text)))
+        const title = titleFromPrompts(prompts.map(prompt => prompt.text))
         if (title === null) continue
         this.db.query('UPDATE session SET title = ? WHERE uid = ?').run(title, uid)
         this.db.query('UPDATE session_text SET title = ? WHERE uid = ?').run(title, uid)

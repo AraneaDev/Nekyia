@@ -4,9 +4,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { reindexWith } from '../src/commands/reindex'
 import { DEFAULT_CONFIG } from '../src/config'
-import { buildAdapter } from '../src/core/adapter'
+import { buildAdapter, type Adapter } from '../src/core/adapter'
 import { IndexDb } from '../src/core/db'
 import { validateManifest } from '../src/manifests/load'
+import type { SessionRef } from '../src/types'
 
 test('an index run titles a session whose transcript was deleted, once', async () => {
   const root = mkdtempSync(join(tmpdir(), 'nekyia-titles-'))
@@ -41,4 +42,22 @@ test('an index run titles a session whose transcript was deleted, once', async (
     db.close()
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+test('a session that can no longer be read is titled from the index in the same run', async () => {
+  const db = IndexDb.open(':memory:')
+  const ref: SessionRef = {
+    uid: 'x:1', client: 'x', nativeId: '1', cwd: '/p', gitBranch: null, title: null, startedAt: 1, endedAt: 2, turns: 1,
+    parentNativeId: null, tier: 'search', origin: 'manifest', sourcePaths: ['/gone'], fingerprint: 'old',
+  }
+  db.upsertHydrated({ ref, prompts: ['old question'], prose: [], files: [], truncated: false })
+  const broken: Adapter = {
+    id: 'x', manifest: {} as Adapter['manifest'], detect: () => true, plan: () => null,
+    discover: async () => ({ refs: [{ ...ref, fingerprint: 'new' }], diagnostics: [], authoritative: false }),
+    hydrate: async () => { throw new Error('unreadable') },
+  }
+  try {
+    await reindexWith(db, DEFAULT_CONFIG, { adapters: [broken], diagnostics: [] }, { quiet: true })
+    expect(db.getRef('x:1')).toMatchObject({ title: 'old question', missing: false, fingerprint: 'old' })
+  } finally { db.close() }
 })
