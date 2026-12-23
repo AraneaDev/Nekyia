@@ -13,12 +13,20 @@
  * times are shifted to the moment of capture, so the ages on screen, and so
  * the media itself, come out the same on every run.
  */
-import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const root = join(import.meta.dir, '..')
 const fixture = join(root, 'test', 'fixtures', 'demo')
 const ANCHOR = Date.parse('2026-01-15T12:00:00.000Z')
+
+/** A directory only this user can write to, removed when the script ends. */
+export function privateWork(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'nekyia-media-'))
+  process.on('exit', () => { rmSync(dir, { recursive: true, force: true }) })
+  return dir
+}
 
 /** This checkout's entry point, so a capture never depends on a global install. */
 export const nekyia = join(root, 'bin', 'nekyia.mjs')
@@ -89,6 +97,6 @@ export function prepareSandbox(dir: string): Sandbox {
  * a tmux pane about to launch the picker.
  */
 export function shellSetup(sandbox: Sandbox): string {
-  const exports = Object.entries(sandbox).map(([key, value]) => `${key}=${value}`).join(' ')
+  const exports = Object.entries(sandbox).map(([key, value]) => `${key}='${value.replaceAll("'", "'\\''")}'`).join(' ')
   return `unset NO_COLOR; export COLORTERM=truecolor FORCE_COLOR=3 LANG=C.UTF-8 ${exports} PS1='$ '; nek() { bun ${nekyia} "$@"; }; clear`
 }

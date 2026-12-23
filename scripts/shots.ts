@@ -16,11 +16,11 @@
  */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { prepareSandbox, shellSetup, workDirectory, type Sandbox } from './demo-sandbox'
+import { prepareSandbox, privateWork, shellSetup, workDirectory, type Sandbox } from './demo-sandbox'
 
 const root = join(import.meta.dir, '..')
 const media = join(root, 'docs', 'media')
-const work = '/tmp/nekyia-shots'
+const work = privateWork()
 const SESSION = 'nekyia-shots'
 
 interface Shot {
@@ -169,7 +169,7 @@ if (!Bun.spawnSync(['which', 'tmux']).success) {
 
 mkdirSync(media, { recursive: true })
 console.log('indexing the demo fixture')
-const sandbox = prepareSandbox(work)
+const sandbox = prepareSandbox(join(work, 'sandbox'))
 
 for (const shot of chosen) capture(shot, sandbox)
 console.log(`\nwrote ${chosen.length} shot(s) to docs/media`)
