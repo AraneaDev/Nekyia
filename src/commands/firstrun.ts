@@ -364,12 +364,12 @@ function consentText(plan: PlanRow[]): string {
 /**
  * Rows the consent screen takes in a terminal of this size, wrapping included.
  *
- * Counting sessions walks every source, so this leaves the counts out. They
- * stay inside a padded column and do not change the height in practice.
+ * Counting sessions walks every source, so this assumes the longest labels the
+ * counts can produce. It may be a row or two high, but never too low.
  */
 export function consentRows(adapters: Adapter[], columns: number, rows: number): number {
   const plan = plannedClients(adapters)
-    .map(({ client, shownRoots }): PlanRow => ({ client, roots: shownRoots, sessions: 0, estimate: 'estimated' }))
+    .map(({ client, shownRoots }): PlanRow => ({ client, roots: shownRoots, sessions: 999_999, estimate: 'at-least' }))
   const width = Math.max(1, columns)
   return `${consentText(plan)}${CONSENT_QUESTION}`.split('\n')
     .reduce((sum, line) => sum + Math.max(1, Math.ceil(Bun.stringWidth(line) / width)), wordmark(columns, rows).length)
