@@ -204,6 +204,65 @@ test('a match in the title, which shows above the conversation, is not called mi
   view.unmount()
 })
 
+test('what shows can be found, and what does not show cannot', () => {
+  const { turns } = readerTurns([{ ordinal: 1, role: 'assistant', text: 'Change **the gateway** now, do **not** wait\n\n- first item\n- second item\n\n```typescript\nconst a = 1\n```\n\n| a | b |\n|--|--|\n| one | two |' }])
+  for (const text of ['the gateway now', 'do not wait', 'second item', 'const a', 'one']) {
+    const hits = findHistory(turns, text)
+    expect([text, hits.length]).toEqual([text, 1])
+    for (const columns of [14, 60]) {
+      const lines = buildHistoryLines(turns, columns)
+      const row = hitRowsOf(lines, hits)[0]!
+      expect(litLine(lines[row]!, hits, hits[0]).some(part => part.tone === 'hit')).toBe(true)
+      expect(lines.flatMap(line => litLine(line, hits, hits[0])).filter(part => part.tone === 'hit').map(part => part.text).join('').replaceAll(' ', '')).toBe(text.replaceAll(' ', ''))
+    }
+  }
+  for (const text of ['typescript', '--', '**', '- second', 'one two']) expect([text, findHistory(turns, text)]).toEqual([text, []])
+})
+
+test('a long line is searched as one, also where it wraps', () => {
+  const { turns } = readerTurns([{ ordinal: 1, role: 'assistant', text: `${'word '.repeat(300)}end ${'x'.repeat(1200)}y` }])
+  expect(findHistory(turns, 'word word')).toHaveLength(150)
+  expect(findHistory(turns, 'word end')).toHaveLength(1)
+  expect(findHistory(turns, 'xy')).toHaveLength(1)
+})
+
+test('a history without separate turns lights its hits too', async () => {
+  const { view, frame } = open({ detail: { ...detailOf([]), ordered: false, latestUser: 'find the tenant budget', latestReply: 'tenant is done' } })
+  await tick()
+  const lines = buildHistoryLines([{ ordinal: -1, role: 'user', text: 'the tenant', label: 'PROMPT TEXT' }], 40).map(line => ({ ...line, ordinal: null, legacyOrdinal: -1 }))
+  expect(lines.flatMap(line => litLine(line, [{ ordinal: -1, start: 4, end: 10 }], undefined)).filter(part => part.tone === 'found')).toHaveLength(1)
+  view.stdin.write('\u0006'); await tick(); view.stdin.write('tenant'); await tick()
+  expect(frame()).toContain('hit 1 of 2')
+  view.unmount()
+})
+
+test('a prompt stored three times shows once, and one that is only marks keeps its number', () => {
+  const same = [0, 1, 2].map(ordinal => ({ ordinal, role: 'user', text: 'the same question again' }))
+  expect(readerTurns(same).turns.map(turn => [turn.ordinal, turn.number])).toEqual([[2, 1]])
+  const { turns } = readerTurns([{ ordinal: 1, role: 'user', text: '```\n```' }, { ordinal: 2, role: 'assistant', text: 'ok' }, { ordinal: 3, role: 'user', text: 'next' }])
+  expect(promptRows(buildHistoryLines(turns, 40, true)).map(({ number }) => number)).toEqual([1, 2])
+})
+
+test('right stays where it is inside the last answer', async () => {
+  const { view, position } = open({ rows: 14, columns: 80 })
+  await tick()
+  for (let step = 0; step < 5; step++) view.stdin.write('\u001b[C')
+  view.stdin.write('\u001b[6~'); await tick()
+  const before = position().anchor
+  view.stdin.write('\u001b[C'); await tick()
+  expect(position().anchor).toEqual(before)
+  view.unmount()
+})
+
+test('vowels that are measured differently keep the panels in line', async () => {
+  const text = 'ทำงาน น้ำ คำถาม'
+  const { view, frame } = open({ detail: detailOf([{ ordinal: 1, role: 'user', text }, { ordinal: 2, role: 'assistant', text }]), columns: 170, rows: 24, session: { ...session, title: text } })
+  await tick()
+  expect(Math.max(...frame().split('\n').map(line => Bun.stringWidth(line)))).toBeLessThanOrEqual(170)
+  expect(findHistory(readerTurns([{ ordinal: 1, role: 'assistant', text }]).turns, 'คำถาม')).toEqual([{ ordinal: 1, start: 10, end: 15 }])
+  view.unmount()
+})
+
 test('every hit is found on the row that shows it, also with very many of them', () => {
   const turns = readerTurns([...talk(3), { ordinal: 20, role: 'assistant', text: 'eee eee eee eee\n'.repeat(12_000) }]).turns
   const lines = buildHistoryLines(turns, 30, true)

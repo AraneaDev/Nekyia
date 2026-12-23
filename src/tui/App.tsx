@@ -1139,7 +1139,8 @@ export function App({
       :{problem:false,label:fresh?'Start fresh':'Resume',text:fresh?'enter starts fresh with this context':resolved?.kind==='ask'?'enter asks which launcher to use':'enter resumes this session'}
     return <History {...helpProps} key={readerUid} refreshWarning={refreshWarning} detail={readSessionDetail(db,readerUid)} evidence={evidence?.uid===readerUid?evidence:null} session={ref} now={now} launch={launch}
       initial={readerState} extraLines={readerExtras} rows={terminalHeight} columns={terminalWidth} onPosition={setReaderState} onClose={close} onRefresh={requestRefresh}
-      onActions={()=>setMode('actions')} onResume={()=>{
+      // The actions are about the selected row, which a related session is not.
+      onActions={own?()=>setMode('actions'):undefined} onResume={()=>{
         close()
         if(own)submitSelection()
         else if(ref)activate(undefined,{...ref,score:0,collapsed:0})

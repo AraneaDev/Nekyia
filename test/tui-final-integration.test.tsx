@@ -91,7 +91,7 @@ test('fixture journey preserves prefix child evidence, literal find, custom filt
  view.stdin.write('ten')
  await eventually(()=>expect(view.lastFrame()).toContain('Matched related session claude:child'));capture.prefix=view.lastFrame()!
  view.stdin.write('\x0f')
- await eventually(()=>{expect(view.lastFrame()).toContain('ctrl+f Find');expect(state?.reader?.anchor.ordinal).toBe(1)});capture.reader=view.lastFrame()!
+ await eventually(()=>{expect(view.lastFrame()).toContain('ctrl+f Find');expect(state?.reader?.anchor.ordinal).toBe(1)});expect(view.lastFrame()).not.toContain('ctrl+k');capture.reader=view.lastFrame()!
  view.stdin.write('\x06');await tick();view.stdin.write('café')
  await eventually(()=>{expect(view.lastFrame()).toContain('hit 1 of 2');expect(state?.reader?.hitIndex).toBe(0)})
  view.stdin.write('\r');await eventually(()=>expect(view.lastFrame()).not.toContain('Find:'));view.stdin.write('\x1bOR')
