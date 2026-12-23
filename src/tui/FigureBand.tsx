@@ -1,11 +1,11 @@
 import React from 'react'
 import { Box } from 'ink'
 import type { ScopeFigures } from '../core/figures'
-import { barRow } from './bars'
+import { bandRows, barRow } from './bars'
 import { Line } from './Line'
 import { clientColor } from './List'
 import { cutLine, type RichLine, type Segment } from './rich-text'
-import { accent, band, clientPalette, secondary, warning } from './theme'
+import { accent, clientPalette, panel, secondary, warning } from './theme'
 
 /** A number with separators. */
 const count = (value: number): string => value.toLocaleString('en-US')
@@ -36,8 +36,8 @@ function clientNames(clients: ScopeFigures['clients'], columns: number): RichLin
   return line
 }
 
-/** What one tile says: its label, the figure, and a remark. */
-function tiles(figures: ScopeFigures, columns: number): Array<{ color: string; lines: [string, RichLine, RichLine] }> {
+/** What one tile says: its label, the figure, and a remark. The chart takes the rows of both, and any left between them and the label. */
+function tiles(figures: ScopeFigures, columns: number, chartRows: number): Array<{ color: string; label: string; lines: RichLine[] }> {
   const { counting, sessions, thisWeek, days, clients, prompts, files, busiest } = figures
   /** The figure of a tile, or why there is none. */
   const big = (value: string | null): RichLine => [value === null ? { text: counting ? COUNTING : 'not recorded', tone: 'dim' } : { text: value, tone: 'bold' }]
@@ -45,27 +45,31 @@ function tiles(figures: ScopeFigures, columns: number): Array<{ color: string; l
   const dim = (text: string): RichLine => [{ text, tone: 'dim' }]
   const shown = days.slice(-Math.max(7, columns))
   return [
-    { color: secondary, lines: ['SESSIONS', big(count(sessions)), [{ text: `${count(thisWeek)} this week`, tone: thisWeek ? 'accent' : 'dim' }]] },
-    { color: accent, lines: [`LAST ${shown.length} DAYS`, [{ text: barRow(shown, 2, 0), tone: 'accent' }], [{ text: barRow(shown, 2, 1), tone: 'accent' }]] },
-    { color: clientPalette.claude ?? 'magenta', lines: ['CLIENTS', clientBar(clients, columns), clientNames(clients, columns)] },
-    { color: clientPalette.codex ?? 'cyan', lines: ['YOUR PROMPTS', big(prompts === null ? null : count(prompts)), dim(prompts && sessions ? `${count(Math.max(1, Math.round(prompts / sessions)))} per session` : '')] },
-    { color: warning, lines: ['FILES EDITED', big(files === null ? null : count(files.count)), dim(files?.most ? `most: ${files.most}` : '')] },
-    { color: clientPalette.opencode ?? 'green', lines: ['BUSIEST', [{ text: busiest?.day ?? '-', tone: 'bold' }], dim(busiest ? `around ${String(busiest.hour).padStart(2, '0')}:00` : '')] },
+    { color: secondary, label: 'SESSIONS', lines: [big(count(sessions)), [{ text: `${count(thisWeek)} this week`, tone: thisWeek ? 'accent' : 'dim' }]] },
+    { color: accent, label: `LAST ${shown.length} DAYS`, lines: Array.from({ length: chartRows }, (_, row): RichLine => [{ text: barRow(shown, chartRows, row), tone: 'accent' }]) },
+    { color: clientPalette.claude ?? 'magenta', label: 'CLIENTS', lines: [clientBar(clients, columns), clientNames(clients, columns)] },
+    { color: clientPalette.codex ?? 'cyan', label: 'YOUR PROMPTS', lines: [big(prompts === null ? null : count(prompts)), dim(prompts && sessions ? `${count(Math.max(1, Math.round(prompts / sessions)))} per session` : '')] },
+    { color: warning, label: 'FILES EDITED', lines: [big(files === null ? null : count(files.count)), dim(files?.most ? `most: ${files.most}` : '')] },
+    { color: clientPalette.opencode ?? 'green', label: 'BUSIEST', lines: [[{ text: busiest?.day ?? '-', tone: 'bold' }], dim(busiest ? `around ${String(busiest.hour).padStart(2, '0')}:00` : '')] },
   ]
 }
 
-/** The figures above the list: as many tiles as the width carries, each five rows tall. */
-export function FigureBand({ figures, columns }: { figures: ScopeFigures; columns: number }) {
+/** The figures above the list: as many tiles as the width carries. */
+export function FigureBand({ figures, columns, roomy = false }: { figures: ScopeFigures; columns: number; roomy?: boolean }) {
   const shown = columns >= 230 ? 6 : columns >= 140 ? 5 : 4
-  const width = Math.floor((columns - 2 - (shown - 1)) / shown)
-  const inner = width - 4
-  return <Box paddingLeft={1} columnGap={1} height={5} flexShrink={0} overflow="hidden">
-    {tiles(figures, inner).slice(0, shown).map(({ color, lines: [label, figure, remark] }, at) => {
-      const wide = at === shown - 1 ? columns - 2 - at * (width + 1) : width
-      const edge: Segment = { text: '▎ ', tone: 'plain', color }
-      const rows: RichLine[] = [[edge], [edge, { text: label, tone: 'dim' }], [edge, ...figure], [edge, ...remark], [edge]]
-      return <Box key={label} width={wide} flexShrink={0} flexDirection="column" backgroundColor={band}>
-        {rows.map((line, row) => <Line key={row} line={cutLine(line, wide - 2)}/>)}
+  const gap = roomy ? 2 : 1
+  const width = Math.floor((columns - 2 - (shown - 1) * gap) / shown)
+  const indent = roomy ? '▎  ' : '▎ '
+  const inner = width - indent.length - 2
+  const rows = bandRows(roomy)
+  return <Box paddingLeft={1} columnGap={gap} height={rows} flexShrink={0} overflow="hidden">
+    {tiles(figures, inner, rows - 3).slice(0, shown).map(({ color, label, lines }, at) => {
+      const wide = at === shown - 1 ? columns - 2 - at * (width + gap) : width
+      const edge: Segment = { text: indent, tone: 'plain', color }
+      const blanks = Array.from({ length: rows - 3 - lines.length }, (): RichLine => [])
+      const all: RichLine[] = [[], [{ text: label, tone: 'dim' }], ...blanks, ...lines, []]
+      return <Box key={label} width={wide} flexShrink={0} flexDirection="column" backgroundColor={panel}>
+        {all.map((line, row) => <Line key={row} line={cutLine([edge, ...line], wide - 2)}/>)}
       </Box>
     })}
   </Box>

@@ -422,13 +422,14 @@ export interface AppProps {
   searchSettleMs?: number
 }
 
-/** Sessions counted per turn of the event loop, few enough that a key is never kept waiting. */
-const COUNTED_AT_ONCE = 25
+/** Sessions counted in one read, and how long to go on reading before keys get their turn. */
+const COUNTED_AT_ONCE = 5
+const COUNTING_MS = 8
 
 /** The figures of the chosen project. What was not counted before is counted between keys. */
-function useScopeFigures(db:IndexDb,refs:readonly SearchRef[],sessions:number,now:number):ScopeFigures {
+function useScopeFigures(db:IndexDb,refs:readonly SearchRef[],chainOf:(uid:string)=>unknown,now:number):ScopeFigures {
   const [counted,setCounted]=useState(0)
-  const figures=useMemo(()=>scopeFigures(refs,sessions,knownFigures(db),now),[db,refs,sessions,now,counted])
+  const figures=useMemo(()=>scopeFigures(refs,chainOf,knownFigures(db),now),[db,refs,chainOf,now,counted])
   const complete=!figures.counting
   useEffect(()=>{
     if(complete)return
@@ -439,8 +440,7 @@ function useScopeFigures(db:IndexDb,refs:readonly SearchRef[],sessions:number,no
     let timer:ReturnType<typeof setTimeout>
     /** Counts one batch and leaves room for keys before the next. */
     const step=()=>{
-      try{readFigures(db,missing.slice(at,at+COUNTED_AT_ONCE))}catch{return}
-      at+=COUNTED_AT_ONCE
+      for(const until=performance.now()+COUNTING_MS;at<missing.length&&performance.now()<until;at+=COUNTED_AT_ONCE)readFigures(db,missing.slice(at,at+COUNTED_AT_ONCE))
       if(at<missing.length)timer=setTimeout(step,0)
       else setCounted(value=>value+1)
     }
@@ -511,7 +511,7 @@ export function App({
   const listLines = sessions.rows.length + 1 + (sessions.rows.length > sessions.own ? 2 : 0)
   const nameColumns = useMemo(() => sessions.projects.reduce((most, { label, count }) => Math.max(most, Bun.stringWidth(label) + String(count).length), 0), [sessions.projects])
   const layout = browseLayout(terminalWidth, terminalHeight, arrangement, listLines, nameColumns)
-  const figures = useScopeFigures(db, sessions.scopeRefs, sessions.projects[sessions.projectIndex]!.count, now)
+  const figures = useScopeFigures(db, sessions.scopeRefs, sessions.chainOf, now)
   const figuresFor = useCallback((uids: readonly string[]) => readFigures(db, uids), [db])
   const reading=mode==='history'&&readerAllowed
   // Launch checks plan the session and, for a search-tier client, build its

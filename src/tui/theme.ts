@@ -12,10 +12,9 @@ export const secondary = rich ? '#b8a8ff' : 'magentaBright'
 export const selection = rich ? '#16352d' : undefined
 export const selectedText = rich ? '#edf3f6' : undefined
 /** Backgrounds that set panes apart. Sixteen colors have none to spare, so there lines do it. */
-export const panel = rich ? '#13161c' : undefined
 // The nearest of 256 colors to the first one is a bright teal.
-export const band = depth === 'full' ? '#181c24' : rich ? '#1c1c1c' : undefined
-export const zebra = rich ? '#101217' : undefined
+export const panel = depth === 'full' ? '#191d26' : rich ? '#1c1c1c' : undefined
+export const zebra = rich ? '#15181d' : undefined
 export const warning = rich ? '#e5c07b' : 'yellow'
 export const inlineCode = rich ? '#9fd6c0' : 'cyan'
 /** Props for text that is there to be found, not to be read first. A terminal's own dim is often too dark for that. */

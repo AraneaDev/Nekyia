@@ -49,8 +49,10 @@ export interface SessionDetail {
 
 const DETAIL_CACHE_LIMIT = 32
 const LISTED_PROMPTS = 200
-/** Shorter prompts, such as "yes", are honestly given more than once. */
+/** Shorter prompts, such as "yes", are honestly given again, also one after the other. */
 const SENTENCE = 12
+/** Different prompts in a row that must recur before the stretch is a replay; two will do when both are sentences. */
+const REPLAY = 3
 const cache = new WeakMap<IndexDb, Map<string, SessionDetail>>()
 
 /** Reads the file facts. An incomplete log cannot prove that a file was only read, so that becomes unknown. */
@@ -63,22 +65,48 @@ function fileFacts(db: IndexDb, uid: string, recorded: boolean, atLeast: boolean
   }
 }
 
-/** Keeps the turns that were typed. Compacting a conversation replays them, so a sentence counts once; a short answer may recur. */
-export function typedOnly<T extends { text: string }>(turns: readonly T[]): T[] {
-  const seen = new Set<string>()
-  return turns.flatMap(turn => {
+/**
+ * Keeps the turns that were typed. Clients store some of them twice in a row,
+ * and compacting a conversation replays whole stretches of it. A question that
+ * was simply asked again stays.
+ */
+export function typedOnly<T extends { ordinal: number; text: string }>(turns: readonly T[]): T[] {
+  const typed: T[] = []
+  let before = Number.NaN
+  let answered = false
+  for (const turn of turns) {
+    // Only these turns are numbered in a row when no reply came between them.
+    answered ||= turn.ordinal !== before + 1
+    before = turn.ordinal
     const text = typedPrompt(turn.text)
-    if (!text || seen.has(text)) return []
-    if (text.length >= SENTENCE) seen.add(text)
-    return [{ ...turn, text }]
-  })
+    if (!text) continue
+    const last = typed.at(-1)
+    const again = !answered && last?.text === text
+    answered = false
+    if (again) typed[typed.length - 1] = { ...turn, text }
+    else typed.push({ ...turn, text })
+  }
+  const seen = new Map<string, number>()
+  const kept: T[] = []
+  for (let at = 0; at < typed.length;) {
+    const earlier = seen.get(typed[at]!.text)
+    let length = 0
+    if (earlier !== undefined) while (earlier + length < at && typed[at + length] && typed[at + length]!.text === typed[earlier + length]!.text) length++
+    const different = [...new Set(typed.slice(at, at + length).map(({ text }) => text))]
+    const replayed = different.length >= REPLAY || different.filter(text => text.length >= SENTENCE).length > 1
+    if (!replayed) kept.push(typed[at]!)
+    for (const end = at + (replayed ? length : 1); at < end; at++) seen.set(typed[at]!.text, at)
+  }
+  return kept
 }
 
 /** The end of the conversation as people see it: what was typed, and the reply each run of steps ended with. */
-function recentTalk(db: IndexDb, uid: string): RetainedTurn[] {
+function recentTalk(db: IndexDb, uid: string, asked: string | null): RetainedTurn[] {
   const turns = db.recentTurns(uid)
   const typed = new Map(typedOnly(turns.filter(turn => turn.role === 'user')).map(turn => [turn.ordinal, turn]))
   const said = turns.flatMap(turn => turn.role === 'user' ? typed.get(turn.ordinal) ?? [] : [turn])
+  // A long run of steps can push the question it answers out of what was read.
+  if (!typed.size && asked && said.length) said.unshift({ ordinal: -1, role: 'user', text: asked })
   return said.filter((turn, at) => turn.role === 'user' || said[at + 1]?.role !== 'assistant')
     .map(turn => ({ ...turn, text: summary(turn.text) ?? '' })).filter(turn => turn.text.trim())
 }
@@ -143,7 +171,7 @@ export function readSessionDetail(db: IndexDb, uid: string): SessionDetail {
       const reply = db.latestTurn(uid, 'assistant')
       detail.latestUser = summary(user && (typedPrompt(user.text) || user.text))
       detail.latestReply = summary(reply?.text)
-      detail.recent = recentTalk(db, uid)
+      detail.recent = recentTalk(db, uid, detail.latestUser)
       if (history.capped || user?.capped || reply?.capped) detail.reasons.push('reader-cap')
     } else {
       const facets = db.groupedText(uid)

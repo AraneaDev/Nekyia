@@ -80,10 +80,10 @@ test('prompts are the newest ones with their own numbers', () => {
   db.close()
 })
 
-test('the last request and the prompts are what was typed, each once', () => {
+test('the last request and the prompts are what was typed, stored twice or not', () => {
   const user = (text: string) => ({ role: 'user' as const, text })
   const db = indexed({ dialogue: [
-    user('build the picker please'), user('Tool loaded.'), user('ja'), user('build the picker please'), user('ja'),
+    user('build the picker please'), user('Tool loaded.'), user('ja'), { role: 'assistant' as const, text: 'ok' }, user('ja'), user('ja'),
     user(`The user sent a new message while you were working:\n${'long '.repeat(300)}end\n\nThis is how Claude Code surfaces messages`), user('/exit'),
     user('This session is being continued from a previous conversation'), user('Another Claude session sent a message:\nx'),
   ] })
@@ -125,5 +125,36 @@ test('both reads find their session through an index', () => {
   })
   expect(plans.length).toBeGreaterThanOrEqual(2)
   for (const plan of plans) expect(plan).not.toMatch(/SCAN session_(file|turn)/u)
+  db.close()
+})
+
+test('a question asked again is a prompt, a replayed stretch is not', () => {
+  const user = (text: string) => ({ role: 'user' as const, text })
+  const reply = (text: string) => ({ role: 'assistant' as const, text })
+  const again = indexed({ dialogue: [user('run the tests again'), reply('3 failures'), user('now fix the parser'), reply('Parser fixed.'), user('run the tests again'), reply('All green.')] })
+  const detail = readSessionDetail(again, 'a')
+  expect(detail.prompts.total).toBe(3)
+  expect(detail.recent.map(turn => turn.text)).toEqual(['run the tests again', '3 failures', 'now fix the parser', 'Parser fixed.', 'run the tests again', 'All green.'])
+  again.close()
+  const first = [user('build the picker'), reply('a'), user('ja'), reply('b'), user('make it wider please'), reply('c')]
+  const replayed = indexed({ dialogue: [...first, user('This session is being continued from a previous conversation'), ...first, user('and now push it')] })
+  expect(readSessionDetail(replayed, 'a').prompts.lines.map(line => line.text)).toEqual(['build the picker', 'ja', 'make it wider please', 'and now push it'])
+  replayed.close()
+})
+
+test('a question stays in view however many replies follow it', () => {
+  const db = indexed({ dialogue: [{ role: 'user', text: 'do it all' }, ...Array.from({ length: 200 }, (_, i) => ({ role: 'assistant' as const, text: `step ${i}` }))] })
+  expect(readSessionDetail(db, 'a').recent.map(turn => turn.text)).toEqual(['do it all', 'step 199'])
+  db.close()
+})
+
+test('two questions stored again behind each other, or around a client command, count once', () => {
+  const user = (text: string) => ({ role: 'user' as const, text })
+  const reply = { role: 'assistant' as const, text: 'ok' }
+  const db = indexed({ dialogue: [
+    user('are there open comments'), reply, user('go and build it'), user('are there open comments'), user('go and build it'), reply,
+    user('now write the plan'), user('/sandbox'), user('now write the plan'), reply, user('yes'), reply, user('go on'), reply, user('yes'), reply, user('go on'),
+  ] })
+  expect(readSessionDetail(db, 'a').prompts.lines.map(line => line.text)).toEqual(['are there open comments', 'go and build it', 'now write the plan', 'yes', 'go on', 'yes', 'go on'])
   db.close()
 })

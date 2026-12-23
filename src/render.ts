@@ -97,20 +97,23 @@ export function userPromptText(text: string): string {
   return INJECTED_SKILL.test(rest) ? '' : rest
 }
 
-/** How messages start that a client writes into the transcript in the user's name. */
 /** A command typed after `!`, which a client stores between tags and may store its output behind. */
 const SHELL_INPUT = /^\s*<bash-input>([\s\S]*?)<\/bash-input>/u
+/** Notes a client puts in front of what was typed, or leaves on their own. */
+const MARKERS = /^(?:\[(?:Image: (?:original|source)|Request interrupted by user)[^\]]*\]\s*)+/u
+/** Commands that change the client and ask nothing of the session. */
+const HOUSEKEEPING = /^\/(?:exit|quit|clear|sandbox|add-dir|agents|rewind|rename|export|copy|feedback|release-notes|compact|reload-plugins|plugins?|login|logout|model|fast|effort|config|settings|status|usage|cost|context|mcp|hooks|permissions|memory|resume|help|doctor|theme|statusline|terminal-setup|ide|vim|upgrade)$/u
+/** How messages start that a client writes into the transcript in the user's name. */
 const NOT_TYPED = [
   /^<bash-std(?:out|err)>/u, /^(?:Tool loaded\.\s+)?Base directory for this skill: /u,
   /^Tool loaded\.$/u,
-  /^Another Claude session sent a message:/u,
+  /^Another Claude session sent a message:\s*\n/u,
   /^This session is being continued from a previous conversation/u,
   /^Continue from where you left off\.$/u,
   /^\(Re-invocation of \//u,
-  /^\[(?:Image: (?:original|source)|Request interrupted by user|Your previous response had)/u,
+  /^\[Your previous response had/u,
   /^<(?:task-notification|agent-message|codex_internal_context|artifact-content-authored-by-others|send_user_message_question_reply)\b/u,
-  // A command by itself, such as /exit, asks nothing of the session.
-  /^\/[\w:.-]+$/u,
+  HOUSEKEEPING,
 ]
 /** A message sent during a turn arrives between these two sentences. */
 const MID_TURN = /^The user sent a new message while you were working:\s*/u
@@ -120,7 +123,9 @@ const MID_TURN_NOTE = /\s*\n\nThis is how Claude Code surfaces messages[\s\S]*$/
 export function typedPrompt(text: string): string {
   const command = SHELL_INPUT.exec(text)?.[1]?.trim()
   if (command) return `! ${command}`
-  const prompt = userPromptText(text)
+  // Tags in the middle of a sentence are what it is about, not a stored command.
+  const quoted = COMMAND_NAME.test(text) && !/^\s*</u.test(text)
+  const prompt = (quoted ? text.trim() : userPromptText(text)).replace(MARKERS, '')
   if (NOT_TYPED.some(pattern => pattern.test(prompt))) return ''
   return MID_TURN.test(prompt) ? prompt.replace(MID_TURN, '').replace(MID_TURN_NOTE, '').trim() : prompt
 }

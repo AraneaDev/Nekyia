@@ -156,7 +156,7 @@ test('typing does not read the conversation again', () => {
   const shared = {
     layout, columns: 150, rows: 40, now: NOW, status: [], sessions: [row], selected: 0, query: '', grouping: 'day' as const, bookmarks: new Set<string>(),
     detail, evidence: null, launch: { text: 'Resume', problem: false }, projects: [{ cwd: null, label: 'all', count: 1 }], projectIndex: 0,
-    own: 1, folded: 0, figures: scopeFigures([row], 1, new Map(), NOW), figuresFor: (uids: readonly string[]) => readFigures(db, uids), empty: null, footer: null,
+    own: 1, folded: 0, figures: scopeFigures([row], uid => uid, new Map(), NOW), figuresFor: (uids: readonly string[]) => readFigures(db, uids), empty: null, footer: null,
   }
   const view = render(<Browse {...shared} search=""/>)
   const once = reads
@@ -165,4 +165,33 @@ test('typing does not read the conversation again', () => {
   expect(view.lastFrame()).toContain('▸ n')
   expect(reads).toBe(once)
   view.unmount()
+})
+
+test('a narrow window says how many folders are folded, and never folds everything', async () => {
+  for (let i = 0; i < 7; i++) add(`one${i}`, 9 + i, { cwd: `/tmp/run${i}` })
+  expect((await screen(80, 24)).join('\n')).not.toContain('one-off')
+  add('a', 1); add('b', 2)
+  expect((await screen(80, 24)).join('\n')).toMatch(/all 9 .*api 2 .*▸ 7 one-off/u)
+})
+
+test('the folder the picker was opened in keeps its place among the projects', async () => {
+  add('a', 1); add('b', 2)
+  for (let i = 0; i < 7; i++) add(`one${i}`, 9 + i, { cwd: `/tmp/run${i}` })
+  const view = render(picker(150, 40, { cwd: '/tmp/run3' }))
+  try {
+    await settle()
+    expect(view.lastFrame()).toContain('run3 · 1 session')
+    expect(view.lastFrame()).toContain('▸ 6 one-off folders')
+    view.stdin.write('\u001b[C'); await settle()
+    view.stdin.write('\u001b[D'); await settle()
+    expect(view.lastFrame()).toContain('run3 · 1 session')
+  } finally { view.unmount() }
+})
+
+test('a conversation that went on elsewhere is not listed twice', async () => {
+  add('root', 5, { title: 'the root' }); add('other', 6, { cwd: '/w/web', title: 'unrelated' })
+  add('fork', 1, { cwd: '/w/web', title: 'the fork', parentNativeId: 'root' })
+  const text = (await screen(150, 40, { cwd: '/w/api' })).join('\n')
+  expect(text).toMatch(/ELSEWHERE[^]*unrelated/u)
+  expect(text.slice(text.indexOf('ELSEWHERE'))).not.toContain('the fork')
 })

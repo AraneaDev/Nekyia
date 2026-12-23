@@ -6,6 +6,8 @@ import { typedOnly } from './session-detail'
 export interface SessionFigures {
   /** Prompts that were typed; null when the index holds no separate turns. */
   prompts: number | null
+  /** The prompts themselves, shortened to a number so that copies in related sessions can be told. */
+  asked: readonly number[]
   /** Distinct files it changed; null when the client did not record what happened to files. */
   edited: readonly string[] | null
   /** Length of the messages from the first to the last, in at most ten steps from 0 to 1. */
@@ -44,20 +46,30 @@ function activityOf(lengths: readonly number[]): number[] {
   })
 }
 
+const UNKNOWN: SessionFigures = { prompts: null, asked: [], edited: null, activity: [] }
+
+/** Counts these sessions into `known`. */
+function count(db: IndexDb, uids: readonly string[], known: Map<string, SessionFigures>): void {
+  const facts = db.figureFacts(uids)
+  for (const uid of uids) {
+    const turns = (facts.turns.get(uid) ?? []).map((turn, ordinal) => ({ ...turn, ordinal }))
+    const asked = typedOnly(turns.filter(turn => turn.role === 'user')).map(turn => Number(Bun.hash.crc32(turn.text)))
+    known.set(uid, {
+      prompts: turns.length ? asked.length : null, asked,
+      edited: facts.recorded.has(uid) ? facts.edited.get(uid) ?? [] : null,
+      activity: activityOf(turns.map(turn => turn.length)),
+    })
+  }
+}
+
 /** Reads the figures of these sessions, from the cache where it can. */
 export function readFigures(db: IndexDb, uids: readonly string[]): ReadonlyMap<string, SessionFigures> {
   const known = cached(db)
   const wanted = uids.filter(uid => !known.has(uid))
-  if (wanted.length) {
-    const facts = db.figureFacts(wanted)
-    for (const uid of wanted) {
-      const turns = facts.turns.get(uid) ?? []
-      known.set(uid, {
-        prompts: turns.length ? typedOnly(turns.filter(turn => turn.role === 'user')).length : null,
-        edited: facts.recorded.has(uid) ? facts.edited.get(uid) ?? [] : null,
-        activity: activityOf(turns.map(turn => turn.length)),
-      })
-    }
+  if (!wanted.length) return known
+  try { count(db, wanted, known) } catch {
+    // One unreadable page must not take the figures of the others along.
+    for (const uid of wanted) try { count(db, [uid], known) } catch { known.set(uid, UNKNOWN) }
   }
   return known
 }
@@ -88,29 +100,51 @@ function commonest<T>(values: Iterable<T>): T | null {
   return best
 }
 
-/** Adds up the sessions a project and the filters leave. `sessions` is what the list calls a session: related ones count once. */
-export function scopeFigures(refs: readonly SearchRef[], sessions: number, known: ReadonlyMap<string, SessionFigures>, now: number): ScopeFigures {
+/** Prompts of related sessions, where a fork starts with a copy of what it was forked from. */
+function askedTogether(members: ReadonlyArray<SessionFigures | undefined>): number | null {
+  if (members.every(figure => figure?.prompts == null)) return null
+  if (members.length === 1) return members[0]!.prompts
+  const most = new Map<number, number>()
+  for (const figure of members) {
+    const own = new Map<number, number>()
+    for (const prompt of figure?.asked ?? []) own.set(prompt, (own.get(prompt) ?? 0) + 1)
+    for (const [prompt, times] of own) most.set(prompt, Math.max(times, most.get(prompt) ?? 0))
+  }
+  return [...most.values()].reduce((sum, times) => sum + times, 0)
+}
+
+/** Adds up the sessions a project and the filters leave. Related sessions count as one, by the newest of them. */
+export function scopeFigures(refs: readonly SearchRef[], chainOf: (uid: string) => unknown, known: ReadonlyMap<string, SessionFigures>, now: number): ScopeFigures {
   const today = new Date(now)
   const starts = Array.from({ length: DAYS + 1 }, (_, day) =>
     new Date(today.getFullYear(), today.getMonth(), today.getDate() - DAYS + 1 + day).getTime())
   const days = Array.from({ length: DAYS }, () => 0)
-  const dated = refs.filter(({ endedAt }) => Number.isFinite(endedAt) && endedAt > 0)
+  const chains = new Map<unknown, SearchRef[]>()
+  for (const ref of refs) {
+    const chain = chainOf(ref.uid)
+    const members = chains.get(chain)
+    if (members) members.push(ref)
+    else chains.set(chain, [ref])
+  }
+  const newest = [...chains.values()].map(members => members.reduce((best, ref) => ref.endedAt > best.endedAt ? ref : best))
+  const dated = newest.filter(({ endedAt }) => Number.isFinite(endedAt) && endedAt > 0)
   for (const { endedAt } of dated) {
     if (endedAt < starts[0]! || endedAt >= starts[DAYS]!) continue
     days[starts.findLastIndex(start => endedAt >= start)]!++
   }
   const uses = new Map<string, number>()
-  for (const { client } of refs) uses.set(client, (uses.get(client) ?? 0) + 1)
+  for (const { client } of newest) uses.set(client, (uses.get(client) ?? 0) + 1)
   const counted = refs.map(({ uid }) => known.get(uid))
   const complete = counted.every(Boolean)
   /** Adds up what is known, or null when nothing is. */
-  const prompts = counted.reduce<number | null>((sum, figure) => figure?.prompts == null ? sum : (sum ?? 0) + figure.prompts, null)
+  const prompts = [...chains.values()].map(members => askedTogether(members.map(({ uid }) => known.get(uid))))
+    .reduce<number | null>((sum, asked) => asked === null ? sum : (sum ?? 0) + asked, null)
   const edited = complete ? counted.flatMap(figure => figure!.edited ?? []) : []
   const most = commonest(edited)
   const day = commonest(dated.map(({ endedAt }) => new Date(endedAt).getDay()))
   return {
-    counting: !complete, sessions, thisWeek: days.slice(-7).reduce((sum, count) => sum + count, 0), days,
-    clients: [...uses].sort((left, right) => right[1] - left[1]).map(([client, count]) => ({ client, share: count / refs.length })),
+    counting: !complete, sessions: chains.size, thisWeek: days.slice(-7).reduce((sum, some) => sum + some, 0), days,
+    clients: [...uses].sort((left, right) => right[1] - left[1]).map(([client, some]) => ({ client, share: some / newest.length })),
     prompts: complete ? prompts : null,
     files: complete && counted.some(figure => figure!.edited) ? { count: new Set(edited).size, most: most === null ? null : projectName(most) || most } : null,
     busiest: day === null ? null : {
