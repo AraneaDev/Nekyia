@@ -31,7 +31,7 @@ Set `autoReindexAfterHours` in the [configuration file](./privacy.md) to change 
 
 Press **Ctrl+R** to refresh now. If a refresh fails, you keep working with the index you had. Quitting or resuming a session stops the refresh. Nekyia keeps what it already read and continues with the rest the next time.
 
-You see the indexing screen on the first run, and once after an update that changes the format of the index. Use `nek index --rebuild` to reread every available transcript.
+You can suspend the indexing screen with **Ctrl+Z** and come back with `fg`. You see it on the first run, and once after an update that changes the format of the index. Use `nek index --rebuild` to reread every available transcript.
 
 [Find your first session →](./search.md)
 

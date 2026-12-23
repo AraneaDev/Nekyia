@@ -3,12 +3,12 @@
 | Key | What it does |
 | --- | --- |
 | type | Search as you go; the unfinished last word matches prefixes from three characters, and `"double quotes"` match a phrase |
-| `ctrl+k` / F1 | Searchable Actions menu, also from the history / contextual help |
+| `ctrl+k` / F1 | Searchable Actions menu, also from the history of the selected session / contextual help |
 | `ctrl+g` | Edit filters, individual resets, and custom time bounds |
 | `ctrl+b` | Bookmark or unbookmark the exact selected session |
 | `ctrl+e` | Inspect the full visible related-session chain |
 | `up` / `down` | Move the cursor, or scroll the history while it is open |
-| `enter` | Resume the session, from the list or its history, or start a briefed one once you confirm it; on a row for a store two clients share, the first Enter asks which client instead, when both are installed |
+| `enter` | Resume the session, from the list or its history, or start a briefed one once you confirm it. The history says which it will be; on a row for a store two clients share, the first Enter asks which client instead, when both are installed |
 | `ctrl+o` | Open the session's history, and close it again |
 | `ctrl+t` | Choose another client and confirm a fresh session with this session's context (`r` for a review framing, `n` for a custom note) |
 | `ctrl+l` | Choose which client opens a store that Codebuff and Freebuff share |

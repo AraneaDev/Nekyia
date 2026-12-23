@@ -2,7 +2,7 @@
 
 ## Local storage
 
-The index lives at `~/.local/share/nekyia/index.db`. Settings live at `~/.config/nekyia/config.json`. Nekyia respects `XDG_DATA_HOME` and `XDG_CONFIG_HOME`. Bookmarks store session IDs in `ui-state.json` alongside the configuration. Queries and conversation text stay out of the bookmarks file.
+The index lives at `~/.local/share/nekyia/index.db`. Settings live at `~/.config/nekyia/config.json`. Nekyia respects `XDG_DATA_HOME` and `XDG_CONFIG_HOME`. Bookmarks store session IDs in `ui-state.json` alongside the configuration. The layout of the picker is in `picker-layout.json` beside it. Queries and conversation text stay out of both files.
 
 ## Transcript backups
 
