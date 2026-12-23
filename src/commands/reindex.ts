@@ -152,7 +152,6 @@ export async function reindexWith(
     )
     // After hydration, which knows better whenever it can read the source.
     db.fillMissingTitles()
-    db.setRefreshedAt(Date.now())
   } finally {
     progress.close()
   }
@@ -169,6 +168,7 @@ export async function reindexWith(
     if (failedClients.has(adapter.id)) continue
     db.setExtraction(adapter.id, extractionFingerprint(adapter.manifest, cfg))
   }
+  db.finishRefresh(Date.now())
 
   const diagnostics = [...discoveryDiagnostics, ...hydrationDiagnostics]
   const failed = hydrationDiagnostics.filter(hydrationFailed).length
@@ -224,7 +224,7 @@ export async function runReindex(opts: ReindexOptions = {}): Promise<number> {
   // A config that could not be honoured falls back to an empty exclusion list,
   // so continuing would write the directories the user asked Nekyia to stay out
   // of. Refuse here, before consent and before IndexDb.open creates anything.
-  const { config: cfg, problem } = loadConfigChecked()
+  const { problem } = loadConfigChecked()
   if (problem !== null) {
     if (!opts.quiet) {
       error(`refusing to index: ${problem}`)
@@ -279,7 +279,15 @@ export async function runReindex(opts: ReindexOptions = {}): Promise<number> {
   const db = IndexDb.open(indexPath())
   try {
     if (age !== null) db.setRefreshedAt(age)
-    return await reindexWith(db, cfg, adapterSet, opts)
+    db.beginRefresh()
+    // Read again now that this refresh holds the index: whoever changes the
+    // configuration after this and indexes, takes over.
+    const latest = loadConfigChecked()
+    if (latest.problem !== null) {
+      if (!opts.quiet) error(`refusing to index: ${latest.problem}`)
+      return 1
+    }
+    return await reindexWith(db, latest.config, adapterSet, opts)
   } finally {
     db.close()
   }

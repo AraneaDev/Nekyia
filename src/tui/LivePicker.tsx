@@ -9,6 +9,8 @@ export interface IndexSource {
   /** Opens the index as it is now. */
   open(): IndexDb
   close(db: IndexDb): void
+  /** The settings as they are now; null when they cannot be used. */
+  settings(): Pick<AppProps, 'cfg' | 'adapters'> | null
   /** Starts a refresh that reports to `onEvent`; returns what stops it. */
   refresh(onEvent: (event: RefreshEvent) => void): () => void
 }
@@ -30,13 +32,12 @@ const COUNTING_MS = 8
  * once nothing is open that this would disturb.
  */
 export function LivePicker({ source, refreshOnOpen, ...props }: LivePickerProps) {
-  const [index, setIndex] = useState({ db: props.db, now: props.now, indexedAt: props.indexedAt })
+  const [index, setIndex] = useState({ db: props.db, now: props.now, indexedAt: props.indexedAt, cfg: props.cfg, adapters: props.adapters })
   const [refresh, setRefresh] = useState<RefreshView>(() => refreshOnOpen ? { ...NO_REFRESH, started: true, phase: 'checking' } : NO_REFRESH)
   const current = useRef(index.db)
   /** What the picker lists. The open index cannot tell: it shows what a refresh writes at once. */
   const listed = useRef<ReadonlySet<string> | null>(null)
   const clock = useRef(props.clock ?? Date.now)
-  const hidden = useRef(new Set(props.cfg.hiddenClients))
   const busy = useRef(false)
   /** Shows the new index; set while it waits for something to close. */
   const waiting = useRef<(() => void) | null>(null)
@@ -56,9 +57,12 @@ export function LivePicker({ source, refreshOnOpen, ...props }: LivePickerProps)
     /** Gives up on the new index, which nothing shows yet. */
     stop.current = () => { clearTimeout(timer); waiting.current = null; source.close(db) }
     try {
+      const settings = source.settings()
+      const hidden = new Set((settings ?? index).cfg.hiddenClients)
+      const finished = db.refreshedAt() ?? clock.current()
       const counted = knownFigures(current.current)
       const refs = db.searchRefs()
-      const fresh = new Set(refs.filter(ref => !listed.current?.has(ref.uid) && !hidden.current.has(ref.client)).map(({ uid }) => uid))
+      const fresh = new Set(refs.filter(ref => !listed.current?.has(ref.uid) && !hidden.has(ref.client)).map(({ uid }) => uid))
       // Counted before it shows, so the figures never go blank.
       const uids = refs.map(({ uid }) => uid).filter(uid => counted.has(uid) || fresh.has(uid))
       let at = 0
@@ -72,8 +76,7 @@ export function LivePicker({ source, refreshOnOpen, ...props }: LivePickerProps)
           stop.current = null
           current.current = db
           listed.current = new Set(refs.map(({ uid }) => uid))
-          const now = clock.current()
-          setIndex({ db, now, indexedAt: now })
+          setIndex(old => ({ ...old, ...settings, db, now: clock.current(), indexedAt: finished }))
           setRefresh(before => ({ ...before, phase: 'idle', problem, note: event.notice ?? '', fresh }))
         }
         if (busy.current) waiting.current = show
@@ -85,7 +88,7 @@ export function LivePicker({ source, refreshOnOpen, ...props }: LivePickerProps)
       stop.current = null
       setRefresh(old => ({ ...old, phase: 'idle', problem: REFRESH_FAILED, note: error instanceof Error ? error.message : String(error) }))
     }
-  }, [source])
+  }, [source, index])
 
   /** Starts a refresh unless one is running. */
   const start = useCallback(() => {
@@ -116,5 +119,5 @@ export function LivePicker({ source, refreshOnOpen, ...props }: LivePickerProps)
   // Runs after the new index has been drawn, so nothing reads from a closed one.
   useEffect(() => () => source.close(index.db), [source, index.db])
 
-  return <App {...props} db={index.db} now={index.now} indexedAt={index.indexedAt} refresh={refresh} onReindex={start} onBusy={onBusy}/>
+  return <App {...props} {...index} refresh={refresh} onReindex={start} onBusy={onBusy}/>
 }

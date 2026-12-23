@@ -643,7 +643,7 @@ test('runPick tears Ink and the database down before checking and running the pl
       expect(value).toEqual(plan)
       return 17
     },
-    openScreen: plainScreen, consentFits: () => true, indexOutdated: () => false, startRefresh: () => () => {},
+    openScreen: plainScreen, consentFits: () => true, indexOutdated: () => false, refreshUnfinished: () => false, startRefresh: () => () => {},
     ensureIndex: async () => { throw new Error('index already exists') },
     error: () => { throw new Error('unexpected error output') },
   }
@@ -1185,7 +1185,7 @@ function launchingDeps(overrides: Partial<PickDependencies> = {}): PickDependenc
     },
     checkPlan: () => ({ ok: true }),
     runPlan: async () => 0,
-    openScreen: plainScreen, consentFits: () => true, indexOutdated: () => false, startRefresh: () => () => {},
+    openScreen: plainScreen, consentFits: () => true, indexOutdated: () => false, refreshUnfinished: () => false, startRefresh: () => () => {},
     ensureIndex: async () => { throw new Error('index already exists') },
     error: (text) => { throw new Error(`unexpected error output: ${text}`) },
     ...overrides,

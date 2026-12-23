@@ -2,7 +2,7 @@ import { breathe } from './breathe'
 import type { Config } from '../config'
 import { isArchivedSession, type Diagnostic, type SessionDoc, type SessionRef } from '../types'
 import type { Adapter } from './adapter'
-import type { IndexDb } from './db'
+import { RefreshTakenOver, type IndexDb } from './db'
 import { titleFromPrompts } from './title'
 
 /** Hydration progress, reported so a long first index can show what it is working on. */
@@ -78,6 +78,7 @@ function keepArchiveCapability(db: IndexDb, ref: SessionRef, diagnostics: Diagno
   try {
     db.recordArchivedSource(ref)
   } catch (error) {
+    if (error instanceof RefreshTakenOver) throw error
     diagnostics.push({
       client: ref.client,
       level: 'warn',
@@ -177,6 +178,7 @@ export async function hydrateAll(
             db.upsertHydrated({ ...doc, ref: { ...doc.ref, title } })
           }
         } catch (error) {
+          if (error instanceof RefreshTakenOver) throw error
           diagnostics[index]!.push({
             client: ref.client,
             level: 'warn',

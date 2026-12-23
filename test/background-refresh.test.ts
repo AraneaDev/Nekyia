@@ -144,3 +144,38 @@ test('a first run that stops halfway does not count as a refresh', async () => {
   expect(during[0]).toBe(0)
   expect(IndexDb.refreshedAt(index())).toBeGreaterThan(0)
 }, 20_000)
+
+test('an exclusion that is saved while a refresh starts already counts', async () => {
+  await runReindex({
+    quiet: true,
+    consent: async () => {
+      mkdirSync(join(dir, 'config/nekyia'), { recursive: true })
+      writeFileSync(join(dir, 'config/nekyia/config.json'), JSON.stringify({ exclude: ['/w/api', '/w/api/**'] }))
+      return true
+    },
+  })
+  const db = IndexDb.openReadonly(index())
+  expect(db.allUids()).toEqual([])
+  db.close()
+}, 20_000)
+
+test('a refresh that another one overtook ends without calling it a failure', async () => {
+  consent()
+  await events()
+  const seen: RefreshEvent[] = []
+  const project = join(dir, 'roots/claude/projects/-w-api')
+  for (let i = 0; i < 400; i++) {
+    const sessionId = `0000${String(i).padStart(4, '0')}-1000-4000-8000-000000000001`
+    writeFileSync(join(project, `${sessionId}.jsonl`), `${JSON.stringify({ type: 'user', sessionId, cwd: '/w/api', uuid: 'u', parentUuid: null, timestamp: '2026-12-01T10:00:00.000Z', message: { role: 'user', content: 'x'.repeat(100_000) } })}\n`)
+  }
+  const db = IndexDb.open(index())
+  await new Promise<void>(resolve => {
+    startRefresh(event => {
+      seen.push(event)
+      if (event.kind !== 'progress') resolve()
+      else if (seen.length === 1) db.beginRefresh()
+    })
+  })
+  db.close()
+  expect(seen.at(-1)).toEqual({ kind: 'done', errors: false, notice: 'Another refresh took over' })
+}, 30_000)

@@ -9,7 +9,7 @@ import { DEFAULT_CONFIG } from '../src/config'
 import { IndexDb } from '../src/core/db'
 import { DEFAULT_LAYOUT } from '../src/core/layout-state'
 import type { AppProps } from '../src/tui/App'
-import { LivePicker } from '../src/tui/LivePicker'
+import { LivePicker, type IndexSource } from '../src/tui/LivePicker'
 import { clearedFilters } from '../src/tui/state'
 import type { SessionRef } from '../src/types'
 
@@ -47,7 +47,9 @@ async function open(over: Partial<AppProps> & { refreshOnOpen?: boolean; size?: 
   const runs: Array<{ tell: (event: RefreshEvent) => void; stopped: boolean }> = []
   const opened: IndexDb[] = []
   let closed = 0
-  const source = {
+  let settings: ReturnType<IndexSource['settings']> = null
+  const source: IndexSource = {
+    settings: () => settings,
     open: () => { const db = IndexDb.openReadonly(path); opened.push(db); return db },
     close: (db: IndexDb) => { closed++; db.close() },
     refresh: (tell: (event: RefreshEvent) => void) => { const run = { tell, stopped: false }; runs.push(run); return () => { run.stopped = true } },
@@ -65,6 +67,8 @@ async function open(over: Partial<AppProps> & { refreshOnOpen?: boolean; size?: 
     chosen: () => lines().find(line => /▌[ ●]*\S+ +claude/u.test(line)) ?? '',
     type: async (...keys: string[]) => { for (const key of keys) { view.stdin.write(key); await pause(30) } },
     tell: async (event: RefreshEvent) => { runs.at(-1)!.tell(event); await pause(120) },
+    /** Changes the settings the next refresh finds. */
+    use: (changed: typeof settings) => { settings = changed },
     /** Sends a key without waiting for what it does. */
     press: (key: string) => { view.stdin.write(key) },
     close: () => view.unmount(),
@@ -280,5 +284,27 @@ test('the bar has its full width from the first session on', async () => {
   const picker = await open({ refreshOnOpen: true })
   await picker.tell({ kind: 'progress', done: 1, total: 100 })
   expect(picker.lines()[0]).toMatch(/refreshing 1\/100 {2}─{12}$/u)
+  picker.close()
+})
+
+test('a refresh takes the settings of that moment with it', async () => {
+  add('codex', 0.5, { uid: 'codex:x', client: 'codex', nativeId: 'x', title: 'session of codex' })
+  const picker = await open()
+  expect(picker.text()).toContain('session of codex')
+  picker.use({ cfg: { ...DEFAULT_CONFIG, hiddenClients: ['codex'] }, adapters: [] })
+  await picker.type(CTRL_R)
+  await picker.tell(done)
+  expect(picker.text()).not.toContain('session of codex')
+  picker.close()
+})
+
+test('an index that waited to be shown is as old as its refresh', async () => {
+  const picker = await open()
+  await picker.type(CTRL_R, F1)
+  await picker.tell(done)
+  clock += 2 * HOUR
+  await picker.type(ESC)
+  await pause(100)
+  expect(picker.lines()[0]).toContain('index 2h old')
   picker.close()
 })
