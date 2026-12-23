@@ -62,11 +62,26 @@ export function isUidText(uid: string): boolean {
   }
 }
 
-/** The start of a session's id that says which one it is. */
-export function shortId(db: IndexDb, nativeId: string): string {
-  const others = db.uidsStartingWith(nativeId.slice(0, SHOWN_ID_LENGTH)).map((uid) => parseUid(uid).nativeId.toLowerCase())
-  const own = nativeId.toLowerCase()
-  let length = SHOWN_ID_LENGTH
-  while (length < nativeId.length && others.some((id) => id !== own && id.startsWith(own.slice(0, length)))) length++
-  return nativeId.slice(0, length)
+/** How many characters two ids share from the start. */
+function shared(left: string, right = ''): number {
+  let at = 0
+  while (at < left.length && left[at] === right[at]) at++
+  return at
+}
+
+/**
+ * For each of these sessions the start of its id that says which one it is
+ * among all of them, or its whole uid when the start of an id cannot.
+ */
+export function shortIds(sessions: readonly { uid: string; nativeId: string }[], all: readonly { nativeId: string }[]): string[] {
+  // In sorted order the ids that share most with one another are neighbors.
+  const ids = all.map(({ nativeId }) => nativeId.toLowerCase()).sort()
+  const places = new Map(ids.map((id, at) => [id, at]))
+  return sessions.map(({ uid, nativeId }) => {
+    const id = nativeId.toLowerCase()
+    const at = places.get(id) ?? -1
+    const start = nativeId.slice(0, Math.max(SHOWN_ID_LENGTH, shared(id, ids[at - 1]) + 1, shared(id, ids[at + 1]) + 1))
+    // Two clients can use the same id, and the text before a colon reads as a client.
+    return ids[at - 1] === id || id.length < MIN_ID_LENGTH || start.includes(':') ? uid : start
+  })
 }

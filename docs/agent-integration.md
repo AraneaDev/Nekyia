@@ -75,8 +75,10 @@ This is historical evidence, not a resumed native session. It does not contain
 tool output, file snapshots, or native tool state. The current repository and
 current instructions take precedence over it.
 
-The start of a uid is enough. If it fits several sessions, the error code is
-`session-ambiguous`.
+The start of a uid is enough, with at least four characters of the native id. If
+it fits several sessions, the error code is `session-ambiguous`. An id that is
+complete wins from longer ids that start with it: with sessions `abcd` and
+`abcdef`, `abcd` always means the first. Pass the whole uid when you have it.
 
 ## Figures
 

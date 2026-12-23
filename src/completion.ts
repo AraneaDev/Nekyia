@@ -29,10 +29,14 @@ function argumentsOf(name: CommandName): readonly string[] | 'file' | null {
 function bash(clients: readonly string[]): string {
   /** Offers words, files or directories. */
   const offer = (values: readonly string[] | 'file' | 'dir' | null): string =>
-    values === 'file' ? 'compopt -o default 2>/dev/null || COMPREPLY=($(compgen -f -- "$cur"))'
-      : values === 'dir' ? 'compopt -o dirnames 2>/dev/null || COMPREPLY=($(compgen -d -- "$cur"))'
+    values === 'file' ? 'compopt -o default 2>/dev/null || _nekyia_paths -f "$cur"'
+      : values === 'dir' ? 'compopt -o dirnames 2>/dev/null || _nekyia_paths -d "$cur"'
         : values ? `COMPREPLY=($(compgen -W '${values.join(' ')}' -- "$cur"))` : ':'
-  return `_nekyia() {
+  return `_nekyia_paths() {
+  local path
+  while IFS= read -r path; do COMPREPLY+=("$(printf '%q' "$path")"); done < <(compgen "$1" -- "$2")
+}
+_nekyia() {
   local cur="\${COMP_WORDS[COMP_CWORD]}" prev="\${COMP_WORDS[COMP_CWORD-1]}"
   COMPREPLY=()
   if [ "$COMP_CWORD" -eq 1 ]; then

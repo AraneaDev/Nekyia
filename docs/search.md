@@ -22,6 +22,17 @@ Use **Ctrl+F** to cycle clients, **Ctrl+D** for time presets and **Ctrl+U** to c
 
 If you expected a match, try fewer words, widen the scope with Tab, then check the time and client filters. Press Ctrl+R from the results to refresh.
 
+## Search from the shell
+
+`nek search <words>` prints the matches in the current directory and below, and `nek list` the latest sessions without a query. Add `--all` for every directory. Each row shows the client, the age, the ID, the project and the title.
+
+```bash
+nek search "tenant retry" --all --since 30d
+nek show 1f1cc60b
+```
+
+If nothing matches here, the message says how many sessions match elsewhere, or how many it searched and how far back they go. [All commands](./commands.md) · [Let an agent search for you](./agent-integration.md)
+
 ## Choose a layout
 
 The list shows for each session its age, client, project, branch and title. **Activity** draws the length of the messages from the first to the last. **Prompts** counts what you typed, and **Files** the files the session edited. A dash means the client did not record it.

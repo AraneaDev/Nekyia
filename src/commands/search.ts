@@ -7,7 +7,7 @@ import { loadManifests } from '../manifests/load'
 import { formatRow } from '../render'
 import { serializeSearchRow } from '../agent-contract'
 import { boundedDisplayText } from '../tui/text'
-import { shortId } from './find-session'
+import { shortIds } from './find-session'
 
 /** Everything the search command accepts, mirroring its flags. */
 export interface SearchOptions {
@@ -57,8 +57,9 @@ function searchedText(db: IndexDb, cfg: Config, wanted: QueryOpts): string {
   if (!wanted.text) return ''
   const searched = filterRows(db, cfg, readSessionSnapshot(db), { ...wanted, cwd: undefined })
   if (!searched.length) return ''
-  const oldest = searched.reduce((least, { endedAt }) => endedAt > 0 && endedAt < least ? endedAt : least, Date.now())
-  return `; searched ${searched.length} session${searched.length === 1 ? '' : 's'}, the oldest from ${new Date(oldest).toISOString().slice(0, 10)}`
+  const oldest = searched.reduce((least, { endedAt }) => endedAt > 0 && endedAt < least ? endedAt : least, Infinity)
+  const since = Number.isFinite(oldest) ? `, the oldest from ${new Date(oldest).toISOString().slice(0, 10)}` : ''
+  return `; searched ${searched.length} session${searched.length === 1 ? '' : 's'}${since}`
 }
 
 /** Searches from the terminal, printing a table or machine-readable JSON. */
@@ -126,7 +127,7 @@ export async function runSearch(opts: SearchOptions = {}): Promise<number> {
       console.error(elsewhere ? `no sessions matched in this directory; --all finds ${elsewhere} elsewhere` : `no sessions matched${searchedText(db, cfg, wanted)}`)
     } else {
       const now = Date.now()
-      const ids = rows.map((row) => boundedDisplayText(shortId(db, row.nativeId), 64))
+      const ids = shortIds(rows, db.searchRefs()).map((id) => boundedDisplayText(id, 64))
       const width = Math.max(...ids.map((id) => id.length))
       rows.forEach((row, at) => { console.log(formatRow(row, now, ids[at]!.padEnd(width))) })
     }

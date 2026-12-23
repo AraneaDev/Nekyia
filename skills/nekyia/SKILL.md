@@ -50,7 +50,7 @@ To see whether two sessions belong together, compare the files they changed with
 
 ## Reopen a session
 
-`nek`, `nek last`, `nek resume` and `nek handoff` start an interactive program that you cannot drive. Check the command with `--dry-run`, then give the user the same line without it:
+`nek`, `nek last`, `nek resume` and `nek handoff` start an interactive program that you cannot drive. Check `resume` or `handoff` with `--dry-run`, then give the user the same line without it. For the latest session, take its id from `nek list`.
 
 ```bash
 nek resume 1f1cc60b --dry-run                # the exact command, with its directory
