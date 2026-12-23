@@ -36,11 +36,14 @@ import {History} from './History'
 import {Details} from './Details'
 import {ChainPicker} from './ChainPicker'
 import {Bookmarks} from './Bookmarks'
-import {browseLayout} from './layout'
+import {browseLayout, moveRule} from './layout'
+import {DEFAULT_LAYOUT, type LayoutState, type LayoutStore} from '../core/layout-state'
 import {emptySuggestions} from './empty-state'
 import {type PickerRestore} from './state'
 
 const SEARCH_COLUMNS = 512
+/** Columns the rule moves at a time: enough to notice, few enough to aim. */
+const RULE_STEP = 4
 
 const TIME_LABELS: Record<TimePreset, string> = {
   all: 'All time', today: 'Today', yesterday: 'Yesterday', '7d': 'Last 7 days', '30d': 'Last 30 days',
@@ -409,6 +412,8 @@ export interface AppProps {
   onStateChange?: (state: PickerRestore) => void
   initialNotice?: string
   bookmarkStore?: BookmarkStore
+  /** Remembers how the panes are arranged; without one the arrangement lasts for this run. */
+  layoutStore?: LayoutStore
   /**
    * How long the search waits for typing to pause, in milliseconds. 0, the
    * default, searches on every key; the interactive picker passes
@@ -422,7 +427,7 @@ export function App({
   db, cfg, adapters, cwd, now, onExec, onReindex, clipboard,
   clipboardFactory = createHostClipboard, rows, columns, indexedAt,
   checkHandoffPlan = checkPlan, checkResumePlan = checkPlan, onPath, saveLauncher = saveLauncherChoice,
-  initialState, onStateChange, initialNotice, bookmarkStore: storeIn, clock, searchSettleMs = 0,
+  initialState, onStateChange, initialNotice, bookmarkStore: storeIn, layoutStore, clock, searchSettleMs = 0,
 }: AppProps) {
   const { exit } = useApp()
   const {stdin}=useStdin()
@@ -468,10 +473,13 @@ export function App({
     () => adapters.filter((adapter) => adapter.id !== selectedRow?.client && !cfg.hiddenClients?.includes(adapter.id) && canBrief(adapter.manifest)),
     [adapters, selectedRow?.client, cfg.hiddenClients],
   )
-  const [statsVisible, setStatsVisible] = useState(initialState?.statsVisible ?? true)
   const statsAvailable = terminalWidth >= 140 && terminalHeight >= 18
-  const [stacked, setStacked] = useState(initialState?.stacked ?? false)
-  const layout = browseLayout(terminalWidth, terminalHeight, { listShare: null, projects: false, preview: true, stacked, stats: statsVisible })
+  const [arrangement, setArrangement] = useState<LayoutState>(() => initialState?.layout ?? layoutStore?.load() ?? DEFAULT_LAYOUT)
+  // Keys can arrive faster than frames, so each change builds on the last one
+  // made rather than on the last one drawn.
+  const arranged = useRef(arrangement)
+  const saving = useRef<{ busy: boolean; failed: boolean }>({ busy: false, failed: false })
+  const layout = browseLayout(terminalWidth, terminalHeight, arrangement)
   const stats = useMemo(() => resultStats(sessions.rows, now), [sessions.rows, now])
   const reading=mode==='history'&&readerAllowed
   // Launch checks plan the session and, for a search-tier client, build its
@@ -560,9 +568,8 @@ export function App({
   useEffect(()=>{
     onStateChange?.({text:sessions.text,filters:sessions.filters,selectedUid:selectedRow?.uid??null,selectedIndex:sessions.selected,
       reader:reading?readerState:null,
-      ...(stacked ? { stacked: true } : {}),
-      ...(!statsVisible ? { statsVisible: false } : {})})
-  },[sessions.text,sessions.filters,selectedRow?.uid,sessions.selected,statsVisible,stacked,reading,readerState,onStateChange])
+      layout:arrangement})
+  },[sessions.text,sessions.filters,selectedRow?.uid,sessions.selected,arrangement,reading,readerState,onStateChange])
   const clipboardApi = useMemo(
     () => clipboard === undefined ? clipboardFactory() : clipboard,
     [clipboard, clipboardFactory],
@@ -886,9 +893,7 @@ export function App({
   function requestRefresh():void {
     if(!onReindex)return
     onStateChange?.({text:sessions.text,filters:sessions.filters,selectedUid:selectedRow?.uid??null,selectedIndex:sessions.selected,
-      reader:reading?readerState:null,
-      ...(stacked ? { stacked: true } : {}),
-      ...(!statsVisible ? { statsVisible: false } : {})})
+      reader:reading?readerState:null,layout:arranged.current})
     executing.current=true;onReindex();exit()
   }
   /** Waits for durable storage before changing the visible bookmark state. */
@@ -897,6 +902,31 @@ export function App({
       const state=remove?await store.remove(uid):await store.set(uid,!bookmarkUids.has(uid))
       if(mounted.current){setSavedBookmarks({...savedBookmarks,state});announce(remove?'Bookmark removed':'Bookmark saved')}
     }catch(error){announce(error instanceof Error?error.message:'Could not save bookmark')}
+  }
+  /** Applies a change to the panes at once, and remembers it for the next run. */
+  function arrange(change:Partial<LayoutState>):void {
+    arranged.current={...arranged.current,...change}
+    setArrangement(arranged.current)
+    void saveArrangement()
+  }
+  /** Writes one arrangement at a time and always ends with the latest, so held keys cannot land out of order. */
+  async function saveArrangement():Promise<void> {
+    if(!layoutStore||saving.current.busy)return
+    saving.current.busy=true
+    try {
+      for(let written:LayoutState|null=null;written!==arranged.current;){
+        written=arranged.current
+        await layoutStore.save(written)
+      }
+    }catch{
+      if(!saving.current.failed)announce('Could not save the layout; it applies to this run only')
+      saving.current.failed=true
+    }finally{saving.current.busy=false}
+  }
+  /** Moves the rule between list and preview by whole steps. */
+  function moveListRule(steps:1|-1):void {
+    const current=browseLayout(terminalWidth,terminalHeight,arranged.current)
+    if(current.preview==='side')arrange({listShare:moveRule(current,steps*RULE_STEP)})
   }
   /** Routes the registry and keyboard through the existing launch handlers. */
   function dispatchAction(id:ActionId):void {
@@ -926,9 +956,14 @@ export function App({
     else if(id==='filters')setMode('filters')
     else if(id==='clear-search')sessions.setText('',true)
     else if(id==='refresh')requestRefresh()
-    else if(id==='layout')setStacked(current=>!current)
+    // Choosing where the preview goes means wanting to see it.
+    else if(id==='layout')arrange({stacked:!arranged.current.stacked,preview:true})
+    else if(id==='projects')arrange({projects:!arranged.current.projects})
+    else if(id==='preview')arrange({preview:!arranged.current.preview})
+    else if(id==='widen')moveListRule(1)
+    else if(id==='narrow')moveListRule(-1)
     else if(id==='stats'){
-      if(statsAvailable)setStatsVisible(current=>!current)
+      if(statsAvailable)arrange({stats:!arranged.current.stats})
       else announce('Stats need 140 columns and 18 rows')
     }
   }
@@ -999,6 +1034,8 @@ export function App({
       return
     }
     if (key.ctrl && input === 'c') { replay.current=null; exit(); return }
+    // The panes do not depend on the search, so they need not wait for it.
+    if(key.ctrl&&(key.leftArrow||key.rightArrow)){moveListRule(key.rightArrow?1:-1);return}
     // An overlay's Escape/Enter must not replay as a browse action after that overlay closes.
     if(sessions.pending&&!key.escape&&!(key.ctrl&&input==='c')&&!editsSearch(input,key)){
       replay.current={input,key,text:sessions.text,filters:sessions.filters}
@@ -1021,6 +1058,7 @@ export function App({
     if (key.escape) { replay.current=null; exit(); return }
     if (key.upArrow) { sessions.move(-1); return }
     if (key.downArrow) { sessions.move(1); return }
+    if ((key.leftArrow || key.rightArrow) && !key.meta) { sessions.stepProject(key.rightArrow ? 1 : -1); return }
     if (key.tab) { sessions.toggleScope(); return }
     if (key.return) {submitSelection();return}
     if (key.backspace || key.delete) {
@@ -1105,7 +1143,8 @@ export function App({
 
   const actionItems=actionsFor({hasSelection:Boolean(selectedRow),canResume:Boolean(selectedRow&&(native||resolved?.kind==='ask')&&!launchReason),resumeReason:launchReason??(!native&&resolved?.kind!=='ask'?'Use Start fresh with context':null),
     canHandoff:Boolean(selectedRow&&(contextReason===null||handoffTargets.length)),handoffReason:contextReason,hasMatch:Boolean(evidence),hasPrompt:Boolean(rich?.latestUser),hasCommand:native&&!launchReason,
-    bookmarked:Boolean(selectedRow&&bookmarkUids.has(selectedRow.uid)),hasQuery:Boolean(sessions.text),refreshing:!onReindex,stacked,statsVisible,statsAvailable}).map(item=>item.id==='resume'&&resolved?.kind==='ask'?{...item,label:'Choose launcher'}:item)
+    bookmarked:Boolean(selectedRow&&bookmarkUids.has(selectedRow.uid)),hasQuery:Boolean(sessions.text),refreshing:!onReindex,stacked:arrangement.stacked,statsVisible:arrangement.stats,statsAvailable,
+    projectsHidden:!arrangement.projects,previewHidden:!arrangement.preview,ruleMoves:layout.preview==='side'}).map(item=>item.id==='resume'&&resolved?.kind==='ask'?{...item,label:'Choose launcher'}:item)
 
   if(mode==='actions'&&suggestions.length)return <Menu title="Actions — widen search" {...helpProps} items={[...suggestions.map((item,index)=>({id:`suggestion:${index}`,label:item.label})),...actionItems]} rows={terminalHeight} columns={terminalWidth} onClose={close} onSelect={id=>{
     if(id.startsWith('suggestion:')){const item=suggestions[Number(id.split(':')[1])];if(item){sessions.setText(item.text);sessions.applyFilters(item.filters);close()}}
@@ -1115,6 +1154,7 @@ export function App({
   if(mode==='help')return <Menu title="Help — browse shortcuts" items={[
     {id:'actions',label:'Ctrl+K Actions menu'},{id:'filters',label:'Ctrl+G Filters'},{id:'help',label:'F1 Help'},
     {id:'search',label:'Printable characters search'},
+    {id:'project',label:'Left/Right previous or next project'},
     {id:'scope',label:'Tab toggles project scope'},
     {id:'client',label:'Ctrl+F cycles client in browse'},
     {id:'time',label:'Ctrl+D cycles time presets'},
@@ -1171,7 +1211,7 @@ export function App({
   // Short forms, so the primary action costs no more width than the hint it
   // displaced and Filters still fits beside it at eighty columns.
   const primaryLabel=primary?.label==='Resume session'?'Resume':primary?.label==='Start fresh with context'?'Start fresh':primary?.label
-  const keys:[string,string][]=[...(primaryLabel&&selectedRow?[['enter',primaryLabel]] as [string,string][]:[]),['ctrl+k','Actions'],['ctrl+g','Filters'],['F1','Help'],['ctrl+o','History'],...(statsAvailable?[['ctrl+s','Stats']] as [string,string][]:[]),['esc','quit']]
+  const keys:[string,string][]=[...(primaryLabel&&selectedRow?[['enter',primaryLabel]] as [string,string][]:[]),['ctrl+k','Actions'],['ctrl+g','Filters'],['F1','Help'],['ctrl+o','History'],['left/right','Projects'],...(statsAvailable?[['ctrl+s','Stats']] as [string,string][]:[]),['esc','quit']]
   const availabilityText = resolved?.kind === 'ask' ? 'Choose launcher'
     : resolved?.kind === 'resolved' && resolved.tier === 'search'
       ? !handoffTargets.length && contextReason ? contextReason : 'Start fresh with context'
@@ -1205,5 +1245,5 @@ export function App({
   return <Browse layout={layout} columns={terminalWidth} rows={terminalHeight} now={now} search={sessions.text} status={status}
     sessions={sessions.rows} selected={sessions.selected} query={sessions.queryText} grouping={grouping} bookmarks={bookmarkUids}
     detail={rich} evidence={evidence} launch={{text:availabilityText,problem:availabilityProblem}}
-    stats={stats} overflowed={sessions.overflowed} empty={empty} footer={footer}/>
+    projects={sessions.projects} projectIndex={sessions.projectIndex} stats={stats} overflowed={sessions.overflowed} empty={empty} footer={footer}/>
 }

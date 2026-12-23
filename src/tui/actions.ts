@@ -3,6 +3,7 @@ export type ActionId =
   | 'resume' | 'handoff' | 'inspect' | 'inspect-match' | 'details' | 'chain'
   | 'copy-prompt' | 'copy-command' | 'bookmark' | 'manage-bookmarks'
   | 'filters' | 'clear-search' | 'refresh' | 'stats' | 'layout'
+  | 'projects' | 'preview' | 'widen' | 'narrow'
 
 /** Enabled actions have no reason; unavailable actions carry an explanation. */
 export interface ActionItem {
@@ -32,6 +33,10 @@ export interface ActionContext {
   stacked?: boolean
   statsVisible?: boolean
   statsAvailable?: boolean
+  projectsHidden?: boolean
+  previewHidden?: boolean
+  /** Whether there is a rule between list and preview that can move. */
+  ruleMoves?: boolean
 }
 
 /** One registry feeds menus, help and footer hints without duplicating bindings. */
@@ -55,6 +60,10 @@ export function actionsFor(context: ActionContext): ActionItem[] {
     item('stats', context.statsVisible ? 'Hide stats panel' : 'Show stats panel', 'ctrl+s', context.statsAvailable ?? true,
       'Stats need 140 columns and 18 rows'),
     item('layout', context.stacked ? 'Use side preview when space allows' : 'Use full-width preview', null),
+    item('projects', context.projectsHidden ? 'Show projects' : 'Hide projects', null),
+    item('preview', context.previewHidden ? 'Show preview' : 'Hide preview', null),
+    item('widen', 'Widen list', 'ctrl+right', context.ruleMoves ?? true, 'The preview is not beside the list'),
+    item('narrow', 'Narrow list', 'ctrl+left', context.ruleMoves ?? true, 'The preview is not beside the list'),
     item('clear-search', 'Clear search', null, context.hasQuery, 'Search is empty'),
     item('refresh', 'Refresh index', 'ctrl+r', !context.refreshing, 'Refresh unavailable'),
   ]

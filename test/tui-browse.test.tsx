@@ -67,7 +67,7 @@ test('the rule beside the preview is in the same column on every row', async () 
   add('b', 3, { title: '海'.repeat(90) })
   add('c', 30, { title: null })
   const lines = await screen(120, 40)
-  const body = lines.slice(2, -2)
+  const body = lines.slice(3, -2)
   const at = new Set(body.map(line => Bun.stringWidth(line.slice(0, line.indexOf('│')))))
   expect(at.size).toBe(1)
   for (const text of ['LAST REQUEST', 'fix it', 'it is per tenant now', 'Changes', '• tenant.ts', 'Case · After', 'if (a) {',
