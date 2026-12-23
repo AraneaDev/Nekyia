@@ -20,7 +20,7 @@
 | `ctrl+d` | Cycle All time, Today, Yesterday, Last 7 days, and Last 30 days |
 | `ctrl+u` | Clear only the time filter |
 | `ctrl+p` / `ctrl+y` | Copy the opening prompt, or the command that would run |
-| `ctrl+r` | Refresh now, preserving query, filters, selection and reader position |
+| `ctrl+r` | Refresh in the background, keeping query, filters and selection |
 | `esc` | Back out of a confirmation, or close the history, or quit |
 | `ctrl+up` / `ctrl+down` | Make the list shorter or taller |
 | `ctrl+s` | Show or hide the figures while browsing, or apply a filter draft |

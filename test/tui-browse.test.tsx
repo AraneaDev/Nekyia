@@ -143,7 +143,7 @@ test('a notice goes at the next key, an index warning stays', async () => {
     view.stdin.write('\u001b[B')
     await settle()
     expect(view.lastFrame()).not.toContain('Bookmark saved')
-    expect(view.lastFrame()).toContain('Refresh failed')
+    expect(view.lastFrame()).toContain('refresh failed')
   } finally { view.unmount() }
 })
 

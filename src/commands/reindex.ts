@@ -139,6 +139,12 @@ export async function reindexWith(
     db.markMissing(discovered.missing)
     changed = opts.rebuild ? discovered.refs : discovered.changed
 
+    for (const adapter of adapterSet.adapters) {
+      const recorded = db.getExtraction(adapter.id)
+      const wanted = extractionFingerprint(adapter.manifest, cfg)
+      if (recorded !== null && recorded !== wanted) db.restate(adapter.id, wanted)
+    }
+
     progress.start(changed.length)
     opts.onProgress?.(0, changed.length)
     hydrationDiagnostics = await hydrateAll(
@@ -146,6 +152,7 @@ export async function reindexWith(
     )
     // After hydration, which knows better whenever it can read the source.
     db.fillMissingTitles()
+    db.setRefreshedAt(Date.now())
   } finally {
     progress.close()
   }

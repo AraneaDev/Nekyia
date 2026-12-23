@@ -12,7 +12,7 @@ A title is the first line of the first prompt you typed. Sessions without a reco
 
 ## A refresh failed
 
-If an earlier index is still usable, the picker reopens with a warning. The visible results may be stale. Run `nek index` in a shell to see the summary and diagnostics. Check the paths and permissions reported by `nek doctor`, correct any configuration errors and retry.
+If an earlier index is still usable, you keep working with it and the header shows a warning. The visible results may be stale. Run `nek index` in a shell to see the summary and diagnostics. Check the paths and permissions reported by `nek doctor`, correct any configuration errors and retry.
 
 ## Progress appears to stop
 

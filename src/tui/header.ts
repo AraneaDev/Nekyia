@@ -2,7 +2,16 @@ import { cutLine, lineWidth, type RichLine, type Segment } from './rich-text'
 import { boundedPathTail, ellipsizedDisplayText } from './text'
 
 /** One fact in the status line. The highest rank is the first to go when space runs out. */
-export interface HeaderPart { text: string; color?: string; dim?: boolean; rank: number }
+export interface HeaderPart {
+  text: string
+  color?: string
+  dim?: boolean
+  rank: number
+  /** What follows the text without a dot in between. */
+  more?: RichLine
+  /** What separates it from the fact before it, instead of a dot. */
+  after?: string
+}
 
 const SEARCH_COLUMNS = 24
 /** A long branch or project name gives up its end before another fact has to go. */
@@ -12,8 +21,8 @@ const NAME_COLUMNS = 28
 function statusLine(parts: readonly HeaderPart[], columns: number): RichLine {
   let kept = parts.filter(part => part.text)
   /** Draws what is left. */
-  const line = (): RichLine => kept.flatMap(({ text, color, dim }, index): Segment[] => [
-    ...(index ? [{ text: ' · ', tone: 'dim' } as Segment] : []), { text, tone: dim ? 'dim' : 'plain', ...(color ? { color } : {}) },
+  const line = (): RichLine => kept.flatMap(({ text, color, dim, more = [], after = ' · ' }, index): Segment[] => [
+    ...(index ? [{ text: after, tone: 'dim' } as Segment] : []), { text, tone: dim ? 'dim' : 'plain', ...(color ? { color } : {}) }, ...more,
   ])
   if (lineWidth(line()) > columns) {
     kept = kept.map(part => part.rank < 2 ? part : { ...part, text: ellipsizedDisplayText(part.text, NAME_COLUMNS) })

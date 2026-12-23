@@ -390,8 +390,11 @@ export interface AppProps {
   onPath?: OnPath
   /** Persists a launcher choice. Injectable so tests never write the user's config. */
   saveLauncher?: (clientId: string, launcher: string) => Promise<void>
-  /** Requests a reindex. Offered, and ctrl+r wired to it, only once the index has gone stale. */
+  /** Starts a refresh of the index, which goes on beside the picker. */
   onReindex?: () => void
+  refresh?: RefreshView
+  /** Hears whether something is open that a new list would disturb. */
+  onBusy?: (busy: boolean) => void
   /** null explicitly disables copying; undefined uses the host clipboard when present. */
   clipboard?: ClipboardLike | null
   /** Injectable factory keeps host clipboard selection testable without side effects. */
@@ -409,6 +412,7 @@ export interface AppProps {
   indexedAt?: number
   clock?: () => number
   initialState?: PickerRestore
+  /** Hears what is searched, chosen and open. */
   onStateChange?: (state: PickerRestore) => void
   initialNotice?: string
   bookmarkStore?: BookmarkStore
@@ -421,6 +425,28 @@ export interface AppProps {
    */
   searchSettleMs?: number
 }
+
+/** How the refresh of the index is going, and what the last one brought. */
+export interface RefreshView {
+  phase: 'idle' | 'checking' | 'running'
+  done: number
+  total: number
+  /** Whether one was started in this run; until then the notice from the start counts. */
+  started: boolean
+  /** Why the index is not up to date, short enough for the header. */
+  problem: string
+  /** Details that go at the next key. */
+  note: string
+  /** Sessions that were not in the index before. */
+  fresh: ReadonlySet<string>
+}
+
+/** The refresh when nothing is going on. */
+export const NO_REFRESH: RefreshView = { phase: 'idle', done: 0, total: 0, started: false, problem: '', note: '', fresh: new Set() }
+export const REFRESH_FAILED = 'refresh failed, ctrl+r tries again'
+export const INDEX_ERRORS = 'index errors, ctrl+r tries again'
+/** Columns of the small bar in the header. */
+const HEADER_BAR = 12
 
 /** Sessions counted in one read, and how long to go on reading before keys get their turn. */
 const COUNTED_AT_ONCE = 5
@@ -455,7 +481,7 @@ export function App({
   db, cfg, adapters, cwd, now, onExec, onReindex, clipboard,
   clipboardFactory = createHostClipboard, rows, columns, indexedAt,
   checkHandoffPlan = checkPlan, checkResumePlan = checkPlan, onPath, saveLauncher = saveLauncherChoice,
-  initialState, onStateChange, initialNotice, bookmarkStore: storeIn, layoutStore, clock, searchSettleMs = 0,
+  initialState, onStateChange, initialNotice, refresh = NO_REFRESH, onBusy, bookmarkStore: storeIn, layoutStore, clock, searchSettleMs = 0,
 }: AppProps) {
   const { exit } = useApp()
   const {stdin}=useStdin()
@@ -561,9 +587,10 @@ export function App({
   const [handoff, setHandoff] = useState<HandoffPicker | null>(null)
   /** null outside note-entry; a string, possibly empty, while typing a custom framing for the highlighted target. */
   const [handoffNote, setHandoffNote] = useState<string | null>(null)
-  const refreshWarning = initialNotice?.startsWith('Refresh failed') ? 'Refresh failed · Ctrl+R retry'
-    : initialNotice?.startsWith('Indexing completed with errors') ? 'Index errors · Ctrl+R retry' : ''
-  const noticeDetail = refreshWarning
+  const startWarning = initialNotice?.startsWith('Refresh failed') ? REFRESH_FAILED
+    : initialNotice?.startsWith('Indexing completed with errors') ? INDEX_ERRORS : ''
+  const refreshWarning = refresh.started ? refresh.problem : startWarning
+  const noticeDetail = startWarning
     ? initialNotice?.replace(/^Refresh failed[: ]*|^Indexing completed with errors · Ctrl\+R to retry/u, '')
     : initialNotice
   const [note, setNote] = useState(noticeDetail || savedBookmarks.warning || '')
@@ -621,6 +648,11 @@ export function App({
     if(readerAllowed&&initialState?.selectedUid&&!sessions.rows.some(row=>row.uid===initialState.selectedUid)){announce('Selected session no longer matches; nearest result selected')}
   },[sessions.pending,sessions.searchError,sessions.rows,readerAllowed,initialState])
 
+
+  useEffect(()=>{if(refresh.note)announce(refresh.note)},[refresh.note,refresh.phase])
+  useEffect(()=>{if(sessions.lost)announce('the selected session is gone')},[sessions.lost])
+  const busy=Boolean(mode||helpOpen||confirm||handoff||launcherAsk)
+  useEffect(()=>{onBusy?.(busy)},[busy,onBusy])
 
   /**
    * Displays a temporary notification in the footer.
@@ -921,12 +953,9 @@ export function App({
     setReaderState({anchor:{uid,ordinal:anchor?.ordinal??null,offset:anchor?.offset??0,fallbackLine:0},findText:anchor?'':sessions.text,hitIndex:-1})
     setMode('history')
   }
-  /** Captures current state before releasing Ink and refreshing the index. */
+  /** Starts a refresh, one at a time. */
   function requestRefresh():void {
-    if(!onReindex)return
-    onStateChange?.({text:sessions.text,filters:sessions.filters,selectedUid:selectedRow?.uid??null,selectedIndex:sessions.selected,
-      reader:reading?readerState:null,layout:arranged.current})
-    executing.current=true;onReindex();exit()
+    if(refresh.phase==='idle')onReindex?.()
   }
   /** Waits for durable storage before changing the visible bookmark state. */
   async function toggleBookmark(uid:string,remove=false):Promise<void> {
@@ -1174,7 +1203,7 @@ export function App({
 
   const actionItems=actionsFor({hasSelection:Boolean(selectedRow),canResume:Boolean(selectedRow&&(native||resolved?.kind==='ask')&&!launchReason),resumeReason:launchReason??(!native&&resolved?.kind!=='ask'?'Use Start fresh with context':null),
     canHandoff:Boolean(selectedRow&&(contextReason===null||handoffTargets.length)),handoffReason:contextReason,hasMatch:Boolean(evidence),hasPrompt:Boolean(rich?.latestUser),hasCommand:native&&!launchReason,
-    bookmarked:Boolean(selectedRow&&bookmarkUids.has(selectedRow.uid)),hasQuery:Boolean(sessions.text),refreshing:!onReindex,statsVisible:arrangement.stats,statsAvailable,
+    bookmarked:Boolean(selectedRow&&bookmarkUids.has(selectedRow.uid)),hasQuery:Boolean(sessions.text),refreshing:!onReindex||refresh.phase!=='idle',statsVisible:arrangement.stats,statsAvailable,
     projectsHidden:!arrangement.projects,previewHidden:!arrangement.preview,ruleMoves:layout.previewRows>0,oneOffsShown:arrangement.oneOffs,hasOneOffs:arrangement.oneOffs||sessions.folded>0}).map(item=>item.id==='resume'&&resolved?.kind==='ask'?{...item,label:'Choose launcher'}:item)
 
   if(mode==='actions'&&suggestions.length)return <Menu title="Actions — widen search" {...helpProps} items={[...suggestions.map((item,index)=>({id:`suggestion:${index}`,label:item.label})),...actionItems]} rows={terminalHeight} columns={terminalWidth} onClose={close} onSelect={id=>{
@@ -1234,6 +1263,13 @@ export function App({
     sessions.filters.branch!==undefined?`branch:${sessions.filters.branch??'none'}`:'',sessions.filters.file?`file:${sessions.filters.file.path}`:'',sessions.filters.bookmarkedOnly?'Bookmarked':''].filter(Boolean).join(' · ')
   const found=sessions.overflowed?`${SESSION_DISPLAY_LIMIT}+ sessions`:`${sessions.own} session${sessions.own===1?'':'s'}`
   const indexAge=indexedAt!==undefined&&Number.isFinite(indexedAt)?freshlyIndexed(indexedAt,now):''
+  const chains=refresh.fresh.size?new Set(sessions.scopeRefs.filter(ref=>refresh.fresh.has(ref.uid)).map(ref=>sessions.chainOf(ref.uid))).size:0
+  const filled=refresh.total?Math.floor(HEADER_BAR*refresh.done/refresh.total):0
+  const indexParts:HeaderPart[]=refresh.phase==='checking'?[{text:'checking for changes',dim:true,rank:1}]
+    :refresh.phase==='running'?[{text:'refreshing ',dim:true,rank:1,more:[{text:`${refresh.done}/${refresh.total}`,tone:'plain'}]},
+      {text:'━'.repeat(filled),color:accent,rank:5,after:'  ',more:[{text:'─'.repeat(HEADER_BAR-filled),tone:'dim'}]}]
+    :[...(chains?[{text:`${chains} new`,color:accent,rank:3}]:[]),
+      ...(indexAge&&indexedAt!==undefined&&!refreshWarning?[{text:indexAge,color:SEVERITY_COLOR[indexAgeSeverity(now-indexedAt)],dim:indexAgeSeverity(now-indexedAt)==='fresh',rank:4}]:[])]
   const badge=rich?qualityBadge(rich.reasons):''
   const primary=actionItems.find(item=>item.id===(resolved?.kind==='resolved'&&resolved.tier==='search'?'handoff':'resume'))
   // The primary action leads, because enter is the key most people press next;
@@ -1253,7 +1289,7 @@ export function App({
   // Without a preview to carry it, a launch problem still has to be seen before enter is pressed.
   const previewLess=layout.previewRows===0
   const status:HeaderPart[]=[
-    {text:refreshWarning,color:'yellow',rank:0},
+    {text:refresh.phase==='idle'?refreshWarning:'',color:'yellow',rank:0},
     ...(sessions.searchError?[{text:sessions.searchError,color:'red',rank:0}]:[]),
     ...(previewLess&&selectedRow&&availabilityProblem?[{text:availabilityText,color:'yellow',rank:0}]:[]),
     {text:note,color:'yellow',rank:1},
@@ -1263,7 +1299,7 @@ export function App({
     ...(sessions.client?[{text:sessions.client,color:clientColor(sessions.client),rank:3}]:[]),
     ...(sessions.pending?[{text:'Searching…',dim:true,rank:3}]:[]),
     {text:found,rank:2},
-    ...(indexAge&&indexedAt!==undefined?[{text:indexAge,color:SEVERITY_COLOR[indexAgeSeverity(now-indexedAt)],dim:indexAgeSeverity(now-indexedAt)==='fresh',rank:4}]:[]),
+    ...indexParts,
   ].map(part=>({...part,text:boundedDisplayText(part.text,terminalWidth)}))
   const empty=<>
     {sessions.pending?<Text {...quiet}>Searching…</Text>:sessions.searchError?<Text color="red">Search unavailable; restart the picker.</Text>:<EmptyState indexedEmpty={sessions.snapshot.length===0} searching={Boolean(sessions.text)} narrowed={sessions.scope!==null} timeFiltered={timeFiltered}/>}
@@ -1276,5 +1312,5 @@ export function App({
   return <Browse layout={layout} columns={terminalWidth} rows={terminalHeight} now={now} search={sessions.text} status={status}
     sessions={sessions.rows} own={sessions.own} selected={sessions.selected} query={sessions.queryText} grouping={grouping} bookmarks={bookmarkUids}
     detail={rich} evidence={evidence} launch={{text:availabilityText,problem:availabilityProblem}}
-    projects={sessions.projects} projectIndex={sessions.projectIndex} folded={sessions.folded} figures={figures} figuresFor={figuresFor} empty={empty} footer={footer}/>
+    projects={sessions.projects} projectIndex={sessions.projectIndex} folded={sessions.folded} figures={figures} figuresFor={figuresFor} fresh={refresh.fresh} progress={refresh.phase==='idle'?null:refresh.total?refresh.done/refresh.total:0} empty={empty} footer={footer}/>
 }

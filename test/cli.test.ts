@@ -765,11 +765,11 @@ test('version names the release and where it came from', () => {
   expect(plain.split('\n').length).toBeLessThanOrEqual(10)
 })
 
-test('a client whose hydration failed does not get its extraction policy recorded', async () => {
+test('a session that could not be read under a new extraction policy is asked again', async () => {
   // The recorded value is a claim that the stored documents were produced by
   // that policy. Writing it after a failed read would make the claim false and,
   // worse, permanent: the source has not changed either, so nothing would ever
-  // ask again. The client keeps its old value and is retried instead.
+  // ask again. The session stays marked as unread and is retried instead.
   const db = IndexDb.open(':memory:')
   const ref: SessionRef = {
     uid: 'claude:one', client: 'claude', nativeId: 'one', cwd: '/home/dev/work/proj',
@@ -798,11 +798,12 @@ test('a client whose hydration failed does not get its extraction policy recorde
   fail = true
   const large = { ...DEFAULT_CONFIG, maxFileBytes: 64 * 1_024 * 1_024 }
   expect(await reindexWith(db, large, set, { quiet: true })).toBe(1)
-  expect(db.getExtraction('claude')).toBe(recorded)
+  expect(db.getFingerprints().get('claude:one')).toBe('')
 
   // Which means the next run still knows there is work to do.
   fail = false
   expect(await reindexWith(db, large, set, { quiet: true })).toBe(0)
+  expect(db.getFingerprints().get('claude:one')).toBe('one:1')
   expect(db.getExtraction('claude')).not.toBe(recorded)
   db.close()
   db.close()

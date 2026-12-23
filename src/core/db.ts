@@ -637,6 +637,12 @@ export class IndexDb {
     }
   }
 
+  /** Whether this version of Nekyia would convert the index before writing to it. */
+  static isOutdated(path: string): boolean {
+    const db = IndexDb.openReadonly(path)
+    try { return db.schemaVersion() < SCHEMA_VERSION } finally { db.close() }
+  }
+
   /** Opens an existing index without creating, migrating, journalling, or writing it. */
   static openReadonly(path: string): IndexDb {
     if (path === ':memory:') throw new Error('readonly in-memory index is unsupported')
@@ -895,6 +901,35 @@ export class IndexDb {
   setExtraction(client: string, fingerprint: string): void {
     this.db.query('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)')
       .run(`extraction:${client}`, fingerprint)
+  }
+
+  /**
+   * Marks every session of a client to be read again under new rules.
+   *
+   * The rules are recorded here, before the reading: each session that is
+   * stored takes its own mark away, so a run that stops halfway leaves exactly
+   * the rest to be read.
+   */
+  restate(client: string, fingerprint: string): void {
+    this.db.transaction(() => {
+      this.db.query("UPDATE session SET fingerprint = '' WHERE client = ?").run(client)
+      this.setExtraction(client, fingerprint)
+    })()
+  }
+
+  /** Records that a refresh was finished, which writing sessions alone does not tell. */
+  setRefreshedAt(time: number): void {
+    this.db.query('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)').run('refreshed_at', String(time))
+  }
+
+  /** When a refresh of this index was last finished; null when that was never recorded. */
+  static refreshedAt(path: string): number | null {
+    const db = IndexDb.openReadonly(path)
+    try {
+      const row = db.db.query("SELECT value FROM meta WHERE key = 'refreshed_at'").get() as { value: string | null } | null
+      const time = Number(row?.value ?? NaN)
+      return Number.isFinite(time) && time > 0 ? time : null
+    } finally { db.close() }
   }
 
   /**
