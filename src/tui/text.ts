@@ -57,7 +57,7 @@ export function suffixByCodeUnits(value: string, limit: number): { sample: strin
 /**
  * Removes control and BIDI formatting characters to prevent terminal layout corruption.
  */
-function sanitizeDisplaySample(value: string): string {
+export function sanitizeDisplaySample(value: string): string {
   return value.replace(CONTROL, ' ').replace(BIDI_FORMAT, '')
 }
 
