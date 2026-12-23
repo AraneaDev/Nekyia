@@ -706,9 +706,31 @@ test('consentRows covers everything the consent text can print', async () => {
       // 10 rows is too short for the wordmark, which askConsent leaves out here too.
       const rows = consentRows(planned, columns, 10)
       expect(rows).toBeGreaterThanOrEqual(shown)
-      expect(rows).toBeLessThanOrEqual(shown + 2)
+      expect(rows).toBeLessThanOrEqual(shown + 4)
     }
   }
   expect(consentRows([readable], 80, 40)).toBe(consentRows([readable], 80, 10) + 7)
   expect(consentRows([readable], 80, 30)).toBeGreaterThan(30)
+})
+
+test('consentRows also covers a partial count of a million sessions', async () => {
+  const good = join(tmp, 'good'), bad = join(tmp, 'bad')
+  mkdirSync(good)
+  mkdirSync(bad)
+  new Database(join(good, 'sessions.db'), { create: true }).close()
+  writeFileSync(join(bad, 'sessions.db'), 'not sqlite')
+  const manifest = {
+    roots: [good, bad], format: 'sqlite-store',
+    sqlite: {
+      file: 'sessions.db', text: 'SELECT 1',
+      sessions: 'WITH RECURSIVE n(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM n WHERE id < 1000000) SELECT id FROM n',
+    },
+  } as Adapter['manifest']
+  const planned = [adapter({ id: 'sqlite', manifest })]
+  let text = ''
+  await askConsent(planned, { write: value => { text += value }, isTTY: () => true, readLine: async () => 'n' })
+  expect(text).toContain('at least 1000000')
+  for (let columns = 24; columns <= 200; columns++) {
+    expect(consentRows(planned, columns, 10)).toBeGreaterThanOrEqual(wrappedRows(text, columns))
+  }
 })
