@@ -54,7 +54,7 @@ export function browseLayout(columns: number, rows: number, state: LayoutState, 
   if (!state.preview || shared < MIN_LIST + MIN_PREVIEW) {
     return { ...base, listRows: bodyRows, previewRows: 0, cards: { talk: 0, prompts: 0, files: 0 } }
   }
-  const automatic = Math.min(Math.max(MIN_LIST, listLines), Math.floor(shared / 2))
+  const automatic = Math.min(Math.max(MIN_LIST, listLines + (roomy ? 2 : 0)), Math.floor(shared / 2))
   const listRows = Math.max(MIN_LIST, Math.min(shared - MIN_PREVIEW, state.listShare === null ? automatic : Math.round(shared * state.listShare)))
   return { ...base, listRows, previewRows: shared - listRows, cards: cardWidths(mainWidth, gap) }
 }
