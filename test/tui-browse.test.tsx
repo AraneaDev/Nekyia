@@ -195,3 +195,8 @@ test('a conversation that went on elsewhere is not listed twice', async () => {
   expect(text).toMatch(/ELSEWHERE[^]*unrelated/u)
   expect(text.slice(text.indexOf('ELSEWHERE'))).not.toContain('the fork')
 })
+
+test('a single result keeps the names of the columns, in a large window too', async () => {
+  add('a', 1)
+  for (const [columns, rows] of [[224, 58], [150, 40]] as const) expect((await screen(columns, rows)).join('\n')).toMatch(/AGE {2}CLIENT/u)
+})
