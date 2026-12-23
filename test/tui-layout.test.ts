@@ -26,8 +26,10 @@ test('the project column is as wide as its longest name, within limits', () => {
 
 test('a list shorter than its half leaves the rest to the cards', () => {
   const short = at(318, 96, {}, 9)
-  expect(short.listRows).toBe(9)
-  expect(short.previewRows).toBe(short.bodyRows - 10)
+  // Two more keep the names of the columns clear.
+  expect(short.listRows).toBe(11)
+  expect(short.previewRows).toBe(short.bodyRows - 12)
+  expect(at(150, 40, {}, 9).listRows).toBe(9)
   const long = at(318, 96, {}, 500)
   expect(long.listRows).toBe(Math.floor((long.bodyRows - 1) / 2))
 })
