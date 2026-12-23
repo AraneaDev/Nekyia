@@ -107,7 +107,7 @@ test('bookmark persistence failures keep prior state and stale UIDs remain remov
 test('indexed sessions excluded by client filter are not reported as an empty index',async()=>{
  const {db}=setup()
  const view=render(<App db={db} cfg={DEFAULT_CONFIG} adapters={[]} cwd="/" now={now} onExec={()=>{}} rows={16} columns={80}
- initialState={{text:'',filters:{scope:null,client:'missing',time:{kind:'preset',preset:'all'},sort:'auto',bookmarkedOnly:false},selectedUid:null,selectedIndex:0,listTop:0,reader:null}}/>)
+ initialState={{text:'',filters:{scope:null,client:'missing',time:{kind:'preset',preset:'all'},sort:'auto',bookmarkedOnly:false},selectedUid:null,selectedIndex:0,reader:null}}/>)
  await tick();expect(view.lastFrame()).toContain('No sessions match these filters')
  view.stdin.write('\x0b');await tick();expect(view.lastFrame()).toContain('Show all clients');view.stdin.write('\r');await tick();expect(view.lastFrame()).toContain('1 session')
  view.unmount();db.close()

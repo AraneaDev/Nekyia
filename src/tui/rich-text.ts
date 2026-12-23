@@ -23,6 +23,21 @@ export function lineWidth(line: RichLine): number {
   return line.reduce((sum, part) => sum + Bun.stringWidth(part.text), 0)
 }
 
+/** Cuts a line to a width, ending it in an ellipsis when it was cut or `more` says there is more. */
+export function cutLine(line: RichLine, columns: number, more = false): RichLine {
+  if (!more && lineWidth(line) <= columns) return line
+  const out: RichLine = []
+  let left = columns - 1
+  for (const part of line) {
+    const width = Bun.stringWidth(part.text)
+    const text = width <= left ? part.text : boundedDisplayText(part.text, left)
+    if (text) out.push({ ...part, text })
+    left -= Bun.stringWidth(text)
+    if (text.length < part.text.length) break
+  }
+  return columns < 1 ? [] : [...out, { text: '…', tone: 'dim' }]
+}
+
 /** Splits on inline code, leaving a backtick without a partner as it is. */
 function codeSpans(text: string, tone: Tone): RichLine {
   const out: RichLine = []
@@ -81,7 +96,7 @@ function tableCells(line: string): string[] | null {
 }
 
 /** Breaks one styled line at spaces, repeating `hang` columns of indent on each following row. */
-function wrap(parts: RichLine, columns: number, hang: number): RichLine[] {
+export function wrapLine(parts: RichLine, columns: number, hang = 0): RichLine[] {
   const rows: Cell[][] = []
   /** The blank cells a continued row starts with. */
   const indent = (): Cell[] => Array.from({ length: hang }, () => ({ text: ' ', width: 1, tone: 'plain' }))
@@ -120,16 +135,16 @@ function wrap(parts: RichLine, columns: number, hang: number): RichLine[] {
 function proseRows(line: string, columns: number): RichLine[] {
   const heading = HEADING.exec(line)
   if (heading) {
-    return wrap(inline(line.slice(heading[0].length)).map(part => part.tone === 'plain' ? { ...part, tone: 'bold' } : part), columns, 0)
+    return wrapLine(inline(line.slice(heading[0].length)).map(part => part.tone === 'plain' ? { ...part, tone: 'bold' } : part), columns, 0)
   }
   const item = ITEM.exec(line)
   if (item) {
     const marker = `${' '.repeat(Math.min(DEEPEST_INDENT, item[1]!.length))}${item[3] ?? '•'} `
     // An indent that eats most of a narrow pane costs more than it shows.
     const hang = marker.length * 2 <= columns ? marker.length : 0
-    return wrap([{ text: marker, tone: 'plain' }, ...inline(line.slice(item[0].length))], columns, hang)
+    return wrapLine([{ text: marker, tone: 'plain' }, ...inline(line.slice(item[0].length))], columns, hang)
   }
-  return wrap(inline(line.trimEnd()), columns, 0)
+  return wrapLine(inline(line.trimEnd()), columns, 0)
 }
 
 /**
@@ -149,7 +164,7 @@ export function richLines(text: string, columns: number, maxLines: number, partl
   let inTable = false
   source.forEach((raw) => {
     if (FENCE.test(raw)) { fenced = !fenced; inTable = false; return }
-    if (fenced) { rows.push(...wrap([{ text: sanitizeDisplaySample(raw.replaceAll('\t', '  ')), tone: 'plain' }], width, 0)); return }
+    if (fenced) { rows.push(...wrapLine([{ text: sanitizeDisplaySample(raw.replaceAll('\t', '  ')), tone: 'plain' }], width, 0)); return }
     const line = sanitizeDisplaySample(raw)
     if (!line.trim()) {
       inTable = false
@@ -162,7 +177,7 @@ export function richLines(text: string, columns: number, maxLines: number, partl
     inTable = cells !== null
     if (cells) {
       const joined = cells.flatMap((cell, at): RichLine => [...(at ? [{ text: ' · ', tone: 'dim' } as Segment] : []), ...inline(cell)])
-      rows.push(...wrap(joined, width, 0))
+      rows.push(...wrapLine(joined, width, 0))
     } else rows.push(...proseRows(line, width))
   })
   while (rows.length && !rows.at(-1)!.length) rows.pop()

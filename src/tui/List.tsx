@@ -1,9 +1,10 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { accent, secondary, selection, selectedText } from './theme'
 import { Box, Text } from 'ink'
 import type { Row } from '../core/query'
 import { projectName, relTime } from '../render'
-import { boundedDisplayText, ellipsizedDisplayText, padColumns, scanLimit, suffixByCodeUnits, wrappedDisplayLines } from './text'
+import { lineWindow, listLines, SPACED_ROWS, type Grouping } from './list-lines'
+import { boundedDisplayText, ellipsizedDisplayText, padColumns, scanLimit, suffixByCodeUnits } from './text'
 
 const CLIENT_COLOR: Record<string, string> = {
   claude: 'magenta',
@@ -101,18 +102,6 @@ function boundedSelection(selected: number, total: number): number {
   return Math.min(total - 1, Math.max(0, normalized))
 }
 
-/** Returns [start, end) so only the visible rows are ever rendered. */
-export function visibleWindow(selected: number, total: number, height: number): [number, number] {
-  const rowCount = naturalNumber(total)
-  const windowHeight = naturalNumber(height)
-  if (rowCount === 0 || windowHeight === 0) return [0, 0]
-  if (rowCount <= windowHeight) return [0, rowCount]
-
-  const active = boundedSelection(selected, rowCount)
-  const start = Math.min(Math.max(0, active - windowHeight + 1), rowCount - windowHeight)
-  return [start, start + windowHeight]
-}
-
 /** One rendered session row, given the width it must fill and the query to light inside it. */
 export interface ListRowProps {
   bookmarked?: boolean
@@ -124,24 +113,22 @@ export interface ListRowProps {
   columns: number
   /** Current search text, so the matching span can be lit inside the title. */
   query: string
-  /** Whether this row falls inside the part of the list currently on screen. */
+  /** Whether the scroll thumb covers this row; never when the whole list fits. */
   onThumb: boolean
-  /** Selected rows may use one continuation line; other rows remain compact. */
-  split?: boolean
-  titleLines?: number
+  /** False when every session in the list belongs to the same directory, so naming it says nothing. */
+  showProject: boolean
 }
 
-/** rail gutter, client, age and project columns, with the spaces between them. */
+/** Gutter, age, client and project columns, with the spaces between them. */
 export const ROW_FIXED_COLUMNS = 32
+const PROJECT_COLUMNS = 15
+/** Kept empty at the end of every row, so a cut title never touches the rule beside it. */
+const MARGIN = 2
 
-/**
- * The selected row is marked in the gutter rather than inverted. Inverting the
- * whole row put the client colour on its own background and made it unreadable,
- * and it drew a heavy band across the one row meant to feel picked out.
- */
+/** Marks the selected row in the gutter, which also works in a terminal without true color. */
 const RAIL = '▌'
-/** The track the rail runs in, marking how far the list reaches past the screen. */
-const TRACK = '│'
+/** The part of the gutter that shows how far down the list the screen is. */
+const THUMB = '┃'
 
 /**
  * Which rendered rows the visible slice occupies within the whole list, so the
@@ -163,101 +150,42 @@ export function railThumb(start: number, visible: number, total: number): [numbe
   return [from, from + size]
 }
 
-/** Columns the title may use once the fixed columns are paid for. */
-export function titleColumns(columns: number): number {
-  return Math.max(8, naturalNumber(columns) - ROW_FIXED_COLUMNS)
+/** Columns the title may use once the other columns are paid for. */
+export function titleColumns(columns: number, showProject = true): number {
+  return Math.max(8, naturalNumber(columns) - MARGIN - ROW_FIXED_COLUMNS + (showProject ? 0 : PROJECT_COLUMNS))
 }
 
-/** Bounds selected-title wrapping before scanning untrusted transcript text. */
-function rowTitleLines(row: Row, columns: number, maximum: number, bookmarked?: boolean, split = false): string[] {
-  const suffix = `${bookmarked ? ' ★' : ''}${row.collapsed ? `  +${row.collapsed}` : ''}`
-  const width = Math.max(1, (split ? columns - 4 : titleColumns(columns)) - Bun.stringWidth(suffix))
-  if (maximum <= 1) return [ellipsizedDisplayText(row.title ?? '(no title)', width)]
-  // Read a little past two rows, so a break that falls back to an earlier space
-  // still has the words to fill the second row.
-  const lines = wrappedDisplayLines(boundedDisplayText(row.title ?? '(no title)', width * 3), width)
-  const shown = lines.slice(0, 2)
-  if (lines.length > 2) shown[1] = ellipsizedDisplayText(`${shown[1]!} ${lines[2]!}`, width)
-  return shown.length ? shown : ['']
+/** The mark in the first column of a line: the selection, else the scroll thumb, else nothing. */
+function Gutter({ active, onThumb }: { active?: boolean; onThumb: boolean }) {
+  return <Text color={active ? accent : undefined} dimColor={!active}>{active ? RAIL : onThumb ? THUMB : ' '}</Text>
 }
 
-/** Reserves the selected continuation row before computing the virtual window. */
-export function listWindow(rows: readonly Row[], selected: number, height: number, columns: number,
-  wrapSelected: boolean, bookmarks?: ReadonlySet<string>, split = false): [number, number] {
-  const row = rows[boundedSelection(selected, rows.length)]
-  const stride = split ? 2 : 1
-  const extra = wrapSelected && height > stride && row
-    ? rowTitleLines(row, columns, 2, bookmarks?.has(row.uid), split).length - 1 : 0
-  return visibleWindow(selected, rows.length, Math.max(0, Math.floor((height - extra) / stride)))
-}
-
-/**
- * The standard renderer for a single session row in the picker list, displaying client, project, title, and age.
- */
-function DefaultListRow({ row, active, now, columns, query, onThumb, bookmarked, split, titleLines = 1 }: ListRowProps) {
+/** Draws one session on one line: age, client, project and title. */
+export function DefaultListRow({ row, active, now, columns, query, onThumb, bookmarked, showProject }: ListRowProps) {
   const client = boundedDisplayText(row.clientLabel ?? row.client, 9) || '?'
   const project = boundedProjectName(row.cwd)
-  const titles = rowTitleLines(row, columns, active ? titleLines : 1, bookmarked, split)
-  const title = titles[0] ?? ''
-  const hue = clientColor(client)
-  // A client that cannot resume is dimmed rather than given its own glyph: the
-  // question the mark answered was how live the session is, and dimming says
-  // that without another symbol to learn.
-  const live = row.tier === 'resume'
+  const suffix = `${bookmarked ? ' ★' : ''}${row.collapsed ? `  +${row.collapsed}` : ''}`
+  const room = titleColumns(columns, showProject)
+  const title = ellipsizedDisplayText(row.title || 'no prompt recorded', Math.max(1, room - Bun.stringWidth(suffix)))
+  // Text the session does not contain must not look like a match.
+  const [before, hit, after] = matchSpans(title, row.title ? query : '')
   const age = ageEmphasis(row.endedAt, now)
-  const [before, hit, after] = matchSpans(title, query)
-  if (split) {
-    const suffix = `${bookmarked ? ' ★' : ''}${row.collapsed ? `  +${row.collapsed}` : ''}`
-    return <Box flexDirection="column" width={columns}>
-      {titles.map((line, index) => {
-        const [prefix, match, rest] = matchSpans(line, query)
-        const tail = index === 0 ? suffix : ''
-        return <Text key={index} wrap="truncate-end" bold={active}
-          color={active ? selectedText : undefined} backgroundColor={active ? selection : undefined}>
-          <Text color={active ? accent : undefined} dimColor={!active && !onThumb}>{active ? RAIL : TRACK}</Text>
-          {active && !index ? '› ' : '  '}{prefix}
-          {match && <Text color="black" backgroundColor={accent}>{match}</Text>}
-          {rest}<Text color={accent}>{tail}</Text>{' '.repeat(Math.max(0, columns - 4 - Bun.stringWidth(line + tail)))}
-        </Text>
-      })}
-      <Text wrap="truncate-end">
-        <Text dimColor={!onThumb}>{TRACK}</Text>{'  '}
-        <Text color={hue} dimColor={!live}>{client}</Text>
-        <Text color={secondary}>{' · '}</Text><Text color={projectColor(project)}>{project}</Text>
-        <Text dimColor={age.dim} bold={age.bold}>{' · '}{relTime(row.endedAt, now)}</Text>
-      </Text>
-    </Box>
-  }
-  return (
-    <Box flexDirection="column">
-    <Text wrap="truncate-end">
-      <Text color={active ? hue : undefined} dimColor={!active && !onThumb}>
-        {active ? RAIL : TRACK}
-      </Text>{' '}
-      <Text color={hue} dimColor={!live}>{padColumns(client, 9)}</Text>{' '}
-      <Text dimColor={age.dim} bold={age.bold}>{relTime(row.endedAt, now).padStart(4)}</Text>{' '}
-      <Text color={projectColor(project.trim())} dimColor={!projectColor(project.trim())}>
-        {padColumns(project, 14)}
-      </Text>{' '}
-      <Text bold={active}>{before}</Text>
-      {hit ? <Text color="black" backgroundColor={accent}>{hit}</Text> : null}
-      <Text bold={active}>{after}</Text>
-      {bookmarked ? <Text> ★</Text> : null}
-      {row.collapsed ? <Text dimColor>{`  +${row.collapsed}`}</Text> : null}
-    </Text>
-    {titles.slice(1).map((line, index) => {
-      const [before, hit, after] = matchSpans(line, query)
-      return <Text key={index} wrap="truncate-end">
-        <Text color={hue}>{RAIL}</Text>{' '.repeat(ROW_FIXED_COLUMNS - 1)}
-        <Text bold>{before}</Text>{hit ? <Text color="black" backgroundColor={accent}>{hit}</Text> : null}<Text bold>{after}</Text>
-      </Text>
-    })}
-    </Box>
-  )
+  return <Text wrap="truncate-end" color={active ? selectedText : undefined} backgroundColor={active ? selection : undefined}>
+    <Gutter active={active} onThumb={onThumb}/>
+    <Text dimColor={age.dim} bold={age.bold}>{relTime(row.endedAt, now).padStart(4)}</Text>{'  '}
+    {/* A client that cannot resume is dimmed: it says how live the session is without another symbol to learn. */}
+    <Text color={clientColor(client)} dimColor={row.tier !== 'resume'}>{padColumns(client, 9)}</Text>{' '}
+    {showProject && <><Text color={projectColor(project)} dimColor={!projectColor(project)}>{padColumns(project, 14)}</Text>{' '}</>}
+    <Text bold={active} dimColor={!row.title}>{before}</Text>
+    {hit ? <Text color="black" backgroundColor={accent}>{hit}</Text> : null}
+    <Text bold={active}>{after}</Text>
+    <Text color={accent}>{suffix}</Text>
+    {active ? ' '.repeat(Math.max(0, room - Bun.stringWidth(title + suffix))) : null}
+  </Text>
 }
 
 /**
- * Draws the visible window of sessions, virtualized so a large index costs no
+ * Draws the visible lines of the session list, virtualized so a large index costs no
  * more to render than a small one.
  *
  * Memoized because scrolling the history moves an offset the list knows nothing
@@ -265,40 +193,43 @@ function DefaultListRow({ row, active, now, columns, query, onThumb, bookmarked,
  * that leaves them alone should not rebuild a screen of rows.
  */
 export const List = React.memo(function List({
-  rows, selected, height, now, columns = 92, query = '',
-  rowComponent: RowComponent = DefaultListRow, bookmarks, wrapSelected = false, split = false,
+  rows, selected, height, now, columns = 92, query = '', grouping = 'day',
+  rowComponent: RowComponent = DefaultListRow, bookmarks,
 }: {
   bookmarks?: ReadonlySet<string>
-  split?: boolean
-  wrapSelected?: boolean
   rows: Row[]
   selected: number
+  /** Lines available, headings included. */
   height: number
   now: number
   /** Current search text, passed to rows so a match can be lit. */
   query?: string
   /** Width of the pane holding the list; the title claims whatever the fixed columns leave. */
   columns?: number
+  grouping?: Grouping
   /** Injectable row component for structural virtualization tests. */
   rowComponent?: React.ComponentType<ListRowProps>
 }) {
-  const total = rows.length
-  const active = boundedSelection(selected, total)
-  const [start, end] = listWindow(rows, active, height, columns, wrapSelected, bookmarks, split)
-  const [thumbFrom, thumbTo] = railThumb(start, end - start, total)
+  const spaced = height >= SPACED_ROWS
+  const lines = useMemo(() => listLines(rows, grouping, now, spaced), [rows, grouping, now, spaced])
+  const showProject = useMemo(() => rows.some(row => row.cwd !== rows[0]!.cwd), [rows])
+  const active = boundedSelection(selected, rows.length)
+  const [start, end] = lineWindow(lines, active, height)
+  const [thumbFrom, thumbTo] = lines.length > end - start ? railThumb(start, end - start, lines.length) : [0, 0]
 
   return (
     <Box flexDirection="column" width="100%">
-      {rows.slice(start, end).map((row, offset) => {
-        const index = start + offset
-        return (
-          <RowComponent
-            key={row.uid} split={split} bookmarked={bookmarks?.has(row.uid)} row={row} index={index}
-            active={index === active} now={now} columns={columns} query={query}
-            onThumb={offset >= thumbFrom && offset < thumbTo}
-            titleLines={wrapSelected && height > 1 ? 2 : 1}
-          />
-        )
+      {lines.slice(start, end).map((line, offset) => {
+        const onThumb = offset >= thumbFrom && offset < thumbTo
+        if (line.kind !== 'row') return <Text key={`line:${start + offset}`} wrap="truncate-end">
+          <Gutter onThumb={onThumb}/><Text color={secondary}>{line.kind === 'heading' ? line.text : ''}</Text>
+        </Text>
+        const row = rows[line.index]!
+        return <RowComponent
+          key={row.uid} bookmarked={bookmarks?.has(row.uid)} row={row} index={line.index}
+          active={line.index === active} now={now} columns={columns} query={query}
+          onThumb={onThumb} showProject={showProject}
+        />
       })}
     </Box>
   )

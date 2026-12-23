@@ -191,7 +191,7 @@ test('a restored search does not warn that its selection was lost while the work
  const gate=gateWorkers(job=>job.kind==='search')
  let observed:any
  const view=render(<App db={db} cfg={DEFAULT_CONFIG} adapters={[claude]} cwd="/project" now={1800000000000} rows={30} columns={100}
-  initialState={{text:'alpha',filters:{scope:null,client:null,time:{kind:'preset',preset:'all'},sort:'auto',bookmarkedOnly:false},selectedUid:'claude:alpha',selectedIndex:1,listTop:0,reader:null}}
+  initialState={{text:'alpha',filters:{scope:null,client:null,time:{kind:'preset',preset:'all'},sort:'auto',bookmarkedOnly:false},selectedUid:'claude:alpha',selectedIndex:1,reader:null}}
   onStateChange={value=>{observed=value}} onExec={()=>{}} onPath={()=>true} checkResumePlan={()=>({ok:true})} bookmarkStore={bookmarks}/>)
  try{
   await gate.held();await turn()

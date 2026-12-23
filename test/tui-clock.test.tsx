@@ -27,7 +27,7 @@ function fixture() {
     db.upsertRef(ref)
   }
   let clockNow = before, state!: SessionsState
-  const initial: PickerRestore = { text: '', filters: { ...clearedFilters(), time: { kind: 'preset', preset: 'today' } }, selectedUid: null, selectedIndex: 0, listTop: 0, reader: null }
+  const initial: PickerRestore = { text: '', filters: { ...clearedFilters(), time: { kind: 'preset', preset: 'today' } }, selectedUid: null, selectedIndex: 0, reader: null }
   function Harness() {
     const value = useSessions(db, DEFAULT_CONFIG, '/', undefined, before, initial, undefined, () => clockNow)
     useEffect(() => { state = value }, [value])
