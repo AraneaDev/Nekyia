@@ -286,12 +286,17 @@ function estimateRoot(root: { path: string; real: string }, manifest: Manifest):
   return { count: 0, failed: true }
 }
 
-/**
- * Build a metadata-only discovery summary. This never calls Adapter.discover,
- * opens sidecars, or reads transcript contents.
- */
-export async function describePlan(adapters: Adapter[]): Promise<PlanRow[]> {
-  const out: PlanRow[] = []
+/** One client's sources, before anything in them is counted. */
+interface PlannedClient {
+  manifest: Manifest
+  roots: Array<{ path: string; real: string }>
+  client: string
+  shownRoots: string[]
+}
+
+/** The clients whose sources exist, with the names and paths the consent text shows. */
+function plannedClients(adapters: Adapter[]): PlannedClient[] {
+  const out: PlannedClient[] = []
   for (const adapter of adapters) {
     let manifest: Manifest
     let configured: unknown[]
@@ -306,20 +311,68 @@ export async function describePlan(adapters: Adapter[]): Promise<PlanRow[]> {
 
     const roots = configured.map(safeRoot).filter((root): root is NonNullable<typeof root> => !!root)
     if (roots.length === 0) continue
-    const estimates = roots.map((root) => estimateRoot(root, manifest))
-    const count = estimates.reduce((sum, estimate) => sum + estimate.count, 0)
-    const failures = estimates.filter((estimate) => estimate.failed).length
     let client = 'unknown'
     try { client = displayText(adapter.id, MAX_CLIENT_DISPLAY) } catch {}
     out.push({
+      manifest,
+      roots,
       client,
-      roots: [...new Set(roots.map((root) => displayText(root.path, MAX_ROOT_DISPLAY)))]
+      shownRoots: [...new Set(roots.map((root) => displayText(root.path, MAX_ROOT_DISPLAY)))]
         .sort(compareText),
-      sessions: failures === estimates.length ? null : count,
-      estimate: failures === estimates.length ? 'unknown' : failures > 0 ? 'at-least' : 'estimated',
     })
   }
+  return out
+}
+
+/**
+ * Build a metadata-only discovery summary. This never calls Adapter.discover,
+ * opens sidecars, or reads transcript contents.
+ */
+export async function describePlan(adapters: Adapter[]): Promise<PlanRow[]> {
+  const out = plannedClients(adapters).map(({ manifest, roots, client, shownRoots }): PlanRow => {
+    const estimates = roots.map((root) => estimateRoot(root, manifest))
+    const count = estimates.reduce((sum, estimate) => sum + estimate.count, 0)
+    const failures = estimates.filter((estimate) => estimate.failed).length
+    return {
+      client,
+      roots: shownRoots,
+      sessions: failures === estimates.length ? null : count,
+      estimate: failures === estimates.length ? 'unknown' : failures > 0 ? 'at-least' : 'estimated',
+    }
+  })
   return out.sort((a, b) => compareText(a.client, b.client))
+}
+
+const CONSENT_QUESTION = 'Build the index now? [y/N] '
+
+/** Everything the user is told before being asked for consent. */
+function consentText(plan: PlanRow[]): string {
+  const known = plan.reduce((sum, row) => sum + (row.sessions ?? 0), 0)
+  const hasUnknown = plan.some((row) => row.sessions === null || row.estimate === 'at-least')
+  return [
+    'Nekyia is about to build its index for the first time.\n\n',
+    'It reads your local session transcripts, including the prompts you typed.\n',
+    'Nothing leaves this machine: indexing does not make network calls, uses no API key,\n',
+    'and sends no telemetry.\n\n',
+    ...plan.map((row) => `  ${row.client.padEnd(10)} ${countLabel(row).padStart(12)} sessions   ${row.roots.join(', ')}\n`),
+    `\n  ${known} sessions total${hasUnknown ? ' (plus unknown/partial counts)' : ''}.\n\n`,
+    'To keep a directory out of the index, add a glob to the "exclude" list in\n',
+    'your config before continuing. Run "nekyia doctor" to see where that lives.\n\n',
+  ].join('')
+}
+
+/**
+ * Rows the consent screen takes in a terminal of this size, wrapping included.
+ *
+ * Counting sessions walks every source, so this leaves the counts out. They
+ * stay inside a padded column and do not change the height in practice.
+ */
+export function consentRows(adapters: Adapter[], columns: number, rows: number): number {
+  const plan = plannedClients(adapters)
+    .map(({ client, shownRoots }): PlanRow => ({ client, roots: shownRoots, sessions: 0, estimate: 'estimated' }))
+  const width = Math.max(1, columns)
+  return `${consentText(plan)}${CONSENT_QUESTION}`.split('\n')
+    .reduce((sum, line) => sum + Math.max(1, Math.ceil(Bun.stringWidth(line) / width)), wordmark(columns, rows).length)
 }
 
 /** Abstract interface for the readable stream providing user consent input. */
@@ -419,27 +472,15 @@ export async function askConsent(
   } finally {
     if (terminal) write('\r\x1b[2K')
   }
-  const known = plan.reduce((sum, row) => sum + (row.sessions ?? 0), 0)
 
-  write('Nekyia is about to build its index for the first time.\n\n')
-  write('It reads your local session transcripts, including the prompts you typed.\n')
-  write('Nothing leaves this machine: indexing does not make network calls, uses no API key,\n')
-  write('and sends no telemetry.\n\n')
-  for (const row of plan) {
-    write(`  ${row.client.padEnd(10)} ${countLabel(row).padStart(12)} sessions   ${row.roots.join(', ')}\n`)
-  }
-  const hasUnknown = plan.some((row) => row.sessions === null || row.estimate === 'at-least')
-  write(`\n  ${known} sessions total${hasUnknown ? ' (plus unknown/partial counts)' : ''}.\n\n`)
-  write('To keep a directory out of the index, add a glob to the "exclude" list in\n')
-  write('your config before continuing. Run "nekyia doctor" to see where that lives.\n\n')
-
+  write(consentText(plan))
   if (opts.yes === true) return true
   const isTTY = opts.isTTY ?? (() => process.stdin.isTTY === true)
   if (!isTTY()) {
     write('Not a terminal, so nothing was indexed. Re-run with --yes to proceed.\n')
     return false
   }
-  write('Build the index now? [y/N] ')
+  write(CONSENT_QUESTION)
   const answer = await (opts.readLine ?? readConsentLine)()
   const normalized = answer?.trim().toLowerCase()
   return normalized === 'y' || normalized === 'yes'

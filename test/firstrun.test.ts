@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   askConsent,
+  consentRows,
   describePlan,
   needsConsent,
   readConsentLine,
@@ -328,7 +329,7 @@ test('a symlinked Nekyia data directory cannot import consent or write outside',
   await expect(runShow({ uid: 'claude:anything' })).rejects.toThrow()
   expect(await runPick({
     isTTY: () => true,
-    openScreen: plainScreen, screenRows: () => 40,
+    openScreen: plainScreen, consentFits: () => true,
     ensureIndex: () => runReindex({
       adapterSet: { adapters: [], diagnostics: [] }, quiet: true,
     }),
@@ -451,7 +452,7 @@ test('the bare picker builds on first run and then continues into Ink', async ()
     needsConsent: () => !exists,
     indexPath: () => '/index.db',
     indexExists: () => exists,
-    openScreen: plainScreen, screenRows: () => 40,
+    openScreen: plainScreen, consentFits: () => true,
     ensureIndex: async () => { events.push('index'); exists = true; return 0 },
     openDb: () => db,
     mount: () => ({
@@ -475,7 +476,7 @@ test('the bare picker continues when first-run indexing produced a partial index
     needsConsent: () => consentNeeded,
     indexPath: () => '/index.db',
     indexExists: () => exists,
-    openScreen: plainScreen, screenRows: () => 40,
+    openScreen: plainScreen, consentFits: () => true,
     ensureIndex: async () => {
       events.push('index')
       exists = true
@@ -505,7 +506,7 @@ test('a partial index that left no consent marker still refuses the picker', asy
     needsConsent: () => true,
     indexPath: () => '/index.db',
     indexExists: () => true,
-    openScreen: plainScreen, screenRows: () => 40,
+    openScreen: plainScreen, consentFits: () => true,
     ensureIndex: async () => 3,
     openDb: () => ({ close: () => {} }) as unknown as IndexDb,
     mount: () => { mounted = true; return { waitUntilExit: async () => {}, unmount: () => {} } },
@@ -522,7 +523,7 @@ test('a non-TTY picker refuses before attempting first-run indexing', async () =
     isTTY: () => false,
     needsConsent: () => true,
     indexExists: () => false,
-    openScreen: plainScreen, screenRows: () => 40,
+    openScreen: plainScreen, consentFits: () => true,
     ensureIndex: async () => { indexed = true; return 0 },
     error: () => {},
   })).toBe(1)
@@ -537,7 +538,7 @@ test('picker gates on consent even when an index file already exists', async () 
     isTTY: () => true,
     needsConsent: () => consentNeeded,
     indexExists: () => true,
-    openScreen: plainScreen, screenRows: () => 40,
+    openScreen: plainScreen, consentFits: () => true,
     ensureIndex: async () => { ensured++; consentNeeded = false; return 0 },
     openDb: () => db,
     mount: () => ({ waitUntilExit: async () => {}, unmount: () => {} }),
@@ -558,7 +559,7 @@ test('auto-reindex on open refreshes an already-consented index once it crosses 
     loadConfig: () => ({ ...DEFAULT_CONFIG, autoReindexAfterHours: 1 }),
     now: () => NOW,
     indexedAt: () => NOW - 2 * 3_600_000,
-    openScreen: plainScreen, screenRows: () => 40,
+    openScreen: plainScreen, consentFits: () => true,
     ensureIndex: async () => { events.push('reindex'); return 0 },
     openDb: () => db,
     mount: () => ({
@@ -583,7 +584,7 @@ test('a startup auto-reindex that changes nothing on disk still opens the picker
     loadConfig: () => ({ ...DEFAULT_CONFIG, autoReindexAfterHours: 1 }),
     now: () => NOW,
     indexedAt: () => NOW - 999 * 3_600_000,
-    openScreen: plainScreen, screenRows: () => 40,
+    openScreen: plainScreen, consentFits: () => true,
     ensureIndex: async () => 0,
     openDb: () => db,
     mount: (props) => {
@@ -608,7 +609,7 @@ test('auto-reindex on open leaves a younger-than-configured index alone', async 
     loadConfig: () => ({ ...DEFAULT_CONFIG, autoReindexAfterHours: 24 }),
     now: () => NOW,
     indexedAt: () => NOW - 3_600_000,
-    openScreen: plainScreen, screenRows: () => 40,
+    openScreen: plainScreen, consentFits: () => true,
     ensureIndex: async () => { ensured += 1; return 0 },
     openDb: () => db,
     mount: () => ({ waitUntilExit: async () => {}, unmount: () => {} }),
@@ -630,7 +631,7 @@ test('auto-reindex refreshes an old index with the default configuration', async
     loadConfig: () => DEFAULT_CONFIG,
     now: () => NOW,
     indexedAt: () => NOW - 999 * 3_600_000,
-    openScreen: plainScreen, screenRows: () => 40,
+    openScreen: plainScreen, consentFits: () => true,
     ensureIndex: async () => { ensured += 1; return 0 },
     openDb: () => db,
     mount: () => ({ waitUntilExit: async () => {}, unmount: () => {} }),
@@ -652,7 +653,7 @@ test('autoReindexAfterHours of zero reindexes on every open', async () => {
     loadConfig: () => ({ ...DEFAULT_CONFIG, autoReindexAfterHours: 0 }),
     now: () => NOW,
     indexedAt: () => NOW - 1_000,
-    openScreen: plainScreen, screenRows: () => 40,
+    openScreen: plainScreen, consentFits: () => true,
     ensureIndex: async () => { ensured += 1; return 0 },
     openDb: () => db,
     mount: () => ({ waitUntilExit: async () => {}, unmount: () => {} }),
@@ -674,7 +675,7 @@ test('auto-reindex is not guessed when the index age itself cannot be read', asy
     loadConfig: () => ({ ...DEFAULT_CONFIG, autoReindexAfterHours: 1 }),
     now: () => NOW,
     indexedAt: () => undefined,
-    openScreen: plainScreen, screenRows: () => 40,
+    openScreen: plainScreen, consentFits: () => true,
     ensureIndex: async () => { ensured += 1; return 0 },
     openDb: () => db,
     mount: () => ({ waitUntilExit: async () => {}, unmount: () => {} }),
@@ -682,4 +683,19 @@ test('auto-reindex is not guessed when the index age itself cannot be read', asy
   })
   expect(code).toBe(0)
   expect(ensured).toBe(0)
+})
+
+test('consentRows matches the lines the consent text really takes', async () => {
+  const roots = Array.from({ length: 64 }, (_, i) => join(tmp, `root-${String(i).padStart(2, '0')}-${'x'.repeat(30)}`))
+  for (const root of roots) mkdirSync(root)
+  for (const [list, columns] of [[roots.slice(0, 1), 200], [roots.slice(0, 1), 80], [roots, 80]] as const) {
+    const planned = [adapter({ id: 'many', roots: [...list] })]
+    let text = ''
+    await askConsent(planned, { write: value => { text += value }, isTTY: () => true, readLine: async () => 'n' })
+    const shown = text.split('\n').reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / columns)), 0)
+    // 10 rows is too short for the wordmark, which askConsent leaves out here too.
+    expect(consentRows(planned, columns, 10)).toBe(shown)
+    expect(consentRows(planned, columns, 40)).toBe(shown + 7)
+  }
+  expect(consentRows([adapter({ id: 'many', roots })], 80, 30)).toBeGreaterThan(30)
 })
