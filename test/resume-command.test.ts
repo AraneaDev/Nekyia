@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runResume, type ResumeDependencies } from '../src/commands/resume'
@@ -173,4 +173,24 @@ test('without an index or consent nothing is opened', async () => {
   const openDb = () => { throw new Error('opened') }
   expect((await resume('1f1c', { indexExists: () => false, openDb })).errors).toBe('index not found; run "nekyia index" first')
   expect((await resume('1f1c', { needsConsent: () => true, openDb })).errors).toContain('consent')
+})
+
+test('a session id that contains a colon is found without its client', async () => {
+  store({ nativeId: 'ses:colon1' })
+  for (const uid of ['ses:colon1', 'ses:colo', 'claude:ses:col']) expect((await resume(uid)).started).toHaveLength(1)
+})
+
+test('the suggested handoff can be pasted whatever the id contains', async () => {
+  store({ nativeId: 'mi ss;$(x)' }, true)
+  expect((await resume('mi ss')).errors).toContain("nekyia handoff 'claude:mi ss;$(x)' --to <client>")
+})
+
+test('a dry run prints no control characters, and its command still means the same', async () => {
+  const cwd = join(dir, "w\u001b]0;it's\u0007\u202e\\d")
+  mkdirSync(cwd)
+  store({ nativeId: 'odd-1', cwd })
+  const [line] = (await resume('odd-1', {}, true)).lines
+  expect(line).not.toMatch(/[\u0000-\u001f\u007f-\u009f\u202e]/)
+  const run = Bun.spawnSync(['bash', '-c', `${line!.split(' && ')[0]} && pwd`])
+  expect(run.stdout.toString()).toBe(`${cwd}\n`)
 })

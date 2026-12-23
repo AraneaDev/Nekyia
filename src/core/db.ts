@@ -893,11 +893,13 @@ export class IndexDb {
    *
    * The text counts literally, so `%` and `_` are no wildcards. Without a colon
    * only native ids are compared: the start of a client's name is no session.
+   * With one it can be either, because a native id may contain a colon too.
    */
   uidsStartingWith(text: string): string[] {
-    const column = text.includes(':') ? 'uid' : 'native_id'
     const rows = this.db.query(`
-      SELECT uid FROM session WHERE substr(${column}, 1, length(?1)) = ?1 ORDER BY ended_at DESC, uid
+      SELECT uid FROM session WHERE substr(native_id, 1, length(?1)) = ?1
+        OR (instr(?1, ':') > 0 AND substr(uid, 1, length(?1)) = ?1)
+      ORDER BY ended_at DESC, uid
     `).all(text) as Array<{ uid: string }>
     return rows.map((row) => row.uid)
   }
