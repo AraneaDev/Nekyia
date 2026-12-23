@@ -1,5 +1,6 @@
+import { IndexProgress } from '../src/commands/index-progress'
 import { beforeEach, expect, test } from 'bun:test'
-import { openIndexScreen, type ScreenRuntime } from '../src/tui/index-screen'
+import { indexScreenAway, openIndexScreen, type ScreenRuntime } from '../src/tui/index-screen'
 
 const ENTER = '\x1b[?1049h\x1b[2J\x1b[H'
 const LEAVE = '\x1b[?25h\x1b[?1049l'
@@ -7,10 +8,14 @@ const LEAVE = '\x1b[?25h\x1b[?1049l'
 let log: string[]
 let listeners: Map<string, (detail?: unknown) => void>
 let runtime: ScreenRuntime
+let front: boolean
+let check: (() => void) | undefined
 const print = (message: string) => { log.push(message) }
 
 beforeEach(() => {
   log = []
+  front = true
+  check = undefined
   listeners = new Map()
   runtime = {
     stream: { isTTY: true, write: text => log.push(text) },
@@ -18,6 +23,8 @@ beforeEach(() => {
     on: (event, listener) => { listeners.set(event, listener) },
     off: (event, listener) => { if (listeners.get(event) === listener) listeners.delete(event) },
     kill: signal => { log.push(`kill ${signal}`) },
+    foreground: () => front,
+    every: next => { check = next; return () => { check = undefined } },
     exit: code => { log.push(`exit ${code}`) },
   }
 })
@@ -80,4 +87,37 @@ test('suspending gives the shell its own screen back, and continuing takes it ag
   screen.leave()
   expect(log).toEqual([ENTER, LEAVE, 'kill SIGSTOP', ENTER, LEAVE])
   expect(listeners.size).toBe(0)
+})
+
+test('continuing in the background leaves the terminal to the shell', () => {
+  const screen = openIndexScreen(print, runtime)
+  listeners.get('SIGTSTP')!()
+  front = false
+  listeners.get('SIGCONT')!()
+  expect(indexScreenAway()).toBe(true)
+  let drawn = ''
+  const progress = new IndexProgress({ screen: true, stream: { isTTY: true, columns: 80, rows: 24, write: text => { drawn += text; return true } } })
+  progress.scan()
+  progress.close()
+  expect(drawn).toBe('')
+  check!()
+  expect(log).toHaveLength(3)
+  screen.leave()
+  expect(indexScreenAway()).toBe(false)
+  expect(log).toEqual([ENTER, LEAVE, 'kill SIGSTOP'])
+})
+
+test('coming to the front from the background brings the screen back', () => {
+  const screen = openIndexScreen(print, runtime)
+  listeners.get('SIGTSTP')!()
+  front = false
+  listeners.get('SIGCONT')!()
+  front = true
+  check!()
+  expect(log.at(-1)).toBe('kill SIGCONT')
+  listeners.get('SIGCONT')!()
+  expect(log.at(-1)).toBe(ENTER)
+  expect(check).toBeUndefined()
+  expect(indexScreenAway()).toBe(false)
+  screen.leave()
 })

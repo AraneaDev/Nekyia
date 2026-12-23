@@ -107,7 +107,7 @@ test('fixture journey preserves prefix child evidence, literal find, custom filt
  view.stdin.write('\x05')
  await eventually(()=>expect(view.lastFrame()).toContain('Related sessions (2 visible)'));capture.chain=view.lastFrame()!
  view.stdin.write('Child context');await tick();view.stdin.write('\r');await tick();view.stdin.write('\r')
- await eventually(()=>expect(view.lastFrame()).toContain('ctrl+f Find'))
+ await eventually(()=>expect(view.lastFrame()).toContain('ctrl+f Find'));expect(state?.reader?.anchor.uid).toBe('claude:child')
  view.stdin.write('\x1b');await eventually(()=>expect(state?.reader).toBeNull())
  view.stdin.write('\x14')
  await eventually(()=>expect(view.lastFrame()).toContain('Codex'))
@@ -173,6 +173,7 @@ test('ambiguous effective tier advertises choosing a launcher before launch',asy
  expect(view.lastFrame()).toContain('enter Choose launcher');view.stdin.write('\x0b');await tick();expect(view.lastFrame()).toContain('Choose launcher (enter)')
  view.unmount();db.close()
 })
+// The reader says what enter does, so opening it checks the launch once: as it is, and with context.
 test('reader scrolling reuses bounded file metadata without additional selected-file queries or launch planning',async()=>{
  const {db}=setup({dialogue:[{role:'user',text:Array.from({length:100},(_,index)=>`retained line ${index}`).join('\n')}]})
  const events=spyOn(db,'fileEventsForUid');const paths=spyOn(db,'filePathsForUid');const metadata=spyOn(db,'fileDetailsFor');let checks=0
@@ -180,7 +181,7 @@ test('reader scrolling reuses bounded file metadata without additional selected-
  const before=[events.mock.calls.length,paths.mock.calls.length,metadata.mock.calls.length,checks]
  for(let index=0;index<8;index++){view.stdin.write('\x1b[B');await tick()}
  expect([events.mock.calls.length,paths.mock.calls.length,metadata.mock.calls.length,checks]).toEqual(before)
- expect(events.mock.calls.length).toBe(1);expect(paths.mock.calls.length).toBe(1);expect(checks).toBe(0)
+ expect(events.mock.calls.length).toBe(1);expect(paths.mock.calls.length).toBe(1);expect(checks).toBe(2)
  view.unmount();events.mockRestore();paths.mockRestore();metadata.mockRestore();db.close()
 })
 

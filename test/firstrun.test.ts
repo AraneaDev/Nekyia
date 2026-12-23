@@ -648,3 +648,18 @@ test('a wide character does not split over two rows of the consent text', () => 
   expect(wrappedLineRows('x'.repeat(70), 35)).toBe(2)
   expect(wrappedLineRows('', 35)).toBe(1)
 })
+
+test('the question shows again after the process was suspended, as long as it waits', async () => {
+  const output: string[] = []
+  let repaint = () => {}
+  let forgotten = 0
+  expect(await askConsent([], {
+    isTTY: () => true,
+    write: text => { output.push(text) },
+    onContinue: again => { repaint = again; return () => { forgotten++ } },
+    readLine: async () => { output.length = 0; repaint(); return 'yes' },
+  })).toBe(true)
+  expect(output.join('')).toContain('0 sessions total')
+  expect(output.join('')).toContain('[y/N]')
+  expect(forgotten).toBe(1)
+})

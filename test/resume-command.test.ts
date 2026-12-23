@@ -108,6 +108,8 @@ test('an exact uid wins over longer ones that start with it', async () => {
   expect((await resume('claude:ab')).started[0]!.args).toEqual(['--resume', 'ab'])
   expect((await resume('claude:abcd')).started[0]!.args).toEqual(['--resume', 'abcd'])
   expect((await resume('abcd')).started[0]!.args).toEqual(['--resume', 'abcd'])
+  expect((await resume('ABCD')).started[0]!.args).toEqual(['--resume', 'abcd'])
+  expect((await resume('claude:ABCD')).started[0]!.args).toEqual(['--resume', 'abcd'])
 })
 
 test('wildcards and the name of a client match nothing by themselves', async () => {
