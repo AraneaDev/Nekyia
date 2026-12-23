@@ -123,7 +123,7 @@ test('colored bars reset their styling before client text and cleanup', () => {
 test('the picker centers its loading screen and keeps it in place between phases', () => {
   const frames: string[] = []
   const progress = new IndexProgress({
-    picker: true, color: false, now: () => 0, repeat: () => () => {},
+    picker: true, screen: true, color: false, now: () => 0, repeat: () => () => {},
     stream: { isTTY: true, columns: 318, rows: 96, write: text => frames.push(text) },
   })
   progress.scan()
@@ -135,6 +135,18 @@ test('the picker centers its loading screen and keeps it in place between phases
   // Twelve lines centered on ninety-six rows.
   expect(frames.map(frame => row(frame, '◇'))).toEqual([42, 42, 42])
   expect(row(frames.at(-1)!, 'Finishing…')).toBe(53)
+})
+
+test('setup in the normal terminal clears nothing but its own lines', () => {
+  const frames: string[] = []
+  const progress = new IndexProgress({
+    picker: true, color: false, now: () => 0, repeat: () => () => {},
+    stream: { isTTY: true, columns: 318, rows: 96, write: text => frames.push(text) },
+  })
+  progress.scan()
+  expect(frames[0]).not.toContain('\x1b[')
+  expect(frames[0]!.split('\n')[0]).toContain('◇')
+  expect(frames[0]).toContain('Search')
 })
 
 test('a standalone run stays below what the shell already shows', () => {

@@ -28,8 +28,9 @@ export interface FileFacts {
 /** The user's own prompts: the newest ones, with their place in the session. */
 export interface PromptFacts {
   atLeast: boolean
-  total: number
-  lines: Array<{ number: number; text: string }>
+  /** Null when the stored history cannot tell the prompts apart. */
+  total: number | null
+  lines: Array<{ number: number; text: string; cut?: boolean }>
 }
 /** Selected-session content and completeness facts, without launcher state. */
 export interface SessionDetail {
@@ -49,6 +50,8 @@ export interface SessionDetail {
 
 const DETAIL_CACHE_LIMIT = 32
 const LISTED_PROMPTS = 200
+/** Turns looked through for prompts. */
+const READ_TURNS = 20_000
 /** Shorter prompts, such as "yes", are honestly given again, also one after the other. */
 const SENTENCE = 12
 /** Different prompts in a row that must recur before the stretch is a replay; two will do when both are sentences. */
@@ -65,37 +68,54 @@ function fileFacts(db: IndexDb, uid: string, recorded: boolean, atLeast: boolean
   }
 }
 
+/** Replies shorter than this say too little to recognize a copy by. */
+const TELLING_REPLY = 40
+/** What a client writes when it goes on from a summary, after which it may store older turns again. */
+const CONTINUED = /^\s*This session is being continued from a previous conversation/u
+
+/** A stored turn. The text may be cut, or left out for a reply, so its full size comes along. */
+interface StoredTurn { role: string; size: number; text: string }
+
+/** Whether the later of two stretches with the same questions is a copy rather than the same questions asked again. */
+function isCopy(turns: readonly StoredTurn[], earlier: [number, number], later: [number, number]): boolean {
+  if (turns.slice(earlier[1], later[1] + 1).some(turn => turn.role === 'user' && CONTINUED.test(turn.text))) return true
+  /** Sizes of the replies in a stretch, which are as good as their text to tell a copy by. */
+  const replies = ([from, to]: [number, number]) => turns.slice(from, to + 1).filter(turn => turn.role !== 'user').map(turn => turn.size)
+  const again = replies(later)
+  if (!again.length) return true
+  const before = new Set(replies(earlier))
+  return again.some(size => size >= TELLING_REPLY && before.has(size))
+}
+
 /**
  * Keeps the turns that were typed. Clients store some of them twice in a row,
- * and compacting a conversation replays whole stretches of it. A question that
- * was simply asked again stays.
+ * and may store whole stretches again when they compact a conversation. A
+ * question that was simply asked again stays.
  */
-export function typedOnly<T extends { ordinal: number; text: string }>(turns: readonly T[]): T[] {
-  const typed: T[] = []
-  let before = Number.NaN
+export function typedOnly<T extends StoredTurn>(turns: readonly T[]): T[] {
+  const typed: Array<{ turn: T; at: number; key: string }> = []
   let answered = false
-  for (const turn of turns) {
-    // Only these turns are numbered in a row when no reply came between them.
-    answered ||= turn.ordinal !== before + 1
-    before = turn.ordinal
+  turns.forEach((turn, at) => {
+    if (turn.role !== 'user') { answered = true; return }
     const text = typedPrompt(turn.text)
-    if (!text) continue
-    const last = typed.at(-1)
-    const again = !answered && last?.text === text
+    if (!text) return
+    // Of a cut prompt the size tells apart what the text no longer shows.
+    const one = { turn: { ...turn, text }, at, key: turn.size > turn.text.length ? `${turn.size} ${text}` : text }
+    if (!answered && typed.at(-1)?.key === one.key) typed[typed.length - 1] = one
+    else typed.push(one)
     answered = false
-    if (again) typed[typed.length - 1] = { ...turn, text }
-    else typed.push({ ...turn, text })
-  }
+  })
   const seen = new Map<string, number>()
   const kept: T[] = []
   for (let at = 0; at < typed.length;) {
-    const earlier = seen.get(typed[at]!.text)
+    const earlier = seen.get(typed[at]!.key)
     let length = 0
-    if (earlier !== undefined) while (earlier + length < at && typed[at + length] && typed[at + length]!.text === typed[earlier + length]!.text) length++
-    const different = [...new Set(typed.slice(at, at + length).map(({ text }) => text))]
-    const replayed = different.length >= REPLAY || different.filter(text => text.length >= SENTENCE).length > 1
-    if (!replayed) kept.push(typed[at]!)
-    for (const end = at + (replayed ? length : 1); at < end; at++) seen.set(typed[at]!.text, at)
+    if (earlier !== undefined) while (earlier + length < at && typed[at + length] && typed[at + length]!.key === typed[earlier + length]!.key) length++
+    const different = [...new Set(typed.slice(at, at + length).map(({ key }) => key))]
+    const replayed = earlier !== undefined && (different.length >= REPLAY || different.filter(key => key.length >= SENTENCE).length > 1)
+      && isCopy(turns, [typed[earlier]!.at, typed[earlier + length - 1]!.at], [typed[at]!.at, typed[at + length - 1]!.at])
+    if (!replayed) kept.push(typed[at]!.turn)
+    for (const end = at + (replayed ? length : 1); at < end; at++) seen.set(typed[at]!.key, at)
   }
   return kept
 }
@@ -103,10 +123,10 @@ export function typedOnly<T extends { ordinal: number; text: string }>(turns: re
 /** The end of the conversation as people see it: what was typed, and the reply each run of steps ended with. */
 function recentTalk(db: IndexDb, uid: string, asked: string | null): RetainedTurn[] {
   const turns = db.recentTurns(uid)
-  const typed = new Map(typedOnly(turns.filter(turn => turn.role === 'user')).map(turn => [turn.ordinal, turn]))
+  const typed = new Map(typedOnly(turns).map(turn => [turn.ordinal, turn]))
   const said = turns.flatMap(turn => turn.role === 'user' ? typed.get(turn.ordinal) ?? [] : [turn])
   // A long run of steps can push the question it answers out of what was read.
-  if (!typed.size && asked && said.length) said.unshift({ ordinal: -1, role: 'user', text: asked })
+  if (!typed.size && asked && said.length) said.unshift({ ordinal: -1, role: 'user', size: asked.length, text: asked })
   return said.filter((turn, at) => turn.role === 'user' || said[at + 1]?.role !== 'assistant')
     .map(turn => ({ ...turn, text: summary(turn.text) ?? '' })).filter(turn => turn.text.trim())
 }
@@ -144,7 +164,7 @@ export function readSessionDetail(db: IndexDb, uid: string): SessionDetail {
   const detail: SessionDetail = {
     uid, turns: [], recent: [], latestUser: null, latestReply: null, ordered: false, fileCount: null, fileCountCapped: false,
     files: { recorded: false, atLeast: false, edited: 0, read: 0, unknown: 0, entries: [] },
-    prompts: { atLeast: false, total: 0, lines: [] }, reasons: [],
+    prompts: { atLeast: false, total: null, lines: [] }, reasons: [],
   }
   try {
     const ref = db.getRef(uid)
@@ -161,10 +181,11 @@ export function readSessionDetail(db: IndexDb, uid: string): SessionDetail {
     })
     detail.ordered = detail.turns.length > 0
     if (detail.ordered) {
-      const typed = typedOnly(db.userTurns(uid))
+      const asked = db.askedTurns(uid, READ_TURNS)
+      const typed = typedOnly(asked)
       detail.prompts = {
-        atLeast: Boolean(ref.truncated || ref.degraded), total: typed.length,
-        lines: typed.map(({ text }, at) => ({ number: at + 1, text: text.slice(0, 512) })).slice(-LISTED_PROMPTS),
+        atLeast: Boolean(ref.truncated || ref.degraded) || asked.length >= READ_TURNS, total: typed.length,
+        lines: typed.map(({ text }, at) => ({ number: at + 1, text: text.slice(0, 512), ...(text.length > 512 ? { cut: true } : {}) })).slice(-LISTED_PROMPTS),
       }
       // A session run by another agent has no typed prompt, and still was asked something.
       const user = db.latestTurn(uid, 'user', undefined, typed.at(-1)?.ordinal)

@@ -93,3 +93,11 @@ test('a session that cannot be read has no figures, the rest do', () => {
   expect(figures.get('bad')).toMatchObject({ prompts: null, edited: null })
   expect(figures.get('good')!.prompts).toBe(1)
 })
+
+test('a total that misses a session says it is a minimum', () => {
+  add('known', { dialogue: [{ role: 'user', text: 'hello there' }] })
+  add('unread', {})
+  const figures = scopeFigures([ref('known', NOW), ref('unread', NOW)], uid => uid, readFigures(db, ['known', 'unread']), NOW)
+  expect(figures).toMatchObject({ counting: false, prompts: 1, promptsAtLeast: true })
+  expect(scopeFigures([ref('known', NOW)], uid => uid, readFigures(db, ['known']), NOW).promptsAtLeast).toBe(false)
+})

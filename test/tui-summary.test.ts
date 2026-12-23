@@ -130,3 +130,21 @@ test('a match in the title is lit there, a match elsewhere gets its own line', (
   expect(text(reply)[3]).toStartWith('MATCH IN REPLY  …')
   expect(reply[3]!.find(part => part.tone === 'hit')?.text).toBe('needle')
 })
+
+test('prompts are not called none when the history cannot tell', () => {
+  const size = { columns: 40, rows: 9 }
+  expect(text(cards({ prompts: { atLeast: false, total: null, lines: [] } }, { prompts: size }).prompts)).toEqual(['YOUR PROMPTS  not recorded'])
+})
+
+test('a prompt that was read in part does not count what is left', () => {
+  const shown = text(cards({ prompts: { atLeast: false, total: 1, lines: [{ number: 1, text: 'x'.repeat(512), cut: true }] } }, { prompts: { columns: 100, rows: 9 } }).prompts)
+  expect(shown.at(-1)).toContain('… more lines, ctrl+o')
+})
+
+test('a match past the visible part of the title still shows its passage', () => {
+  const title = `${'a'.repeat(100)} needle`
+  const evidence = { uid: row.uid, field: 'title', text: title, spans: [{ start: 101, end: 107 }] } as unknown as MatchEvidence
+  const at = (columns: number) => text(cards({}, { talk: { columns, rows: 20 } }, { row: { title }, evidence }).talk).join('\n')
+  expect(at(44)).toContain('MATCH IN TITLE')
+  expect(at(90)).not.toContain('MATCH IN TITLE')
+})

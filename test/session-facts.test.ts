@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import { IndexDb } from '../src/core/db'
+import { readFigures } from '../src/core/figures'
 import { readSessionDetail } from '../src/core/session-detail'
 import type { SessionDoc, SessionRef } from '../src/types'
 
@@ -104,9 +105,9 @@ test('incomplete history gives a lower bound, and grouped text has no prompts to
   expect(readSessionDetail(cut, 'a').prompts).toMatchObject({ total: 2, atLeast: true })
   cut.close()
   const grouped = indexed({ prompts: ['one', 'two'] })
-  expect(readSessionDetail(grouped, 'a').prompts).toEqual({ total: 0, atLeast: false, lines: [] })
+  expect(readSessionDetail(grouped, 'a').prompts).toEqual({ total: null, atLeast: false, lines: [] })
   grouped.raw().exec("DROP TABLE session_turn; UPDATE meta SET value = '2' WHERE key = 'schema_version'")
-  expect(grouped.userTurns('a')).toEqual([])
+  expect(grouped.askedTurns('a')).toEqual([])
   grouped.close()
 })
 
@@ -117,7 +118,7 @@ test('both reads find their session through an index', () => {
   const query = raw.query.bind(raw)
   raw.query = ((sql: string) => { seen.push(sql); return query(sql) }) as typeof raw.query
   db.fileSummaryForUid('a')
-  db.userTurns('a')
+  db.askedTurns('a')
   raw.query = query
   const plans = seen.filter(sql => /session_(file|turn)/u.test(sql)).map(sql => {
     const holes = Array.from({ length: raw.prepare(sql).paramsCount }, () => 'a')
@@ -156,5 +157,34 @@ test('two questions stored again behind each other, or around a client command, 
     user('now write the plan'), user('/sandbox'), user('now write the plan'), reply, user('yes'), reply, user('go on'), reply, user('yes'), reply, user('go on'),
   ] })
   expect(readSessionDetail(db, 'a').prompts.lines.map(line => line.text)).toEqual(['are there open comments', 'go and build it', 'now write the plan', 'yes', 'go on', 'yes', 'go on'])
+  db.close()
+})
+
+test('requests repeated after new replies all count, copies with the same replies do not', () => {
+  const user = (text: string) => ({ role: 'user' as const, text })
+  const reply = (text: string) => ({ role: 'assistant' as const, text })
+  const ask = ['run the tests again', 'fix the parser please', 'show the diff please']
+  const long = (word: string) => reply(`${word} `.repeat(20))
+  const again = indexed({ dialogue: [user(ask[0]!), long('one'), user(ask[1]!), long('second'), user(ask[2]!), long('three'), user(ask[0]!), long('other'), user(ask[1]!), long('changed')] })
+  expect(readSessionDetail(again, 'a').prompts.total).toBe(5)
+  again.close()
+  const first = [user(ask[0]!), long('one'), user(ask[1]!), long('second')]
+  const copied = indexed({ dialogue: [...first, user(ask[2]!), long('three'), ...first, user('and push')] })
+  expect(readSessionDetail(copied, 'a').prompts.lines.map(line => line.text)).toEqual([...ask, 'and push'])
+  copied.close()
+})
+
+test('prompts that differ only past the part that is read stay apart', () => {
+  const db = indexed({ dialogue: [{ role: 'user', text: `${'x'.repeat(9500)} one` }, { role: 'user', text: `${'x'.repeat(9500)} second` }] })
+  const detail = readSessionDetail(db, 'a')
+  expect(detail.prompts.total).toBe(2)
+  expect(detail.recent).toHaveLength(2)
+  expect(readFigures(db, ['a']).get('a')!.prompts).toBe(2)
+  db.close()
+})
+
+test('a history longer than what is read gives a lower bound', () => {
+  const db = indexed({ dialogue: Array.from({ length: 20_001 }, (_, i) => ({ role: 'user' as const, text: `question ${i}` })) })
+  expect(readSessionDetail(db, 'a').prompts).toMatchObject({ atLeast: true, total: 20_000 })
   db.close()
 })

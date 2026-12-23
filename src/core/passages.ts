@@ -7,6 +7,14 @@ const ENVELOPES = ['environment_context', 'skills_instructions', 'apps_instructi
   'plugins_instructions', 'permissions instructions', 'collaboration_mode',
   'recommended_plugins', 'system-reminder', 'local-command-caveat', 'local-command-stdout']
 
+/** Notes a client puts in front of what was typed, or leaves on their own. */
+const MARKERS = /^\s*(?:\[(?:Image: (?:original|source)|Request interrupted by user)[^\]]*\]\s*)+/u
+
+/** The text without the notes a client put in front of it. */
+export function withoutMarkers(text: string): string {
+  return text.replace(MARKERS, '')
+}
+
 /** Filter recognized harness envelopes for search only; retained history stays verbatim. */
 export function searchableText(text: string): string {
   // Envelopes and instruction headers can come in either order within one turn,
@@ -28,7 +36,7 @@ export function searchableText(text: string): string {
 }
 
 const HARNESS_START = new RegExp(
-  `^(?:# AGENTS\\.md instructions for |Another Claude session sent a message:|<(?:${ENVELOPES.join('|')}|task-notification)>)`, 'u',
+  `^(?:# AGENTS\\.md instructions for |Another Claude session sent a message:\\s*(?:\\n|$)|<(?:${ENVELOPES.join('|')}|task-notification)>)`, 'u',
 )
 
 /**

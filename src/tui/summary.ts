@@ -143,13 +143,13 @@ function filesCard(files: FileFacts, known: boolean, cwd: string | null, { colum
 /** The newest prompts that fit, numbered by their place in the session. */
 function promptsCard({ total, atLeast, lines }: SessionDetail['prompts'], { columns, rows, spaced }: CardSize): RichLine[] {
   if (rows < 2) return []
-  if (!total) return [heading('YOUR PROMPTS', 'none')]
+  if (!total) return [heading('YOUR PROMPTS', total === null ? 'not recorded' : 'none')]
   const digits = String(total).length
   const room = Math.max(1, columns - digits - 2)
   const label = heading('YOUR PROMPTS', `${atLeast ? 'at least ' : ''}${total}`)
   /** One prompt over at most `most` lines, its number beside the first. */
-  const draw = ({ number, text }: { number: number; text: string }, most: number): RichLine[] =>
-    richText(text, room)(most).map((line, at) => [{ text: at ? ' '.repeat(digits + 2) : `${String(number).padStart(digits)}  `, tone: 'dim' }, ...line])
+  const draw = ({ number, text, cut }: SessionDetail['prompts']['lines'][number], most: number): RichLine[] =>
+    richText(text, room, cut)(most).map((line, at) => [{ text: at ? ' '.repeat(digits + 2) : `${String(number).padStart(digits)}  `, tone: 'dim' }, ...line])
   const clear: RichLine[] = spaced ? [[]] : []
   const left = rows - 1 - clear.length
   // Whole prompts tell more than cut ones, and air between them reads easier, so spare rows go to those first.
@@ -185,10 +185,12 @@ export function sessionCards(
   { talk: size, prompts, files }: { talk: CardSize; prompts: CardSize; files: CardSize },
 ): Cards {
   if (!row || !detail || size.rows < 1 || size.columns < 1) return { talk: [], prompts: [], files: [] }
-  const talk: RichLine[] = [...titleLines(row, evidence, size.columns), metaLine(row, now)]
+  const title = titleLines(row, evidence, size.columns)
+  const talk: RichLine[] = [...title, metaLine(row, now)]
   const badge = qualityBadge(detail.reasons)
   if (badge) talk.push([{ text: `${badge} · Actions → Session details`, tone: 'warn' }])
-  if (evidence && !matchesTitle(row, evidence)) {
+  // The title answers for itself only when the match is in the part that shows.
+  if (evidence && !(matchesTitle(row, evidence) && title.some(line => line.some(part => part.tone === 'hit')))) {
     if (evidence.uid !== row.uid) talk.push([{ text: `Matched related session ${boundedDisplayText(evidence.uid, size.columns)}`, tone: 'plain' }])
     talk.push(passage(evidence, size.columns))
   }

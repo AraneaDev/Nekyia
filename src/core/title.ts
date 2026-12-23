@@ -1,4 +1,4 @@
-import { searchableText, startsWithHarnessText } from './passages'
+import { searchableText, startsWithHarnessText, withoutMarkers } from './passages'
 
 /**
  * Titles are bounded here only to keep one runaway line out of the index. The
@@ -24,7 +24,7 @@ const LONE_TAG = /^<\/?[a-z][\w-]*(?:\s[^<>]*)?>$/iu
  */
 export function titleFromPrompts(prompts: readonly string[]): string | null {
   for (const prompt of prompts) {
-    const text = searchableText(prompt)
+    const text = withoutMarkers(searchableText(prompt))
     if (startsWithHarnessText(text)) continue
     for (const line of text.split(/\r?\n/)) {
       if (line.trim() && !LONE_TAG.test(line.trim())) return firstLine(line)

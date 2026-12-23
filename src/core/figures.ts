@@ -52,12 +52,12 @@ const UNKNOWN: SessionFigures = { prompts: null, asked: [], edited: null, activi
 function count(db: IndexDb, uids: readonly string[], known: Map<string, SessionFigures>): void {
   const facts = db.figureFacts(uids)
   for (const uid of uids) {
-    const turns = (facts.turns.get(uid) ?? []).map((turn, ordinal) => ({ ...turn, ordinal }))
-    const asked = typedOnly(turns.filter(turn => turn.role === 'user')).map(turn => Number(Bun.hash.crc32(turn.text)))
+    const turns = facts.turns.get(uid) ?? []
+    const asked = typedOnly(turns).map(turn => Number(Bun.hash.crc32(turn.text)))
     known.set(uid, {
       prompts: turns.length ? asked.length : null, asked,
       edited: facts.recorded.has(uid) ? facts.edited.get(uid) ?? [] : null,
-      activity: activityOf(turns.map(turn => turn.length)),
+      activity: activityOf(turns.map(turn => turn.size)),
     })
   }
 }
@@ -86,6 +86,9 @@ export interface ScopeFigures {
   prompts: number | null
   files: { count: number; most: string | null } | null
   busiest: { day: string; hour: number } | null
+  /** Whether sessions without a record are missing from these totals. */
+  promptsAtLeast: boolean
+  filesAtLeast: boolean
 }
 
 const DAYS = 28
@@ -145,7 +148,8 @@ export function scopeFigures(refs: readonly SearchRef[], chainOf: (uid: string) 
   return {
     counting: !complete, sessions: chains.size, thisWeek: days.slice(-7).reduce((sum, some) => sum + some, 0), days,
     clients: [...uses].sort((left, right) => right[1] - left[1]).map(([client, some]) => ({ client, share: some / newest.length })),
-    prompts: complete ? prompts : null,
+    prompts: complete ? prompts : null, promptsAtLeast: complete && counted.some(figure => figure!.prompts === null),
+    filesAtLeast: complete && counted.some(figure => !figure!.edited),
     files: complete && counted.some(figure => figure!.edited) ? { count: new Set(edited).size, most: most === null ? null : projectName(most) || most } : null,
     busiest: day === null ? null : {
       day: WEEKDAYS[day]!, hour: commonest(dated.map(({ endedAt }) => new Date(endedAt)).filter(date => date.getDay() === day).map(date => date.getHours()))!,

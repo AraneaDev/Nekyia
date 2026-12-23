@@ -166,11 +166,14 @@ export function richText(text: string, columns: number, partlyRead = false): (ma
   const { sample, truncated } = prefixByCodeUnits(text, READ_CODE_UNITS)
   const source = sample.split(/\r?\n/u)
   const rows: RichLine[] = []
-  let fenced = false
+  /** The marks that opened a block, which only as many of the same close. */
+  let fence = ''
   let inTable = false
   source.forEach((raw) => {
-    if (FENCE.test(raw)) { fenced = !fenced; inTable = false; return }
-    if (fenced) { rows.push(...wrapLine([{ text: sanitizeDisplaySample(raw.replaceAll('\t', '  ')), tone: 'plain' }], width, 0)); return }
+    const marks = FENCE.test(raw) ? /`+|~+/u.exec(raw)![0] : ''
+    if (marks && !fence) { fence = marks; inTable = false; return }
+    if (fence && marks.startsWith(fence) && raw.trim() === marks) { fence = ''; return }
+    if (fence) { rows.push(...wrapLine([{ text: sanitizeDisplaySample(raw.replaceAll('\t', '  ')), tone: 'plain' }], width, 0)); return }
     const line = sanitizeDisplaySample(raw)
     const code = FENCED_LINE.exec(line)
     if (code) { inTable = false; rows.push(...wrapLine([{ text: code[2]!.trim(), tone: 'code' }], width, 0)); return }

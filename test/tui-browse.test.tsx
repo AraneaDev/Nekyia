@@ -200,3 +200,9 @@ test('a single result keeps the names of the columns, in a large window too', as
   add('a', 1)
   for (const [columns, rows] of [[224, 58], [150, 40]] as const) expect((await screen(columns, rows)).join('\n')).toMatch(/AGE {2}CLIENT/u)
 })
+
+test('a folder opened with a slash behind it still counts as the one in view', async () => {
+  add('a', 1); add('b', 2)
+  for (let i = 0; i < 7; i++) add(`one${i}`, 9 + i, { cwd: `/tmp/run${i}` })
+  expect((await screen(150, 40, { cwd: '/tmp/run3/' })).join('\n')).toContain('▸ 6 one-off folders')
+})

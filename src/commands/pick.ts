@@ -3,7 +3,7 @@ import React from 'react'
 import { render } from 'ink'
 import { buildAdapters } from '../core/adapter'
 import { IndexDb } from '../core/db'
-import { layoutStore } from '../core/layout-state'
+import { layoutStore, settling } from '../core/layout-state'
 import { checkPlan, runPlan, type RunResult } from '../core/resume'
 import { configDir, indexPath, loadConfigChecked, type Config } from '../config'
 import { App, type AppProps } from '../tui/App'
@@ -65,7 +65,7 @@ export interface PickDependencies {
   mount(props: AppProps): PickerInstance
   checkPlan(plan: ExecPlan): RunResult
   runPlan(plan: ExecPlan): Promise<number>
-  ensureIndex(onNotice: (message: string) => void, onError: (message: string) => void): Promise<number>
+  ensureIndex(onNotice: (message: string) => void, onError: (message: string) => void, screen: boolean): Promise<number>
   /** Opens the screen indexing runs on; `print` receives its messages once it closes. */
   openScreen(print: (message: string) => void): IndexScreen
   /** Whether the whole consent text fits in the terminal that shows it. */
@@ -128,7 +128,7 @@ const defaults: PickDependencies = {
   checkPlan,
   runPlan,
   /** Builds or refreshes the index if required before picking. */
-  ensureIndex: (onNotice, error) => runReindex({ yes: false, picker: true, onNotice, error }),
+  ensureIndex: (onNotice, error, screen) => runReindex({ yes: false, picker: true, screen, onNotice, error }),
   /** Switches the real terminal to the indexing screen. */
   openScreen: print => openIndexScreen(print),
   /** Consent is written to stderr, so its size is the one that counts. */
@@ -216,13 +216,15 @@ async function runLifecycle(deps: PickDependencies, terminal: IndexTerminal): Pr
   // requested refresh actually completes is what "how old is this" means from
   // here on, not whatever `indexedAt` still reads off a file that had nothing
   // new to write.
+  const layout = settling(layoutStore(configDir()))
   let initialNotice: string | undefined
   let refreshedAt: number | undefined
   if (requiresSetup) {
     let code: number
     try {
-      if (mayUseIndexScreen(deps)) terminal.enter()
-      code = await deps.ensureIndex(notice => { initialNotice = notice }, terminal.error)
+      const screen = mayUseIndexScreen(deps)
+      if (screen) terminal.enter()
+      code = await deps.ensureIndex(notice => { initialNotice = notice }, terminal.error, screen)
       if (code === 0) refreshedAt = deps.now()
     } catch (error) {
       terminal.error(`could not build the session index: ${message(error)}`)
@@ -304,7 +306,7 @@ async function runLifecycle(deps: PickDependencies, terminal: IndexTerminal): Pr
         onStateChange: captureState,
         initialNotice,
         searchSettleMs: SEARCH_SETTLE_MS,
-        layoutStore: layoutStore(configDir()),
+        layoutStore: layout.store,
         /** Captures the chosen execution plan and optional copy task when the user selects a session. */
         onExec: (plan, copy) => {
           if (pending) return
@@ -315,6 +317,7 @@ async function runLifecycle(deps: PickDependencies, terminal: IndexTerminal): Pr
         onReindex: () => { reindexRequested = true },
       })
       await picker.waitUntilExit()
+      await layout.settled()
     } catch (error) {
       lifecycleError = error
     } finally {
@@ -335,8 +338,9 @@ async function runLifecycle(deps: PickDependencies, terminal: IndexTerminal): Pr
     initialNotice = undefined
     let refreshFailure: string | undefined
     try {
-      if (mayUseIndexScreen(deps)) terminal.enter()
-      const code = await deps.ensureIndex(notice => { initialNotice = notice }, terminal.error)
+      const screen = mayUseIndexScreen(deps)
+      if (screen) terminal.enter()
+      const code = await deps.ensureIndex(notice => { initialNotice = notice }, terminal.error, screen)
       if (code === 0) knownIndexedAt = deps.now()
       else refreshFailure = `Refresh failed (exit ${code})`
     } catch (error) {

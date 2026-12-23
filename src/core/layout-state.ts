@@ -71,3 +71,28 @@ export function layoutStore(dir: string): LayoutStore {
     },
   }
 }
+
+/** A store that can be waited for, so that quitting does not cut off a save. */
+export function settling(store: LayoutStore): { store: LayoutStore; settled(): Promise<void> } {
+  let saving: Promise<unknown> | null = null
+  return {
+    store: {
+      /** Reads what was saved. */
+      load: () => store.load(),
+      /** Saves, and remembers that it is busy. */
+      save: layout => {
+        const save = store.save(layout)
+        saving = save.catch(() => {})
+        return save
+      },
+    },
+    /** Waits for the last save, and for one that starts as soon as it is done. */
+    async settled() {
+      for (let last: Promise<unknown> | null = null; last !== saving;) {
+        last = saving
+        await last
+        await new Promise<void>(resolve => { setImmediate(resolve) })
+      }
+    },
+  }
+}

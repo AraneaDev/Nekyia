@@ -361,6 +361,18 @@ function consentText(plan: PlanRow[]): string {
   ].join('')
 }
 
+/** Rows a line takes, where a wide character that does not fit the last column moves to the next row whole. */
+export function wrappedLineRows(line: string, columns: number): number {
+  let rows = 1
+  let used = 0
+  for (const { segment } of new Intl.Segmenter().segment(line)) {
+    const width = Bun.stringWidth(segment)
+    if (used + width > columns && used) { rows++; used = 0 }
+    used += width
+  }
+  return rows
+}
+
 /**
  * Rows the consent screen takes in a terminal of this size, wrapping included.
  *
@@ -372,7 +384,7 @@ export function consentRows(adapters: Adapter[], columns: number, rows: number):
     .map(({ client, shownRoots }): PlanRow => ({ client, roots: shownRoots, sessions: Number.MAX_SAFE_INTEGER, estimate: 'at-least' }))
   const width = Math.max(1, columns)
   return `${consentText(plan)}${CONSENT_QUESTION}`.split('\n')
-    .reduce((sum, line) => sum + Math.max(1, Math.ceil(Bun.stringWidth(line) / width)), wordmark(columns, rows).length)
+    .reduce((sum, line) => sum + wrappedLineRows(line, width), wordmark(columns, rows).length)
 }
 
 /** Abstract interface for the readable stream providing user consent input. */
