@@ -6,6 +6,10 @@ If the client crashed, start with [Recover a crashed session](./recovery.md) bef
 
 Run `nek doctor` to see which roots and manifests Nekyia found. Check the configured size limits and unreadable stores. Use **Tab** in the picker to widen project scope. Clear filters with **Ctrl+G**, then refresh with **Ctrl+R**.
 
+## A session has no title
+
+A title is the first line of the first prompt you typed. Sessions without a recorded prompt have none, such as those that hold only messages from other agents. If older sessions lack a title after an update, run `nek index` once. The first run after an update may reread every Claude Code and Codex transcript, so it can take longer than usual.
+
 ## A refresh failed
 
 If an earlier index is still usable, the picker reopens with a warning. The visible results may be stale. Run `nek index` in a shell to see the summary and diagnostics. Check the paths and permissions reported by `nek doctor`, correct any configuration errors and retry.

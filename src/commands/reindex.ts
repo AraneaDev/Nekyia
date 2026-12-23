@@ -133,6 +133,7 @@ export async function reindexWith(
     // successfully hydrated replacement commits atomically, while a failure
     // leaves the previous fingerprint and searchable document available.
     db.markMissing(discovered.missing)
+    db.fillMissingTitles()
     changed = opts.rebuild ? discovered.refs : discovered.changed
 
     progress.start(changed.length)
