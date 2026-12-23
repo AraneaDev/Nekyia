@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { planCli, USAGE } from '../src/cli'
@@ -22,7 +22,8 @@ function run(args: string[], cwd = join(root, 'work/api')) {
 }
 
 beforeAll(() => {
-  root = mkdtempSync(join(tmpdir(), 'nekyia-commands-'))
+  // The temporary directory of macOS is a link, and a process only knows the directory behind it.
+  root = realpathSync(mkdtempSync(join(tmpdir(), 'nekyia-commands-')))
   for (const dir of ['work/api', 'work/web', 'work/none', 'data/nekyia', 'config/nekyia']) mkdirSync(join(root, dir), { recursive: true })
   env = { XDG_DATA_HOME: join(root, 'data'), XDG_CONFIG_HOME: join(root, 'config'), NEKYIA_ROOT_OVERRIDE: join(root, 'none') }
   writeFileSync(join(root, 'data/nekyia/consent-v1'), 'nekyia-index-consent-v1\n', { mode: 0o600 })
