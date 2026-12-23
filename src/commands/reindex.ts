@@ -15,6 +15,8 @@ export interface ReindexOptions {
   /** Whether the picker opened a screen of its own for the progress. */
   screen?: boolean
   onNotice?: (message: string) => void
+  /** Receives the progress instead of the terminal. The first call follows the scan and gives the total. */
+  onProgress?: (done: number, total: number) => void
   /** Receives every line that would otherwise go to stderr; `quiet` still silences them. */
   error?: (message: string) => void
   rebuild?: boolean
@@ -118,7 +120,7 @@ export async function reindexWith(
     showDiagnostics(adapterSet.diagnostics, quiet, error)
     return 1
   }
-  const progress = new IndexProgress(opts)
+  const progress = new IndexProgress(opts.onProgress ? { quiet: true } : opts)
   let discovered: Scan
   let changed: SessionRef[]
   let hydrationDiagnostics: Diagnostic[]
@@ -138,8 +140,9 @@ export async function reindexWith(
     changed = opts.rebuild ? discovered.refs : discovered.changed
 
     progress.start(changed.length)
+    opts.onProgress?.(0, changed.length)
     hydrationDiagnostics = await hydrateAll(
-      db, cfg, adapterSet.adapters, changed, (report) => progress.progress(report),
+      db, cfg, adapterSet.adapters, changed, (report) => { progress.progress(report); opts.onProgress?.(report.done, report.total) },
     )
     // After hydration, which knows better whenever it can read the source.
     db.fillMissingTitles()
