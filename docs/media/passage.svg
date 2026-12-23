@@ -304,8 +304,7 @@
 <text x="772.0" y="124.0" fill="#edf3f6" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Storing the</text>
 <rect x="872.8" y="111.0" width="92.4" height="18" fill="#3bff9e"/>
 <text x="872.8" y="124.0" fill="#3b4048" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">delivery id</text>
-<text x="973.6" y="124.0" fill="#edf3f6" textLength="126.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">and rejecting a</text>
-<text x="1108.0" y="124.0" fill="#edf3f6" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">…</text>
+<text x="973.6" y="124.0" fill="#edf3f6" textLength="142.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">and rejecting a …</text>
 <line x1="625.0" y1="129.0" x2="625.0" y2="138.0" stroke="#edf3f6" stroke-width="1" shape-rendering="crispEdges"/>
 <line x1="625.0" y1="138.0" x2="625.0" y2="147.0" stroke="#edf3f6" stroke-width="1" shape-rendering="crispEdges"/>
 <line x1="625.0" y1="147.0" x2="625.0" y2="156.0" stroke="#edf3f6" stroke-width="1" shape-rendering="crispEdges"/>

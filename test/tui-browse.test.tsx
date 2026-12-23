@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from 'bun:test'
 import React from 'react'
 import { render } from 'ink-testing-library'
 import { DEFAULT_CONFIG } from '../src/config'
+import type { Adapter } from '../src/core/adapter'
 import { IndexDb } from '../src/core/db'
 import { App, type AppProps } from '../src/tui/App'
 import type { SessionDoc, SessionRef } from '../src/types'
@@ -86,6 +87,14 @@ test('a launch problem is visible with a preview and without one', async () => {
   full()
   expect((await screen(120, 30)).at(-3)).toContain('No adapter available')
   expect((await screen(100, 11))[0]).toContain('No adapter available')
+})
+
+test('the reason a session cannot open runs below both columns', async () => {
+  full()
+  const reason = 'the directory /home/dev/work/a-long-project-name no longer exists'
+  const adapter = { id: 'claude', manifest: { id: 'claude', name: 'Claude' }, plan: () => ({ kind: 'resume', cmd: 'x', args: [], cwd: '/' }) } as unknown as Adapter
+  const lines = await screen(80, 30, { adapters: [adapter], checkResumePlan: () => ({ ok: false, reason }) })
+  expect(lines.at(-3)).toBe(` ${reason}`)
 })
 
 test('a notice goes at the next key, an index warning stays', async () => {
