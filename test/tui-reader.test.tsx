@@ -3,7 +3,7 @@ import React from 'react'
 import { render } from 'ink-testing-library'
 import { History, type HistoryProps } from '../src/tui/History'
 import { readerLayout } from '../src/tui/layout'
-import { anchorLine, buildHistoryLines, findHistory, litLine, promptRows, rail, readerTurns, rowText } from '../src/tui/reader-lines'
+import { anchorLine, hitRowsOf, buildHistoryLines, findHistory, litLine, promptRows, rail, readerTurns, rowText } from '../src/tui/reader-lines'
 import type { RetainedTurn, SessionDetail } from '../src/core/session-detail'
 import type { PickerRestore } from '../src/tui/state'
 
@@ -202,6 +202,21 @@ test('a match in the title, which shows above the conversation, is not called mi
   expect(frame()).toContain('per tenant budgets')
   expect(frame()).not.toContain('unavailable')
   view.unmount()
+})
+
+test('every hit is found on the row that shows it, also with very many of them', () => {
+  const turns = readerTurns([...talk(3), { ordinal: 20, role: 'assistant', text: 'eee eee eee eee\n'.repeat(12_000) }]).turns
+  const lines = buildHistoryLines(turns, 30, true)
+  const hits = findHistory(turns, 'e')
+  const from = performance.now()
+  const rows = hitRowsOf(lines, hits)
+  expect(performance.now() - from).toBeLessThan(1000)
+  hits.forEach((hit, index) => {
+    if (index > 400 && index < hits.length - 50) return
+    const line = lines[rows[index]!]!
+    expect(line.ordinal).toBe(hit.ordinal)
+    expect(line.offset).toBeLessThanOrEqual(hit.start)
+  })
 })
 
 test('a large history lays out quickly', () => {

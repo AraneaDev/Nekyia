@@ -43,5 +43,7 @@ test('a title is what was typed, not the marker or sentence around it', () => {
 test('a command that only changes the client is no title', () => {
   expect(titleFromPrompts(['/clear', '/model', 'fix the budget'])).toBe('fix the budget')
   expect(titleFromPrompts(['/exit'])).toBeNull()
+  // Older sessions keep their prompts as one text.
+  expect(titleFromPrompts(['/clear\n/login\nfix the budget'])).toBe('fix the budget')
   expect(titleFromPrompts(['/review the budget change'])).toBe('/review the budget change')
 })

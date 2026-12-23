@@ -200,6 +200,32 @@ export function promptRows(lines: readonly HistoryLine[]): { number: number; row
   })
 }
 
+/** The last place in an ascending list that is not above `value`, or -1. */
+export function lastUpTo(count: number, at: (index: number) => number, value: number): number {
+  let [low, high] = [0, count]
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if (at(middle) <= value) low = middle + 1
+    else high = middle
+  }
+  return low - 1
+}
+
+/** The row each hit is on. One letter can have a hundred thousand hits, so rows are searched by halves. */
+export function hitRowsOf(lines: readonly HistoryLine[], hits: readonly HistoryHit[]): number[] {
+  const spans = new Map<number | null, { from: number; count: number }>()
+  lines.forEach((line, index) => {
+    const ordinal = line.legacyOrdinal ?? line.ordinal
+    const span = spans.get(ordinal)
+    if (span) span.count++
+    else spans.set(ordinal, { from: index, count: 1 })
+  })
+  return hits.map(hit => {
+    const span = spans.get(hit.ordinal)
+    return span ? span.from + Math.max(0, lastUpTo(span.count, index => lines[span.from + index]!.offset, hit.start)) : 0
+  })
+}
+
 /**
  * The scrollbar beside the text: where the view is, and where the hits are.
  * One character per row of the view.

@@ -26,9 +26,9 @@ const LONE_TAG = /^<\/?[a-z][\w-]*(?:\s[^<>]*)?>$/iu
 export function titleFromPrompts(prompts: readonly string[]): string | null {
   for (const prompt of prompts) {
     const text = withoutMarkers(searchableText(prompt))
-    if (startsWithHarnessText(text) || HOUSEKEEPING.test(text.trim())) continue
+    if (startsWithHarnessText(text)) continue
     for (const line of text.split(/\r?\n/)) {
-      if (line.trim() && !LONE_TAG.test(line.trim())) return firstLine(line)
+      if (line.trim() && !LONE_TAG.test(line.trim()) && !HOUSEKEEPING.test(line.trim())) return firstLine(line)
     }
   }
   return null
