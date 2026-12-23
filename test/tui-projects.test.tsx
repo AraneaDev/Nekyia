@@ -17,7 +17,7 @@ const strip = (projects: ProjectCount[], selected: number, columns: number) => p
 
 test('the sidebar lines names and counts up', () => {
   expect(sidebar(some(4).map(item => ({ ...item, label: item.label.slice(-9) })), 2, 6).map(line => line.trimEnd())).toEqual([
-    ' PROJECTS', '  all            1204', '  …海海海海海/0     0', '▌ project-1         1', '  project-2         2', '',
+    '  PROJECTS', '  all            1204', '  …海海海海海/0     0', '▌ project-1         1', '  project-2         2', '',
   ])
 })
 

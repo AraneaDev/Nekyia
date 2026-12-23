@@ -1,4 +1,4 @@
-import { accent } from './theme'
+import { accent, quiet } from './theme'
 import React, { useState } from 'react'
 import { Box, Text, useApp, useInput } from 'ink'
 import { Menu } from './ActionMenu'
@@ -184,7 +184,7 @@ export function Filters({ value, now, clock, cwd, clients, branches, rows, colum
     ]} help="esc back to your draft" />
 
   return <Box flexDirection="column" width={columns} height={rows} overflow="hidden">
-    <Text wrap="truncate-end"><Text bold color={accent}>Filters</Text><Text dimColor> · edit draft, then Apply</Text></Text>
+    <Text wrap="truncate-end"><Text bold color={accent}>Filters</Text><Text {...quiet}> · edit draft, then Apply</Text></Text>
     <Box flexDirection="column" flexGrow={1} overflow="hidden">
       {fields.slice(start, start + visibleHeight).map(field => {
         const active = field.id === focus
@@ -193,12 +193,12 @@ export function Filters({ value, now, clock, cwd, clients, branches, rows, colum
         const note = error?.field === field.id ? ` · Error: ${error.text}` : active && field.changed ? ' · ctrl+r reset' : ''
         return <Text key={field.id} wrap="truncate-end">
           <Text color={active ? accent : undefined} bold={active}>{head}</Text>
-          <Text color={field.changed ? accent : undefined} dimColor={!field.changed && !active}>{value}</Text>
-          <Text color={error?.field === field.id ? 'red' : undefined} dimColor={error?.field !== field.id}>{boundedDisplayText(note, Math.max(0, columns - Bun.stringWidth(head + value)))}</Text>
+          <Text {...(field.changed ? { color: accent } : active ? {} : quiet)}>{value}</Text>
+          <Text {...(error?.field === field.id ? { color: 'red' } : quiet)}>{boundedDisplayText(note, Math.max(0, columns - Bun.stringWidth(head + value)))}</Text>
         </Text>
       })}
     </Box>
-    <Text dimColor wrap="truncate-end">{boundedDisplayText(custom ? 'Dates UTC; ISO: Z/offset; spans: 2d; since inclusive / until exclusive' : 'Today/Yesterday: local days; 7d/30d: rolling; Custom: UTC dates or spans', columns)}</Text>
-    <Text dimColor wrap="truncate-end">{boundedDisplayText('ctrl+s apply · esc cancel · tab choose · enter/←/→ change · ctrl+r reset · ctrl+u clear text', columns)}</Text>
+    <Text {...quiet} wrap="truncate-end">{boundedDisplayText(custom ? 'Dates UTC; ISO: Z/offset; spans: 2d; since inclusive / until exclusive' : 'Today/Yesterday: local days; 7d/30d: rolling; Custom: UTC dates or spans', columns)}</Text>
+    <Text {...quiet} wrap="truncate-end">{boundedDisplayText('ctrl+s apply · esc cancel · tab choose · enter/←/→ change · ctrl+r reset · ctrl+u clear text', columns)}</Text>
   </Box>
 }

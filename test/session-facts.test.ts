@@ -80,6 +80,25 @@ test('prompts are the newest ones with their own numbers', () => {
   db.close()
 })
 
+test('the last request and the prompts are what was typed, each once', () => {
+  const user = (text: string) => ({ role: 'user' as const, text })
+  const db = indexed({ dialogue: [
+    user('build the picker please'), user('Tool loaded.'), user('ja'), user('build the picker please'), user('ja'),
+    user(`The user sent a new message while you were working:\n${'long '.repeat(300)}end\n\nThis is how Claude Code surfaces messages`), user('/exit'),
+    user('This session is being continued from a previous conversation'), user('Another Claude session sent a message:\nx'),
+  ] })
+  const detail = readSessionDetail(db, 'a')
+  expect(detail.prompts.lines.map(line => [line.number, line.text.slice(0, 23)])).toEqual([[1, 'build the picker please'], [2, 'ja'], [3, 'ja'], [4, 'long long long long lon']])
+  expect(detail.prompts.total).toBe(4)
+  expect(detail.latestUser).toStartWith('long ')
+  expect(detail.latestUser).toEndWith(' end')
+  db.close()
+  // A session nobody typed in still says what it was asked.
+  const agent = indexed({ dialogue: [user('Another Claude session sent a message:\nreview this')] })
+  expect(readSessionDetail(agent, 'a')).toMatchObject({ latestUser: 'Another Claude session sent a message:\nreview this', prompts: { total: 0 } })
+  agent.close()
+})
+
 test('incomplete history gives a lower bound, and grouped text has no prompts to number', () => {
   const cut = indexed({ dialogue: [{ role: 'user', text: 'one' }, { role: 'user', text: 'two' }], truncated: true })
   expect(readSessionDetail(cut, 'a').prompts).toMatchObject({ total: 2, atLeast: true })
@@ -87,7 +106,7 @@ test('incomplete history gives a lower bound, and grouped text has no prompts to
   const grouped = indexed({ prompts: ['one', 'two'] })
   expect(readSessionDetail(grouped, 'a').prompts).toEqual({ total: 0, atLeast: false, lines: [] })
   grouped.raw().exec("DROP TABLE session_turn; UPDATE meta SET value = '2' WHERE key = 'schema_version'")
-  expect(grouped.promptLines('a')).toEqual({ total: 0, prompts: [] })
+  expect(grouped.userTurns('a')).toEqual([])
   grouped.close()
 })
 
@@ -98,7 +117,7 @@ test('both reads find their session through an index', () => {
   const query = raw.query.bind(raw)
   raw.query = ((sql: string) => { seen.push(sql); return query(sql) }) as typeof raw.query
   db.fileSummaryForUid('a')
-  db.promptLines('a')
+  db.userTurns('a')
   raw.query = query
   const plans = seen.filter(sql => /session_(file|turn)/u.test(sql)).map(sql => {
     const holes = Array.from({ length: raw.prepare(sql).paramsCount }, () => 'a')

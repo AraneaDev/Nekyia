@@ -1,11 +1,11 @@
 import React from 'react'
 import { Box, Text } from 'ink'
 import type { RichLine, Tone } from './rich-text'
-import { accent, secondary } from './theme'
+import { accent, inlineCode, onAccent, quiet, secondary, warning } from './theme'
 
 const STYLE: Record<Tone, React.ComponentProps<typeof Text>> = {
-  plain: {}, bold: { bold: true }, code: { color: 'cyan' }, dim: { dimColor: true }, title: { color: secondary },
-  accent: { color: accent }, warn: { color: 'yellow' }, hit: { color: 'black', backgroundColor: accent },
+  plain: {}, bold: { bold: true }, code: { color: inlineCode }, dim: quiet, title: { color: secondary, bold: true },
+  accent: { color: accent }, warn: { color: warning }, hit: { color: onAccent, backgroundColor: accent },
 }
 
 /** Draws one row of styled text. An empty row still takes its line. */

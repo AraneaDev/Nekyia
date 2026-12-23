@@ -35,7 +35,7 @@ function searchField(search: string, columns: number): RichLine {
 export function headerLines({ search, parts, columns, lines }: {
   search: string; parts: readonly HeaderPart[]; columns: number; lines: 1 | 2
 }): RichLine[] {
-  const name: RichLine = [{ text: ' 憶', tone: 'title' }, { text: ' nekyia', tone: 'bold' }]
+  const name: RichLine = [{ text: ' 憶', tone: 'accent' }, { text: ' nekyia', tone: 'bold' }]
   const prompt: Segment = { text: ' ▸ ', tone: 'accent' }
   if (lines === 2) {
     const status = statusLine(parts, columns - lineWidth(name) - 3)

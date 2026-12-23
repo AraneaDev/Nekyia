@@ -3,7 +3,7 @@ import { Box, Text } from 'ink'
 import type { Project } from '../core/projects'
 import type { Segment } from './rich-text'
 import { boundedPathTail, padColumns, sanitizeDisplaySample } from './text'
-import { accent, secondary, selectedText, selection } from './theme'
+import { accent, panel, quiet, secondary, selectedText, selection } from './theme'
 
 /** A project with the number of sessions choosing it lists. */
 export type ProjectCount = Project & { count: number }
@@ -24,24 +24,27 @@ function shownLabel(label: string, columns: number): string {
   return `${parent}/${boundedPathTail(rest, room - 1 - Bun.stringWidth(parent))}`
 }
 
-/** Lists the projects from top to bottom, scrolled so the chosen one is in view. */
-export function ProjectSidebar({ projects, selected, rows, columns }: {
-  projects: readonly ProjectCount[]; selected: number; rows: number; columns: number
+/** Lists the projects from top to bottom, scrolled so the chosen one is in view, and counts the folders folded away. */
+export function ProjectSidebar({ projects, selected, rows, columns, folded = 0 }: {
+  projects: readonly ProjectCount[]; selected: number; rows: number; columns: number; folded?: number
 }) {
-  const visible = Math.max(1, rows - 1)
+  const visible = Math.max(1, rows - 1 - (folded && rows > 3 ? 1 : 0))
   const start = Math.max(0, Math.min(selected - Math.floor(visible / 2), projects.length - visible))
   const digits = Math.max(1, ...projects.map(({ count }) => String(count).length))
   const room = columns - 4 - digits
-  return <Box width={columns} height={rows} flexShrink={0} flexDirection="column" overflow="hidden">
-    <Text color={secondary} wrap="truncate-end"> PROJECTS</Text>
+  return <Box width={columns} height={rows} flexShrink={0} flexDirection="column" overflow="hidden" backgroundColor={panel}>
+    <Text color={secondary} bold wrap="truncate-end">  PROJECTS</Text>
     {projects.slice(start, start + visible).map(({ cwd, label, count }, offset) => {
       const active = start + offset === selected
-      return <Text key={cwd ?? ''} wrap="truncate-end" bold={active} dimColor={!active && !count}
-        color={active ? selectedText : undefined} backgroundColor={active ? selection : undefined}>
-        <Text color={accent}>{active ? '▌ ' : '  '}</Text>{padColumns(shownLabel(label, room), room)}{' '}
-        <Text dimColor>{String(count).padStart(digits)}</Text>{' '}
+      // Repeated on the parts, which would otherwise take the background of the pane.
+      const lit = active ? { backgroundColor: selection } : {}
+      return <Text key={cwd ?? ''} wrap="truncate-end" bold={active} {...(!active && !count ? quiet : {})}
+        {...(active ? { color: selectedText, backgroundColor: selection } : {})}>
+        <Text color={accent} {...lit}>{active ? '▌ ' : '  '}</Text>{padColumns(shownLabel(label, room), room)}{' '}
+        <Text {...lit} {...(active ? { color: accent } : quiet)}>{String(count).padStart(digits)}</Text>{' '}
       </Text>
     })}
+    {folded > 0 && rows > 3 && <Text {...quiet} wrap="truncate-end">  ▸ {folded} one-off folders</Text>}
   </Box>
 }
 
@@ -66,6 +69,6 @@ export function projectStrip(projects: readonly ProjectCount[], selected: number
 /** Draws the one-line version. */
 export function ProjectStrip({ projects, selected, columns }: { projects: readonly ProjectCount[]; selected: number; columns: number }) {
   return <Text wrap="truncate-end">{projectStrip(projects, selected, columns).map((part, index) =>
-    <Text key={index} bold={part.selected} dimColor={part.tone === 'dim'} color={part.selected ? accent : undefined}
+    <Text key={index} bold={part.selected} {...(part.tone === 'dim' ? quiet : {})} {...(part.selected ? { color: accent } : {})}
       backgroundColor={part.selected ? selection : undefined}>{part.text}</Text>)}</Text>
 }

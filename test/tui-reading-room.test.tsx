@@ -6,7 +6,7 @@ import { IndexDb } from '../src/core/db'
 import { DEFAULT_CONFIG } from '../src/config'
 import type { PickerRestore } from '../src/tui/state'
 
-test('layout action preserves active search and selection across resize and refresh', async () => {
+test('a changed layout preserves active search and selection across resize and refresh', async () => {
   const db = IndexDb.open(':memory:')
   const ref = { uid:'claude:a', client:'claude', nativeId:'a', cwd:'/p', gitBranch:'main',
     title:'Needle '+ '海'.repeat(90), startedAt:1, endedAt:2, turns:2, parentNativeId:null,
@@ -26,27 +26,28 @@ test('layout action preserves active search and selection across resize and refr
     view.stdin.write('\x13')
     await wait()
     const frame=view.lastFrame()!
-    expect(frame).toContain('Current results')
+    expect(frame).not.toContain('this week')
     expect(frame).toContain('reply text')
     expect(frame).toContain('src/main.ts')
-    expect(frame).toMatch(/▌ .*Needle.*│/u)
-    expect(frame).toMatch(/│ Needle/u)
+    expect(frame).toMatch(/▌ .*Needle/u)
     for(const line of frame.split('\n')) expect(Bun.stringWidth(line)).toBeLessThanOrEqual(140)
-    for(const input of ['\x0b','full-width','\r']){
+    for(const input of ['\x0b','hide projects','\r']){
       view.stdin.write(input)
       await wait()
     }
     for (const width of [80,140]) {
       view.rerender(picker(width))
       await wait()
-      expect(view.lastFrame()).toContain('─'.repeat(width))
+      expect(view.lastFrame()).not.toContain('PROJECTS')
+      expect(view.lastFrame()).toContain('reply text')
     }
     view.stdin.write('\x12')
     await wait()
-    expect(saved).toMatchObject({layout:{stacked:true},text:'needle',selectedUid:ref.uid})
+    expect(saved).toMatchObject({layout:{projects:false,stats:false},text:'needle',selectedUid:ref.uid})
     const restored=render(picker(140,saved))
     await wait()
-    expect(restored.lastFrame()).toContain('─'.repeat(140))
+    expect(restored.lastFrame()).not.toContain('PROJECTS')
+    expect(restored.lastFrame()).not.toContain('this week')
     restored.unmount()
   } finally { view.unmount(); db.close() }
 })

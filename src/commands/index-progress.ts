@@ -152,8 +152,13 @@ export class IndexProgress {
       lines.push(status + ' '.repeat(Math.max(0, room + 2 - Bun.stringWidth(status))) +
         mint(boundedDisplayText(eta, width), this.color))
     }
-    const frame = lines.map(line => line ? margin + line : '')
-    this.stream.write(this.erase() + frame.join('\n'))
+    // Measured with every line the later phase adds, so the frame never jumps.
+    const height = total ? lines.length : lines.length + (rows >= 5 && width >= 24 ? 2 : 1)
+    const above = this.options.picker ? Math.max(0, Math.floor((rows - height) / 2)) : 0
+    const frame = [...Array.from({ length: above }, () => ''), ...lines.map(line => line ? margin + line : '')]
+    // The picker owns the whole screen, so what consent left there can go.
+    const start = this.lines ? this.erase() : this.options.picker ? '\x1b[2J\x1b[H' : ''
+    this.stream.write(start + frame.join('\n'))
     this.lines = frame.length
     this.lastDraw = now
   }

@@ -20,7 +20,7 @@ import demo from './media/demo.gif'
 </script>
 
 <div class="kn-frame">
-<img src="./media/picker.svg" alt="Nekyia with an API gateway session selected. The right pane shows the latest request, reply and files.">
+<img src="./media/picker.svg" alt="Nekyia with an API gateway session selected. Below the list are its conversation, prompts and files.">
 </div>
 <div class="kn-caption">
 <span>Press Tab to search across projects. Press Ctrl+O to read the conversation.</span>
@@ -29,7 +29,7 @@ import demo from './media/demo.gif'
 
 ## Find the reply that mentioned a delivery ID
 
-1. Run `nek` in your project and type `"delivery id"` with the quotes to match that exact phrase. Press **Tab** to widen the search to other projects.
+1. Run `nek` in your project and type `"predate tenancy"` with the quotes to match that exact phrase. Press **Tab** to widen the search to other projects.
 2. Check the highlighted passage and branch. A related conversation can supply the match. Use **Ctrl+K → Inspect matching session** to read that conversation.
 3. Check the selected session before pressing **Enter**. It remains the launch target even if you inspected another match.
 
@@ -40,7 +40,7 @@ If you still cannot find the reply, [clear the time and client filters](./search
 <div class="kn-tiles">
 <div class="kn-tile">
 <h3 class="kn-tile-title"><span class="glyph" aria-hidden="true">⌕</span>Search across agents</h3>
-<img loading="lazy" src="./media/passage.svg" alt="A quoted search for delivery id highlights a reply">
+<img loading="lazy" src="./media/passage.svg" alt="A quoted search for predate tenancy highlights a reply">
 <p>Find a phrase in a prompt or reply, even if it never appeared in the title. Narrow the results by project, client, file or date.</p>
 <a class="kn-more" href="./search">Search and filter →</a>
 </div>
@@ -52,7 +52,7 @@ If you still cannot find the reply, [clear the time and client filters](./search
 </div>
 <div class="kn-tile">
 <h3 class="kn-tile-title"><span class="glyph" aria-hidden="true">↔</span>Hand work to another agent</h3>
-<img loading="lazy" src="./media/scoped.svg" alt="Project sessions and the selected conversation’s request, reply and touched files">
+<img loading="lazy" src="./media/scoped.svg" alt="Project sessions and the selected conversation with its prompts and edited files">
 <p>Started in Claude Code and want Codex to review the changes? Press Ctrl+T to choose a target and review the brief before starting a fresh session.</p>
 <a class="kn-more" href="./resume#start-a-fresh-session-with-context">Prepare a handoff →</a>
 </div>

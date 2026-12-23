@@ -34,16 +34,19 @@ interface Shot {
   settled?: string
 }
 
+/** A maximized terminal on a large screen, which is where every part of the picker has room. */
+const WIDE = { columns: 318, rows: 96 }
+
 const SHOTS: Shot[] = [
   {
     name: 'indexing',
     what: 'the indexing display with a controlled clock and sample counts',
-    columns: 59, rows: 24, keys: [],
+    ...WIDE, keys: [],
   },
   {
     name: 'picker',
     what: 'browsing every session',
-    columns: 132, rows: 34,
+    ...WIDE,
     // The first row is the one session with several prompts and a branch, which
     // is everything the preview has to show.
     keys: ['Tab'],
@@ -51,38 +54,38 @@ const SHOTS: Shot[] = [
   {
     name: 'search',
     what: 'a query, with the match lit in each title',
-    columns: 132, rows: 34,
+    ...WIDE,
     // A query that matches once shows the feature; one that matches many shows
     // what it is for, which is picking a session out of a list at a glance.
-    keys: ['Tab', ':the'],
+    keys: ['Tab', ':the', 'Down', 'Down', 'Down', 'Down', 'Down'],
     settled: '\u25b8 the',
   },
   {
     name: 'passage',
     what: 'a quoted phrase matched inside a reply',
-    columns: 132, rows: 34,
+    ...WIDE,
     // The phrase is in the conversation, not the title, so the preview has to
     // show the passage it came from: the reason passage search exists.
-    keys: ['Tab', ':"delivery id"'],
-    settled: '\u25b8 "delivery id"',
+    keys: ['Tab', ':"predate tenancy"'],
+    settled: '\u25b8 "predate tenancy"',
   },
   {
     name: 'inspect',
     what: 'the history open and scrolled',
-    columns: 132, rows: 34,
+    ...WIDE,
     keys: ['Tab', 'C-o', 'Down', 'Down', 'Down'],
     settled: 'Ctrl+F find',
   },
   {
     name: 'scoped',
     what: 'narrowed to one project',
-    columns: 132, rows: 34,
-    keys: ['Tab', 'Down', 'Down', 'Down', 'Tab'],
+    ...WIDE,
+    keys: ['Tab', 'Tab'],
   },
   {
     name: 'empty',
     what: 'a search that matched nothing',
-    columns: 132, rows: 34,
+    ...WIDE,
     keys: ['Tab', ':zzqqx'],
     settled: 'Nothing came up',
   },
@@ -139,7 +142,7 @@ function capture(shot: Shot, sandbox: Sandbox): void {
   sleep(600)
 
   const out = join(media, `${shot.name}.svg`)
-  run(['bun', 'run', join(root, 'scripts', 'capture-svg.ts'), SESSION, out, '132', '34'])
+  run(['bun', 'run', join(root, 'scripts', 'capture-svg.ts'), SESSION, out, String(shot.columns), String(shot.rows)])
   if (alsoWebp) {
     const raster = out.replace(/\.svg$/u, '.webp')
     // Density lifts the rasteriser above the SVG's nominal size, so the text

@@ -4,18 +4,19 @@ import { readUserJson, updateUserJson } from './user-storage.js'
 /** How the picker's panes are arranged, remembered between runs. */
 export interface LayoutState {
   /**
-   * Width of the list as a share of list and preview together, from 0 to 1.
-   * A share survives a resize where a column would not; null is automatic.
+   * Height of the list as a share of list and preview together, from 0 to 1.
+   * A share survives a resize where a row would not; null is automatic.
    */
   listShare: number | null
   projects: boolean
   preview: boolean
-  /** The preview goes below the list even when there is room beside it. */
-  stacked: boolean
+  /** The band with figures above the list. */
   stats: boolean
+  /** Whether folders with a single session have an entry of their own. */
+  oneOffs: boolean
 }
 
-export const DEFAULT_LAYOUT: LayoutState = { listShare: null, projects: true, preview: true, stacked: false, stats: false }
+export const DEFAULT_LAYOUT: LayoutState = { listShare: null, projects: true, preview: true, stats: true, oneOffs: false }
 
 /** Storage contract usable by the picker with an isolated store in tests. */
 export interface LayoutStore {
@@ -25,7 +26,8 @@ export interface LayoutStore {
   save(state: LayoutState): Promise<void>
 }
 
-const VERSION = 1
+/** Version 1 divided the width and was never released. */
+const VERSION = 2
 const MAX_BYTES = 64 * 1024
 
 /** The keys of a stored object, or null for anything else. */
@@ -39,11 +41,11 @@ function parseLayout(value: unknown): LayoutState {
   if (stored?.version !== VERSION) return DEFAULT_LAYOUT
   const { version: _version, ...rest } = stored
   const state = { ...DEFAULT_LAYOUT, ...rest } as Record<keyof LayoutState, unknown>
-  const { listShare, projects, preview, stacked, stats } = state
+  const { listShare, projects, preview, stats, oneOffs } = state
   const shareOk = listShare === null || (typeof listShare === 'number' && listShare >= 0 && listShare <= 1)
   if (!shareOk || typeof projects !== 'boolean' || typeof preview !== 'boolean'
-    || typeof stacked !== 'boolean' || typeof stats !== 'boolean') return DEFAULT_LAYOUT
-  return { listShare, projects, preview, stacked, stats }
+    || typeof stats !== 'boolean' || typeof oneOffs !== 'boolean') return DEFAULT_LAYOUT
+  return { listShare, projects, preview, stats, oneOffs }
 }
 
 /**

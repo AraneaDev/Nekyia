@@ -1,52 +1,130 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1141" height="644" viewBox="0 0 1141 644" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13">
-<rect width="1141" height="644" rx="8" fill="#08090b"/>
-<g transform="translate(0.0 0)">
+<svg xmlns="http://www.w3.org/2000/svg" width="2704" height="1760" viewBox="0 0 2704 1760" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13">
+<rect width="2704" height="1760" rx="8" fill="#08090b"/>
+<g>
 <text x="16.0" y="16.0" fill="#3bff9e" font-weight="600" textLength="445.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">History · claude:00000000-0000-4000-8000-000000000001</text>
-<text x="469.6" y="16.0" fill="#edf3f6" opacity="0.62" textLength="655.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">· api-gateway · the retry budget is shared across tenants, it should be per te</text>
-<text x="16.0" y="34.0" fill="#b8a8ff" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
-<text x="32.8" y="34.0" fill="#b8a8ff" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Reply</text>
-<text x="16.0" y="52.0" fill="#b8a8ff" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
-<text x="32.8" y="52.0" fill="#edf3f6" textLength="638.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">The budget lives on the client, so every tenant draws from the same counter.</text>
-<text x="16.0" y="88.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
-<text x="32.8" y="88.0" fill="#3bff9e" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Prompt</text>
-<text x="16.0" y="106.0" fill="#3bff9e" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
-<text x="32.8" y="106.0" fill="#edf3f6" textLength="394.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">walk me through where the budget is decremented</text>
-<text x="16.0" y="142.0" fill="#b8a8ff" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
-<text x="32.8" y="142.0" fill="#b8a8ff" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Reply</text>
-<text x="16.0" y="160.0" fill="#b8a8ff" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
-<text x="32.8" y="160.0" fill="#edf3f6" textLength="747.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Decremented in retry-budget.ts before the hedge fires, keyed by route rather than tenant.</text>
-<text x="16.0" y="196.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
-<text x="32.8" y="196.0" fill="#3bff9e" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Prompt</text>
-<text x="16.0" y="214.0" fill="#3bff9e" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
-<text x="32.8" y="214.0" fill="#edf3f6" textLength="268.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">why is it keyed by route at all?</text>
-<text x="16.0" y="250.0" fill="#b8a8ff" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
-<text x="32.8" y="250.0" fill="#b8a8ff" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Reply</text>
-<text x="16.0" y="268.0" fill="#b8a8ff" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
-<text x="32.8" y="268.0" fill="#edf3f6" textLength="705.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Moving the key to the tenant id fixes the sharing without touching the hedging path.</text>
-<text x="16.0" y="304.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
-<text x="32.8" y="304.0" fill="#3bff9e" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Prompt</text>
-<text x="16.0" y="322.0" fill="#3bff9e" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
-<text x="32.8" y="322.0" fill="#edf3f6" textLength="319.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">show me what breaks if the key changes</text>
-<text x="16.0" y="358.0" fill="#b8a8ff" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
-<text x="32.8" y="358.0" fill="#b8a8ff" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Reply</text>
-<text x="16.0" y="376.0" fill="#b8a8ff" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
-<text x="32.8" y="376.0" fill="#edf3f6" textLength="722.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Route was the original key because budgets predate tenancy; nothing depends on it now.</text>
-<text x="16.0" y="412.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
-<text x="32.8" y="412.0" fill="#3bff9e" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Prompt</text>
-<text x="16.0" y="430.0" fill="#3bff9e" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
-<text x="32.8" y="430.0" fill="#edf3f6" textLength="369.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">does the hedging path read the same counter?</text>
-<text x="16.0" y="466.0" fill="#b8a8ff" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
-<text x="32.8" y="466.0" fill="#b8a8ff" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Reply</text>
-<text x="16.0" y="484.0" fill="#b8a8ff" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
-<text x="32.8" y="484.0" fill="#edf3f6" textLength="739.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Changing the key alters two call sites and one test fixture, nothing in the wire format.</text>
-<text x="16.0" y="520.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
-<text x="32.8" y="520.0" fill="#3bff9e" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Prompt</text>
-<text x="16.0" y="538.0" fill="#3bff9e" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
-<text x="32.8" y="538.0" fill="#edf3f6" textLength="470.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">add a test that a noisy tenant cannot starve a quiet one</text>
-<text x="16.0" y="574.0" fill="#b8a8ff" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
-<text x="32.8" y="574.0" fill="#b8a8ff" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Reply</text>
-<text x="16.0" y="592.0" fill="#b8a8ff" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
-<text x="32.8" y="592.0" fill="#edf3f6" textLength="739.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">The hedging path reads the same counter, so it inherits the fix rather than needing one.</text>
-<text x="16.0" y="610.0" fill="#edf3f6" opacity="0.62" textLength="344.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Lines 4-35 of 86 · Esc back · Ctrl+F find</text>
+<text x="469.6" y="16.0" fill="#74808a" textLength="688.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">· api-gateway · the retry budget is shared across tenants, it should be per tenant</text>
+<text x="16.0" y="34.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="34.0" fill="#3bff9e" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Prompt</text>
+<text x="16.0" y="52.0" fill="#3bff9e" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="52.0" fill="#edf3f6" textLength="554.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">the retry budget is shared across tenants, it should be per tenant</text>
+<text x="16.0" y="88.0" fill="#b8a8ff" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="88.0" fill="#b8a8ff" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Reply</text>
+<text x="16.0" y="106.0" fill="#b8a8ff" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="106.0" fill="#edf3f6" textLength="638.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">The budget lives on the client, so every tenant draws from the same counter.</text>
+<text x="16.0" y="142.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="142.0" fill="#3bff9e" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Prompt</text>
+<text x="16.0" y="160.0" fill="#3bff9e" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="160.0" fill="#edf3f6" textLength="394.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">walk me through where the budget is decremented</text>
+<text x="16.0" y="196.0" fill="#b8a8ff" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="196.0" fill="#b8a8ff" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Reply</text>
+<text x="16.0" y="214.0" fill="#b8a8ff" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="214.0" fill="#edf3f6" textLength="747.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Decremented in retry-budget.ts before the hedge fires, keyed by route rather than tenant.</text>
+<text x="16.0" y="250.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="250.0" fill="#3bff9e" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Prompt</text>
+<text x="16.0" y="268.0" fill="#3bff9e" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="268.0" fill="#edf3f6" textLength="268.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">why is it keyed by route at all?</text>
+<text x="16.0" y="304.0" fill="#b8a8ff" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="304.0" fill="#b8a8ff" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Reply</text>
+<text x="16.0" y="322.0" fill="#b8a8ff" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="322.0" fill="#edf3f6" textLength="705.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Moving the key to the tenant id fixes the sharing without touching the hedging path.</text>
+<text x="16.0" y="358.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="358.0" fill="#3bff9e" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Prompt</text>
+<text x="16.0" y="376.0" fill="#3bff9e" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="376.0" fill="#edf3f6" textLength="319.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">show me what breaks if the key changes</text>
+<text x="16.0" y="412.0" fill="#b8a8ff" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="412.0" fill="#b8a8ff" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Reply</text>
+<text x="16.0" y="430.0" fill="#b8a8ff" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="430.0" fill="#edf3f6" textLength="722.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Route was the original key because budgets predate tenancy; nothing depends on it now.</text>
+<text x="16.0" y="466.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="466.0" fill="#3bff9e" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Prompt</text>
+<text x="16.0" y="484.0" fill="#3bff9e" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="484.0" fill="#edf3f6" textLength="369.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">does the hedging path read the same counter?</text>
+<text x="16.0" y="520.0" fill="#b8a8ff" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="520.0" fill="#b8a8ff" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Reply</text>
+<text x="16.0" y="538.0" fill="#b8a8ff" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="538.0" fill="#edf3f6" textLength="739.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Changing the key alters two call sites and one test fixture, nothing in the wire format.</text>
+<text x="16.0" y="574.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="574.0" fill="#3bff9e" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Prompt</text>
+<text x="16.0" y="592.0" fill="#3bff9e" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="592.0" fill="#edf3f6" textLength="470.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">add a test that a noisy tenant cannot starve a quiet one</text>
+<text x="16.0" y="628.0" fill="#b8a8ff" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="628.0" fill="#b8a8ff" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Reply</text>
+<text x="16.0" y="646.0" fill="#b8a8ff" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="646.0" fill="#edf3f6" textLength="739.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">The hedging path reads the same counter, so it inherits the fix rather than needing one.</text>
+<text x="16.0" y="682.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="682.0" fill="#3bff9e" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Prompt</text>
+<text x="16.0" y="700.0" fill="#3bff9e" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="700.0" fill="#edf3f6" textLength="462.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">what happens on the first request for an unseen tenant?</text>
+<text x="16.0" y="736.0" fill="#b8a8ff" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="736.0" fill="#b8a8ff" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Reply</text>
+<text x="16.0" y="754.0" fill="#b8a8ff" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="754.0" fill="#edf3f6" textLength="722.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Added a test with one tenant spending its budget while another still gets its retries.</text>
+<text x="16.0" y="790.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="790.0" fill="#3bff9e" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Prompt</text>
+<text x="16.0" y="808.0" fill="#3bff9e" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="808.0" fill="#edf3f6" textLength="394.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">make the default budget configurable per tenant</text>
+<text x="16.0" y="844.0" fill="#b8a8ff" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="844.0" fill="#b8a8ff" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Reply</text>
+<text x="16.0" y="862.0" fill="#b8a8ff" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="862.0" fill="#edf3f6" textLength="739.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">An unseen tenant starts at the full default rather than at zero, which matches the docs.</text>
+<text x="16.0" y="898.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="898.0" fill="#3bff9e" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Prompt</text>
+<text x="16.0" y="916.0" fill="#3bff9e" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="916.0" fill="#edf3f6" textLength="386.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">the integration test is flaky now, is that us?</text>
+<text x="16.0" y="952.0" fill="#b8a8ff" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="952.0" fill="#b8a8ff" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Reply</text>
+<text x="16.0" y="970.0" fill="#b8a8ff" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="970.0" fill="#edf3f6" textLength="714.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Made the default overridable per tenant, falling back to the global value when unset.</text>
+<text x="16.0" y="1006.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="1006.0" fill="#3bff9e" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Prompt</text>
+<text x="16.0" y="1024.0" fill="#3bff9e" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="1024.0" fill="#edf3f6" textLength="403.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">run it twenty times and tell me the failure rate</text>
+<text x="16.0" y="1060.0" fill="#b8a8ff" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="1060.0" fill="#b8a8ff" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Reply</text>
+<text x="16.0" y="1078.0" fill="#b8a8ff" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="1078.0" fill="#edf3f6" textLength="697.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">The flake predates this: the test slept 50ms and CI is slower than that under load.</text>
+<text x="16.0" y="1114.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="1114.0" fill="#3bff9e" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Prompt</text>
+<text x="16.0" y="1132.0" fill="#3bff9e" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="1132.0" fill="#edf3f6" textLength="420.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">ok, pin the clock in that test instead of sleeping</text>
+<text x="16.0" y="1168.0" fill="#b8a8ff" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="1168.0" fill="#b8a8ff" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Reply</text>
+<text x="16.0" y="1186.0" fill="#b8a8ff" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="1186.0" fill="#edf3f6" textLength="705.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Twenty runs, three failures, all the same sleep. Pinning the clock takes it to zero.</text>
+<text x="16.0" y="1222.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="1222.0" fill="#3bff9e" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Prompt</text>
+<text x="16.0" y="1240.0" fill="#3bff9e" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="1240.0" fill="#edf3f6" textLength="478.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">update the rate-limits doc to describe per-tenant budgets</text>
+<text x="16.0" y="1276.0" fill="#b8a8ff" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="1276.0" fill="#b8a8ff" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Reply</text>
+<text x="16.0" y="1294.0" fill="#b8a8ff" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="1294.0" fill="#edf3f6" textLength="739.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Rewrote it against an injected clock, so it no longer depends on how busy the runner is.</text>
+<text x="16.0" y="1330.0" fill="#b8a8ff" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="1330.0" fill="#b8a8ff" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Reply</text>
+<text x="16.0" y="1348.0" fill="#b8a8ff" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="1348.0" fill="#edf3f6" textLength="596.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Updated rate-limits.md to describe per-tenant budgets and the fallback.</text>
+<text x="16.0" y="1384.0" fill="#edf3f6" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▍</text>
+<text x="32.8" y="1384.0" fill="#edf3f6" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Files</text>
+<text x="16.0" y="1402.0" fill="#edf3f6" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="1402.0" fill="#74808a" textLength="495.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">read /home/dev/work/api-gateway/src/gateway/retry-budget.ts</text>
+<text x="16.0" y="1420.0" fill="#edf3f6" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="1420.0" fill="#74808a" textLength="495.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">edit /home/dev/work/api-gateway/src/gateway/retry-budget.ts</text>
+<text x="16.0" y="1438.0" fill="#edf3f6" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="1438.0" fill="#74808a" textLength="445.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">read /home/dev/work/api-gateway/src/gateway/tenant.ts</text>
+<text x="16.0" y="1456.0" fill="#edf3f6" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="1456.0" fill="#74808a" textLength="445.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">edit /home/dev/work/api-gateway/src/gateway/tenant.ts</text>
+<text x="16.0" y="1474.0" fill="#edf3f6" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="1474.0" fill="#74808a" textLength="445.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">read /home/dev/work/api-gateway/src/gateway/router.ts</text>
+<text x="16.0" y="1492.0" fill="#edf3f6" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="1492.0" fill="#74808a" textLength="445.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">edit /home/dev/work/api-gateway/src/gateway/router.ts</text>
+<text x="16.0" y="1510.0" fill="#edf3f6" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="1510.0" fill="#74808a" textLength="478.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">read /home/dev/work/api-gateway/test/retry-budget.test.ts</text>
+<text x="16.0" y="1528.0" fill="#edf3f6" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="1528.0" fill="#74808a" textLength="487.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">write /home/dev/work/api-gateway/test/retry-budget.test.ts</text>
+<text x="16.0" y="1546.0" fill="#edf3f6" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="1546.0" fill="#74808a" textLength="428.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">read /home/dev/work/api-gateway/docs/rate-limits.md</text>
+<text x="16.0" y="1564.0" fill="#edf3f6" opacity="0.62" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▏</text>
+<text x="32.8" y="1564.0" fill="#74808a" textLength="436.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">write /home/dev/work/api-gateway/docs/rate-limits.md</text>
+<text x="16.0" y="1582.0" fill="#74808a" textLength="344.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Lines 1-86 of 86 · Esc back · Ctrl+F find</text>
 </g>
 </svg>

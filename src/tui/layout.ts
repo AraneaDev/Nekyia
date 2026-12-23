@@ -1,66 +1,71 @@
 import type { LayoutState } from '../core/layout-state'
 
-/** Where every part of the browse view goes. Pane widths leave out the one-column separators between them. */
+/** Where every part of the browse view goes. */
 export interface BrowseLayout {
   /** Title, search and status share one line, or search has a line of its own. */
   header: 'one' | 'two'
+  figures: 'band' | 'line' | 'hidden'
   projects: 'sidebar' | 'strip' | 'hidden'
-  preview: 'side' | 'below' | 'line' | 'hidden'
-  /** Whether there is height to spare for horizontal rules. */
-  rules: boolean
+  /** Whether there is height to spare for blank rows between the parts. */
+  airy: boolean
   sidebarWidth: number
-  statsWidth: number
-  listWidth: number
-  previewWidth: number
-  /** Zero unless the files have a column of their own. */
-  filesWidth: number
+  /** Width of the list and of the cards below it. */
+  mainWidth: number
+  /** Rows of the list and the cards together, including the row between them. */
   bodyRows: number
+  listRows: number
+  previewRows: number
+  /** Widths of the cards below the list; zero for a card that has no room. */
+  cards: { talk: number; prompts: number; files: number }
 }
 
-const MIN_LIST = 44
-const MIN_PREVIEW = 30
-/** 100 columns of text and one of padding on either side: longer lines are hard to read. */
-const WIDEST_AUTO_PREVIEW = 102
-const FILES_WIDTH = 64
-/** Rows a preview can put to use before a longer list is the better use of them. */
-const LONGEST_PREVIEW = 20
-
-/** Decides the browse view from the terminal size and the user's own arrangement. */
-export function browseLayout(columns: number, rows: number, state: LayoutState): BrowseLayout {
-  const wide = columns >= 140 && rows >= 18
-  const rules = rows >= 18
-  const header = columns >= 112 ? 'one' : 'two'
-  const statsWidth = state.stats && wide ? 26 : 0
-  const projects = !state.projects || rows < 12 ? 'hidden' : wide && !statsWidth ? 'sidebar' : 'strip'
-  const sidebarWidth = projects === 'sidebar' ? Math.min(22, Math.max(19, Math.floor(columns / 7))) : 0
-  const chrome = (header === 'one' ? 1 : 2) + (projects === 'strip' ? 1 : 0) + (rules ? 2 : 0) + 1
-  const base = { header, projects, rules, sidebarWidth, statsWidth, filesWidth: 0, bodyRows: Math.max(1, rows - chrome) } as const
-  const room = Math.max(1, columns - (sidebarWidth ? sidebarWidth + 1 : 0) - (statsWidth ? statsWidth + 1 : 0))
-  if (!state.preview) return { ...base, preview: 'hidden', listWidth: room, previewWidth: 0 }
-  if (state.stacked || columns < 112 || !rules) {
-    return { ...base, preview: rows < 12 ? 'line' : 'below', listWidth: room, previewWidth: columns }
-  }
-  const filesWidth = room >= 230 ? FILES_WIDTH : 0
-  const shared = room - 1 - (filesWidth ? filesWidth + 1 : 0)
-  const automatic = shared - Math.min(WIDEST_AUTO_PREVIEW, Math.max(MIN_PREVIEW, Math.floor((room - filesWidth) * 0.45)))
-  const wanted = state.listShare === null ? automatic : Math.round(shared * state.listShare)
-  const listWidth = Math.max(MIN_LIST, Math.min(shared - MIN_PREVIEW, wanted))
-  return { ...base, preview: 'side', listWidth, previewWidth: shared - listWidth, filesWidth }
-}
-
-/** The list share after moving the rule by `delta` columns, kept inside both minimum widths. */
-export function moveRule(layout: BrowseLayout, delta: number): number {
-  const shared = layout.listWidth + layout.previewWidth
-  return Math.max(MIN_LIST, Math.min(shared - MIN_PREVIEW, layout.listWidth + delta)) / shared
-}
+const BAND_ROWS = 5
+const MIN_LIST = 4
+const MIN_PREVIEW = 6
+/** Below this width, files beside the text would leave neither enough room. */
+const FILES_BESIDE = 72
 
 /**
- * Divides the body between a list and the preview below it. The list takes what
- * its content needs, within limits, so a short list leaves the preview room.
- * One row goes to the rule between them, also where the frame has no other rules.
+ * Decides the browse view from the terminal size and the user's own arrangement.
+ * `listLines` is what the whole list would take, `nameColumns` the longest project
+ * name with its count: neither gets more room than it can use.
  */
-export function stackRows(bodyRows: number, listLines: number): { list: number; preview: number } {
-  const list = Math.max(1, Math.min(Math.floor(bodyRows / 2), Math.max(12, bodyRows - LONGEST_PREVIEW), Math.max(5, listLines)))
-  const preview = bodyRows - list - 1
-  return preview > 0 ? { list, preview } : { list: bodyRows, preview: 0 }
+export function browseLayout(columns: number, rows: number, state: LayoutState, listLines = Infinity, nameColumns = 0): BrowseLayout {
+  const airy = rows >= 32
+  const header = columns >= 112 ? 'one' : 'two'
+  const figures = !state.stats || rows < 18 ? 'hidden' : columns >= 112 && rows >= 32 ? 'band' : 'line'
+  const projects = !state.projects || rows < 12 ? 'hidden' : columns >= 140 && rows >= 18 ? 'sidebar' : 'strip'
+  const sidebarWidth = projects === 'sidebar' ? Math.min(44, Math.floor(columns / 5), Math.max(24, nameColumns + 5)) : 0
+  const chrome = (header === 'one' ? 1 : 2) + (figures === 'band' ? BAND_ROWS + 1 : figures === 'line' ? 1 : 0)
+    + (projects === 'strip' ? 1 : 0) + (rows >= 18 ? 1 : 0) + (airy ? 1 : 0) + 1
+  const bodyRows = Math.max(1, rows - chrome)
+  const mainWidth = Math.max(1, columns - (sidebarWidth ? sidebarWidth + 1 : 0))
+  const base = { header, figures, projects, airy, sidebarWidth, mainWidth, bodyRows } as const
+  const shared = bodyRows - 1
+  if (!state.preview || shared < MIN_LIST + MIN_PREVIEW) {
+    return { ...base, listRows: bodyRows, previewRows: 0, cards: { talk: 0, prompts: 0, files: 0 } }
+  }
+  const automatic = Math.min(Math.max(MIN_LIST, listLines), Math.floor(shared / 2))
+  const listRows = Math.max(MIN_LIST, Math.min(shared - MIN_PREVIEW, state.listShare === null ? automatic : Math.round(shared * state.listShare)))
+  return { ...base, listRows, previewRows: shared - listRows, cards: cardWidths(mainWidth) }
+}
+
+/** Divides the width between the cards, which stand one column apart. */
+function cardWidths(width: number): BrowseLayout['cards'] {
+  if (width < FILES_BESIDE) return { talk: width, prompts: 0, files: 0 }
+  if (width < 180) {
+    const files = Math.min(64, Math.floor(width * 0.4))
+    return { talk: width - files - 1, prompts: 0, files }
+  }
+  const talk = Math.floor(width * 0.46)
+  const prompts = Math.floor((width - talk - 2) / 2)
+  return { talk, prompts, files: width - talk - prompts - 2 }
+}
+
+/** The list share after moving the line between list and cards by `delta` rows, or null when it cannot move. */
+export function moveRule({ listRows, previewRows }: BrowseLayout, delta: number): number | null {
+  if (!previewRows) return null
+  const shared = listRows + previewRows
+  const next = Math.max(MIN_LIST, Math.min(shared - MIN_PREVIEW, listRows + delta))
+  return next === listRows ? null : next / shared
 }

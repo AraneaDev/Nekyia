@@ -21,8 +21,8 @@ const root = join(import.meta.dir, '..')
 const out = join(root, 'docs', 'media', 'demo.gif')
 const work = '/tmp/nekyia-gif'
 const SESSION = 'nekyia-gif'
-const COLUMNS = 132
-const ROWS = 34
+const COLUMNS = 318
+const ROWS = 96
 
 /** Must match scripts/capture-svg.ts, so every frame shares one canvas. */
 const CELL_W = 8.4
@@ -93,7 +93,7 @@ function frame(seconds: number): void {
     .replace(/<rect width="[^"]*" height="[^"]*"/u, `<rect width="${WIDTH}" height="${HEIGHT}"`)
   writeFileSync(svg, fixed)
   const png = join(work, 'frames', `${index}.png`)
-  run(['rsvg-convert', '--background-color', BG, '-o', png, svg])
+  run(['rsvg-convert', '--background-color', BG, '-w', '1900', '-o', png, svg])
   frames.push({ file: png, seconds })
 }
 
