@@ -56,7 +56,7 @@ export function safeOverrideRoot(base: string, clientId: string): string | null 
 }
 
 /** Re-points every manifest root at a fixture tree. Test hook only. */
-function adaptersForRun(): AdapterSet {
+export function adaptersForRun(): AdapterSet {
   const base = process.env.NEKYIA_ROOT_OVERRIDE
   if (!base) return buildAdapters()
   const { manifests, diagnostics, sources } = loadManifests()

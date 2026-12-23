@@ -12,8 +12,8 @@ import { releaseTerminal } from '../tui/clipboard'
 import { boundedDisplayText, boundedErrorMessage as message } from '../tui/text'
 import type { ExecPlan } from '../types'
 import type { PickerRestore } from '../tui/state'
-import { runReindex } from './reindex'
-import { needsConsent } from './firstrun'
+import { adaptersForRun, runReindex } from './reindex'
+import { consentRows, needsConsent } from './firstrun'
 
 /**
  * How long the launch waits on a clipboard write that has not finished.
@@ -44,15 +44,6 @@ async function settleWithin(promise: Promise<void>, ms: number): Promise<void> {
   }
 }
 
-/**
- * Rows a terminal needs before first-run setup may use the indexing screen.
- *
- * That screen has no scrollback, and the consent text lists every source about
- * to be read. On a short window the top of the list would be out of reach, so
- * setup stays in the shell there.
- */
-const CONSENT_ROWS = 30
-
 /** The subset of Ink's render handle the picker lifecycle needs. */
 export interface PickerInstance {
   waitUntilExit(): Promise<unknown>
@@ -76,8 +67,8 @@ export interface PickDependencies {
   ensureIndex(onNotice: (message: string) => void, onError: (message: string) => void): Promise<number>
   /** Opens the screen indexing runs on; `print` receives its messages once it closes. */
   openScreen(print: (message: string) => void): IndexScreen
-  /** Rows of the terminal that shows the consent text. */
-  screenRows(): number
+  /** Whether the whole consent text fits in the terminal that shows it. */
+  consentFits(): boolean
   error(message: string): void
   /** Undefined when the index's age cannot be read, so the picker states nothing. */
   indexedAt(path: string): number | undefined
@@ -95,6 +86,17 @@ export function mountPicker(props: AppProps, renderer: typeof render = render): 
     // default 30 Hz throttle would otherwise double the cost of a held key.
     maxFps: 60,
   })
+}
+
+/**
+ * Whether indexing may take over the screen.
+ *
+ * That screen has no scrollback, and the consent text lists every source about
+ * to be read. When it does not fit, the top of the list would be out of reach,
+ * so setup stays in the normal terminal.
+ */
+function mayUseIndexScreen(deps: PickDependencies): boolean {
+  return !deps.needsConsent() || deps.consentFits()
 }
 
 const defaults: PickDependencies = {
@@ -128,8 +130,11 @@ const defaults: PickDependencies = {
   ensureIndex: (onNotice, error) => runReindex({ yes: false, picker: true, onNotice, error }),
   /** Switches the real terminal to the indexing screen. */
   openScreen: print => openIndexScreen(print),
-  /** Consent is written to stderr, so its height is the one that counts. */
-  screenRows: () => process.stderr.rows ?? 0,
+  /** Consent is written to stderr, so its size is the one that counts. */
+  consentFits: () => {
+    const { columns = 0, rows = 0 } = process.stderr
+    return consentRows(adaptersForRun().adapters, columns, rows) <= rows
+  },
   /** Outputs an error message to stderr. */
   error: (message) => { console.error(message) },
   /** Reads the last modification time of the index file. */
@@ -186,12 +191,10 @@ async function runLifecycle(deps: PickDependencies, terminal: IndexTerminal): Pr
   }
 
   const path = deps.indexPath()
-  let consentNeeded: boolean
   let requiresSetup: boolean
   let staleIndexAt: number | undefined
   try {
-    consentNeeded = deps.needsConsent()
-    requiresSetup = consentNeeded || !deps.indexExists(path)
+    requiresSetup = deps.needsConsent() || !deps.indexExists(path)
     // Config defaults to a one-hour refresh threshold. An unreadable age is
     // left alone rather than guessed at, matching the picker's status line.
     if (!requiresSetup) {
@@ -217,7 +220,7 @@ async function runLifecycle(deps: PickDependencies, terminal: IndexTerminal): Pr
   if (requiresSetup) {
     let code: number
     try {
-      if (!consentNeeded || deps.screenRows() >= CONSENT_ROWS) terminal.enter()
+      if (mayUseIndexScreen(deps)) terminal.enter()
       code = await deps.ensureIndex(notice => { initialNotice = notice }, terminal.error)
       if (code === 0) refreshedAt = deps.now()
     } catch (error) {
@@ -330,7 +333,7 @@ async function runLifecycle(deps: PickDependencies, terminal: IndexTerminal): Pr
     initialNotice = undefined
     let refreshFailure: string | undefined
     try {
-      terminal.enter()
+      if (mayUseIndexScreen(deps)) terminal.enter()
       const code = await deps.ensureIndex(notice => { initialNotice = notice }, terminal.error)
       if (code === 0) knownIndexedAt = deps.now()
       else refreshFailure = `Refresh failed (exit ${code})`

@@ -47,7 +47,7 @@ function setup() {
         },
       }
     },
-    screenRows: () => 40,
+    consentFits: () => true,
     ensureIndex: async () => { now = 9000; events.push('refresh'); return 0 },
     checkPlan: () => { throw new Error('must not launch') }, runPlan: async () => { throw new Error('must not launch') },
     error: value => { messages.push(value); events.push(`error:${value}`) },
@@ -294,20 +294,40 @@ test('config warning survives the screen', async () => {
   } finally { fixture.cleanup() }
 })
 
-for (const [name, consent, rows, entered] of [
-  ['first run on a short window stays on the normal screen', true, 29, false],
-  ['first run at 30 rows uses its own screen', true, 30, true],
-  ['stale refresh ignores window height', false, 10, true],
+for (const [name, consent, fits, entered] of [
+  ['first run stays on the normal screen when the consent text does not fit', true, false, false],
+  ['first run uses its own screen when the consent text fits', true, true, true],
+  ['stale refresh ignores the consent text', false, false, true],
 ] as const) {
   test(name, async () => {
     const fixture = startup()
     try {
       let needed: boolean = consent
       fixture.deps.needsConsent = () => needed
-      fixture.deps.screenRows = () => rows
+      fixture.deps.consentFits = () => fits
       fixture.deps.ensureIndex = async () => { needed = false; fixture.events.push('refresh'); return 0 }
       expect(await runPick(fixture.deps)).toBe(0)
       expect(fixture.events.slice(0, 2)).toEqual(entered ? ['enter', 'refresh'] : ['refresh', 'open'])
+      expect(fixture.events.includes('enter')).toBe(entered)
+    } finally { fixture.cleanup() }
+  })
+}
+
+for (const [name, consent, entered] of [
+  ['ctrl+r stays on the normal screen when consent is needed again and does not fit', true, false],
+  ['ctrl+r uses its own screen when no consent is needed', false, true],
+] as const) {
+  test(name, async () => {
+    const fixture = setup()
+    try {
+      let needed = false
+      fixture.deps.indexedAt = () => 5000
+      fixture.deps.needsConsent = () => needed
+      fixture.deps.consentFits = () => false
+      const mount = fixture.deps.mount
+      fixture.deps.mount = props => { needed = consent && fixture.snapshots.length === 0; return mount(props) }
+      expect(await runPick(fixture.deps)).toBe(0)
+      expect(fixture.events).toContain('refresh')
       expect(fixture.events.includes('enter')).toBe(entered)
     } finally { fixture.cleanup() }
   })
