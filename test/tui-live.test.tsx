@@ -71,6 +71,12 @@ async function open(over: Partial<AppProps> & { refreshOnOpen?: boolean; size?: 
     use: (changed: typeof settings) => { settings = changed },
     /** Sends a key without waiting for what it does. */
     press: (key: string) => { view.stdin.write(key) },
+    /** Waits for text that a later paint brings, however slow the machine is. */
+    see: async (text: string) => {
+      const end = Date.now() + 3000
+      while (!lines().join('\n').includes(text) && Date.now() < end) await pause(20)
+      expect(lines().join('\n')).toContain(text)
+    },
     close: () => view.unmount(),
   }
 }
@@ -193,16 +199,20 @@ test('the new list waits for as long as something is open', async () => {
 test('a refresh that fails leaves the list as it was and can be repeated', async () => {
   const picker = await open({ refreshOnOpen: true })
   await picker.tell({ kind: 'failed', reason: 'disk full\x1b[2J' })
+  // The reason comes one paint after the failure itself.
+  await picker.see('disk full')
   expect(picker.lines()[0]).toContain('refresh failed, ctrl+r tries again')
   expect(picker.lines()[0]).toContain('disk full')
   expect(picker.text()).toContain('session a')
   await picker.type(CTRL_R)
+  await picker.see('checking for changes')
   expect(picker.runs).toHaveLength(2)
   expect(picker.lines()[0]).toContain('checking for changes')
   await picker.type(CTRL_R)
   expect(picker.runs).toHaveLength(2)
   add('new1', 0.1)
   await picker.tell({ kind: 'done', errors: true, notice: 'Run nek index for details' })
+  await picker.see('session new1')
   expect(picker.lines()[0]).toContain('index errors, ctrl+r tries again')
   expect(picker.text()).toContain('session new1')
   picker.close()
