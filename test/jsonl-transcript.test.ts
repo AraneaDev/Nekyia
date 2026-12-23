@@ -2061,7 +2061,7 @@ test('the start of a damaged archive is an error, not an empty transcript', asyn
     const path = join(dir, 'a.jsonl.zst')
     for (const bytes of [whole.subarray(0, whole.length >> 1), new Uint8Array(), Buffer.concat([whole, Buffer.from('junkjunk')])]) {
       writeFileSync(path, bytes)
-      expect(readTranscriptPrefix(path, 1_000_000)).rejects.toThrow()
+      await expect(readTranscriptPrefix(path, 1_000_000)).rejects.toThrow()
     }
     writeFileSync(path, Buffer.concat([whole, whole]))
     expect((await readTranscriptPrefix(path, 1_000_000)).truncated).toBe(false)

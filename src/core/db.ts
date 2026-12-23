@@ -457,6 +457,12 @@ export function rowToRef(row: SessionRow): StoredRef {
   }
 }
 
+/** Thrown to a refresh that writes after another one took over. */
+export class RefreshTakenOver extends Error {
+  /** Says so in words that can be shown as they are. */
+  constructor() { super('another refresh of the index took over') }
+}
+
 /**
  * Owns the SQLite index: schema, migrations, and every read and write.
  *
@@ -464,6 +470,8 @@ export function rowToRef(row: SessionRow): StoredRef {
  * half-hydrated session is never visible to a query.
  */
 export class IndexDb {
+  /** Identifies the refresh that writes through this connection; null when none does. */
+  private refreshId: string | null = null
   /**
    * Wraps an open bun:sqlite database handle.
    */
@@ -745,8 +753,10 @@ export class IndexDb {
    * resume that cannot open an archive, so the source and tier move now.
    */
   recordArchivedSource(ref: SessionRef): void {
-    this.db.query('UPDATE session SET source_paths = ?, tier = ? WHERE uid = ?')
-      .run(JSON.stringify(ref.sourcePaths), ref.tier, ref.uid)
+    this.write(() => {
+      this.db.query('UPDATE session SET source_paths = ?, tier = ? WHERE uid = ?')
+        .run(JSON.stringify(ref.sourcePaths), ref.tier, ref.uid)
+    })
   }
 
   /**
@@ -852,10 +862,10 @@ export class IndexDb {
 
   /** Persists discovery metadata and hydrated facets as one retry-safe transaction. */
   upsertHydrated(doc: SessionDoc): void {
-    this.db.transaction((value: SessionDoc) => {
-      this.writeRef(value.ref)
-      this.writeDoc(value)
-    })(doc)
+    this.write(() => {
+      this.writeRef(doc.ref)
+      this.writeDoc(doc)
+    })
   }
 
   /**
@@ -899,8 +909,7 @@ export class IndexDb {
    * value is a claim that the index matches it.
    */
   setExtraction(client: string, fingerprint: string): void {
-    this.db.query('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)')
-      .run(`extraction:${client}`, fingerprint)
+    this.write(() => { this.setMeta(`extraction:${client}`, fingerprint) })
   }
 
   /**
@@ -911,25 +920,73 @@ export class IndexDb {
    * the rest to be read.
    */
   restate(client: string, fingerprint: string): void {
-    this.db.transaction(() => {
+    this.write(() => {
       this.db.query("UPDATE session SET fingerprint = '' WHERE client = ?").run(client)
       this.setExtraction(client, fingerprint)
-    })()
+    })
+  }
+
+  /**
+   * Announces a refresh. From here on this connection writes only until another
+   * refresh announces itself: that one read the configuration later, so what an
+   * older one still has in hand may no longer be wanted.
+   */
+  beginRefresh(): void {
+    const id = crypto.randomUUID()
+    this.setMeta('refresh_running', id)
+    this.refreshId = id
+  }
+
+  /** Ends the refresh and records when; until then the index counts as unfinished. */
+  finishRefresh(time: number): void {
+    this.write(() => {
+      this.setRefreshedAt(time)
+      this.db.query("DELETE FROM meta WHERE key = 'refresh_running'").run()
+    })
+    this.refreshId = null
+  }
+
+  /** Whether the last refresh of this index has not come to its end, or is still going. */
+  static unfinished(path: string): boolean {
+    const db = IndexDb.openReadonly(path)
+    try { return db.getMeta('refresh_running') !== null } finally { db.close() }
+  }
+
+  /** Writes as a whole, or throws when another refresh has taken over from this one. */
+  private write(change: () => void): void {
+    this.db.transaction(() => {
+      if (this.refreshId !== null && this.getMeta('refresh_running') !== this.refreshId) throw new RefreshTakenOver()
+      change()
+      // Locked before the check, so nobody can take over between it and the change.
+    }).immediate()
+  }
+
+  /** Reads one value the index keeps about itself. */
+  private getMeta(key: string): string | null {
+    const row = this.db.query('SELECT value FROM meta WHERE key = ?').get(key) as { value: string | null } | null
+    return row?.value ?? null
+  }
+
+  /** Records one value the index keeps about itself. */
+  private setMeta(key: string, value: string): void {
+    this.db.query('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)').run(key, value)
   }
 
   /** Records that a refresh was finished, which writing sessions alone does not tell. */
   setRefreshedAt(time: number): void {
-    this.db.query('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)').run('refreshed_at', String(time))
+    this.setMeta('refreshed_at', String(time))
   }
 
   /** When a refresh of this index was last finished: 0 for never, null when an older version wrote the index. */
   static refreshedAt(path: string): number | null {
     const db = IndexDb.openReadonly(path)
-    try {
-      const row = db.db.query("SELECT value FROM meta WHERE key = 'refreshed_at'").get() as { value: string | null } | null
-      const time = Number(row?.value ?? NaN)
-      return Number.isFinite(time) && time >= 0 ? time : null
-    } finally { db.close() }
+    try { return db.refreshedAt() } finally { db.close() }
+  }
+
+  /** The same for an index that is already open. */
+  refreshedAt(): number | null {
+    const time = Number(this.getMeta('refreshed_at') ?? NaN)
+    return Number.isFinite(time) && time >= 0 ? time : null
   }
 
   /**
@@ -1323,7 +1380,7 @@ export class IndexDb {
 
   /** Deletes all indexed facets for a set of sessions in one transaction. */
   deleteSessions(uids: string[]): void {
-    this.db.transaction((values: string[]) => {
+    this.write(() => {
       const readText = this.db.query(
         'SELECT rowid, title, prompts, prose FROM session_text WHERE uid = ?',
       )
@@ -1353,7 +1410,7 @@ export class IndexDb {
         ? this.db.query('DELETE FROM session_passage WHERE uid = ?')
         : null
 
-      for (const value of new Set(values)) {
+      for (const value of new Set(uids)) {
         const old = readText.get(value) as TextRow | null
         if (old) {
           deleteFts?.run(old.rowid, old.title, old.prompts, old.prose)
@@ -1365,17 +1422,17 @@ export class IndexDb {
         deletePassages?.run(value)
         deleteRef.run(value)
       }
-    })(uids)
+    })
   }
 
   /**
    * Marks a batch of session UIDs as missing because their transcript file could not be found.
    */
   markMissing(uids: string[]): void {
-    this.db.transaction((values: string[]) => {
+    this.write(() => {
       const update = this.db.query('UPDATE session SET missing = 1 WHERE uid = ?')
-      for (const uid of values) update.run(uid)
-    })(uids)
+      for (const uid of uids) update.run(uid)
+    })
   }
 
   /**
@@ -1395,7 +1452,7 @@ export class IndexDb {
     `)
     const grouped = this.db.query('SELECT substr(prompts, 1, 65536) AS text FROM session_text WHERE uid = ?')
     let filled = 0
-    this.db.transaction(() => {
+    this.write(() => {
       for (const { uid } of untitled) {
         const stored = turns.all(uid) as Array<{ text: string }>
         const prompts = stored.length ? stored : grouped.all(uid) as Array<{ text: string }>
@@ -1406,7 +1463,7 @@ export class IndexDb {
         writeTitlePassages(this.db, uid, title)
         filled++
       }
-    })()
+    })
     return filled
   }
 

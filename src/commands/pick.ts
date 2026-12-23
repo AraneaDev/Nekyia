@@ -1,7 +1,7 @@
 import { existsSync, statSync } from 'node:fs'
 import React from 'react'
 import { render } from 'ink'
-import { buildAdapters } from '../core/adapter'
+import { buildAdapters, type Adapter } from '../core/adapter'
 import { IndexDb } from '../core/db'
 import { layoutStore, settling } from '../core/layout-state'
 import { checkPlan, runPlan, type RunResult } from '../core/resume'
@@ -62,6 +62,8 @@ export interface PickDependencies {
   openDb(path: string): IndexDb
   /** Whether the index has to be converted, which is not safe while the picker reads it. */
   indexOutdated(path: string): boolean
+  /** Whether the last refresh was stopped before its end, or is still going. */
+  refreshUnfinished(path: string): boolean
   /** Refreshes the index beside the picker. */
   startRefresh: typeof startRefresh
   cwd(): string
@@ -126,6 +128,8 @@ const defaults: PickDependencies = {
   openDb: (path) => IndexDb.openReadonly(path),
   /** An index that cannot be read is reported when it is opened. */
   indexOutdated: (path) => { try { return IndexDb.isOutdated(path) } catch { return false } },
+  /** An index that cannot be read is reported when it is opened. */
+  refreshUnfinished: (path) => { try { return IndexDb.unfinished(path) } catch { return false } },
   startRefresh,
   /** Returns the current working directory. */
   cwd: () => process.cwd(),
@@ -214,8 +218,9 @@ async function runLifecycle(deps: PickDependencies, terminal: IndexTerminal): Pr
       // Config defaults to a one-hour refresh threshold. An unreadable age is
       // left alone rather than guessed at, matching the picker's status line.
       const threshold = deps.loadConfig(terminal.error).autoReindexAfterHours
-      refreshOnOpen = !outdated && threshold !== undefined && indexedAt !== undefined
-        && deps.now() - indexedAt >= threshold * 3_600_000
+      // One that was stopped goes on, however recent the last finished one is.
+      refreshOnOpen = !outdated && threshold !== undefined && (deps.refreshUnfinished(path)
+        || (indexedAt !== undefined && deps.now() - indexedAt >= threshold * 3_600_000))
     }
   } catch (error) {
     terminal.error(`could not inspect first-run state: ${message(error)}`)
@@ -269,6 +274,12 @@ async function runLifecycle(deps: PickDependencies, terminal: IndexTerminal): Pr
   const source = {
     /** Opens the index as it is now. */
     open: (): IndexDb => { const db = deps.openDb(path); open.add(db); return db },
+    /** Reads the settings again; null when they cannot be honoured, so the ones in use stay. */
+    settings: (): { cfg: Config; adapters: Adapter[] } | null => {
+      let honoured = true
+      const cfg = deps.loadConfig(() => { honoured = false })
+      return honoured ? { cfg, adapters: deps.buildAdapters().adapters } : null
+    },
     /** Closes an index once, whoever asks first. */
     close: (db: IndexDb): void => { if (open.delete(db)) db.close() },
     /** Starts a refresh, except of an index that would be converted under the picker. */

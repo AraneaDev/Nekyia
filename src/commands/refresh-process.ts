@@ -1,6 +1,7 @@
 // Runs apart from the picker and reports to it. See background-refresh.ts.
 import { setPriority } from 'node:os'
 import type { RefreshEvent } from './background-refresh'
+import { RefreshTakenOver } from '../core/db'
 import { runReindex } from './reindex'
 
 /** Often enough to look alive, seldom enough to cost nothing. */
@@ -39,7 +40,8 @@ async function run(): Promise<void> {
       : scanned ? { kind: 'done', errors: true, notice: 'Run nek index for details' }
         : { kind: 'failed', reason: errors[0] ?? 'indexing needs permission first; run nek index' }
   } catch (error) {
-    last = { kind: 'failed', reason: error instanceof Error ? error.message : String(error) }
+    last = error instanceof RefreshTakenOver ? { kind: 'done', errors: false, notice: 'Another refresh took over' }
+      : { kind: 'failed', reason: error instanceof Error ? error.message : String(error) }
   }
   await send(last)
 }

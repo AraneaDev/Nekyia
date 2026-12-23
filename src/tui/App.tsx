@@ -503,8 +503,8 @@ export function App({
   // failed save still applies for the rest of the session, because refusing to
   // act on a choice that was just made would be a worse surprise than one that
   // does not survive a restart.
-  const [choices, setChoices] = useState<Record<string, string>>(cfg.launchers ?? {})
-  const liveCfg = useMemo(() => ({ ...cfg, launchers: choices }), [cfg, choices])
+  const [choices, setChoices] = useState<Record<string, string>>({})
+  const liveCfg = useMemo(() => ({ ...cfg, launchers: { ...cfg.launchers, ...choices } }), [cfg, choices])
   const shown = useMemo(
     () => presentations(adapters.map((adapter) => adapter.manifest), liveCfg, pathCheck),
     [adapters, liveCfg, pathCheck],

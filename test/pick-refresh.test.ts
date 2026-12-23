@@ -21,7 +21,7 @@ function setup() {
   writer.upsertRef(ref('selected')); writer.upsertRef(ref('reader')); writer.close()
   const snapshots: LivePickerProps[] = [], messages: string[] = [], events: string[] = []
   const deps: PickDependencies = {
-    isTTY: () => true, needsConsent: () => false, indexExists: () => true, indexOutdated: () => false,
+    isTTY: () => true, needsConsent: () => false, indexExists: () => true, indexOutdated: () => false, refreshUnfinished: IndexDb.unfinished,
     indexPath: () => path, indexedAt: () => 100, loadConfig: () => DEFAULT_CONFIG,
     buildAdapters: () => ({ adapters: [], diagnostics: [] }), cwd: () => '/project', now: () => 5000,
     openDb: value => { events.push('open'); return IndexDb.openReadonly(value) },
@@ -263,5 +263,33 @@ test('an index that still has to be converted is never refreshed beside the pick
     fixture.deps.mount = ({ source }) => ({ waitUntilExit: async () => { source.refresh(event => said.push(event)); await Bun.sleep(5) }, unmount: () => {} })
     expect(await runPick(fixture.deps)).toBe(0)
     expect(said).toEqual([{ kind: 'failed', reason: 'restart Nekyia to convert the index' }])
+  } finally { fixture.cleanup() }
+})
+
+test('a refresh that was stopped goes on at the next start, however recent the index is', async () => {
+  for (const [hours, refreshes] of [[1, true], [undefined, false]] as const) {
+    const fixture = setup()
+    try {
+      const db = IndexDb.open(fixture.path)
+      db.beginRefresh()
+      db.close()
+      fixture.deps.indexedAt = () => 4999
+      fixture.deps.loadConfig = () => ({ ...DEFAULT_CONFIG, autoReindexAfterHours: hours })
+      expect(await runPick(fixture.deps)).toBe(0)
+      expect(fixture.snapshots[0]!.refreshOnOpen).toBe(refreshes)
+    } finally { fixture.cleanup() }
+  }
+})
+
+test('the settings are read again for a new index, unless they cannot be', async () => {
+  const fixture = setup()
+  try {
+    const changed = { ...DEFAULT_CONFIG, hiddenClients: ['codex'] }
+    let reads = 0
+    fixture.deps.loadConfig = onError => { if (++reads === 4) onError('warning: broken'); return reads < 3 ? DEFAULT_CONFIG : changed }
+    expect(await runPick(fixture.deps)).toBe(0)
+    const { source } = fixture.snapshots[0]!
+    expect(source.settings()).toEqual({ cfg: changed, adapters: [] })
+    expect(source.settings()).toBeNull()
   } finally { fixture.cleanup() }
 })

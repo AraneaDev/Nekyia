@@ -25,7 +25,7 @@ The estimate starts after at least two seconds and five completed sessions. It c
 
 ## Refresh later
 
-The picker opens right away on the index you have. When that index is at least an hour old, Nekyia looks for changes in the background while you browse, search or resume. The header shows how far it is. All changes then appear at once: new sessions get a green dot and your cursor stays on the same session. If you have the history or a menu open, the new list waits until you close it.
+The picker opens right away on the index you have. When that index is at least an hour old, Nekyia looks for changes in the background while you browse, search or resume. The header shows how far it is. The list then changes at once: new sessions get a green dot and your cursor stays on the same session. If you have the history or a menu open, the new list waits until you close it.
 
 Set `autoReindexAfterHours` in the [configuration file](./privacy.md) to change the interval. Zero checks on each launch when the index age is known.
 
