@@ -91,3 +91,20 @@ test('a reread under new rules that stops halfway goes on with the rest', async 
     expect([...first, ...read].sort()).toEqual(['a', 'b', 'c'])
   } finally { db.close(); rmSync(dir, { recursive: true, force: true }) }
 })
+
+test('a stored title that is only a command to the client is replaced, and no longer found', () => {
+  const db = IndexDb.open(':memory:')
+  try {
+    const add = (id: string, title: string, prompts: string[]) => db.upsertHydrated({
+      ref: { uid: `claude:${id}`, client: 'claude', nativeId: id, cwd: '/p', gitBranch: null, title, startedAt: 1, endedAt: 2, turns: 1, parentNativeId: null, tier: 'resume', origin: 'manifest', sourcePaths: [], fingerprint: 'x' },
+      prompts, prose: [], files: [], truncated: false, dialogue: prompts.map(text => ({ role: 'user', text })),
+    } as Parameters<IndexDb['upsertHydrated']>[0])
+    add('one', '/clear', ['/clear', 'fix the budget'])
+    add('two', '/login', ['/login'])
+    add('three', '/review the budget', ['/review the budget'])
+    expect(db.fillMissingTitles()).toBe(1)
+    expect(['one', 'two', 'three'].map(id => db.getRef(`claude:${id}`)!.title)).toEqual(['fix the budget', null, '/review the budget'])
+    expect(db.raw().query("SELECT count(*) AS n FROM session_passage WHERE title IN ('/clear', '/login')").get()).toEqual({ n: 0 })
+    expect(db.fillMissingTitles()).toBe(0)
+  } finally { db.close() }
+})

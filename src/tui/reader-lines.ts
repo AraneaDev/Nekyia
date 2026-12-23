@@ -210,7 +210,10 @@ export function rail(view: number, total: number, top: number, hitRows: readonly
   const size = Math.max(1, Math.min(view, Math.round(view * view / Math.max(1, total))))
   const start = total <= view ? 0 : Math.round((view - size) * top / (total - view))
   cells.fill('view', start, start + size)
-  for (const row of hitRows) cells[Math.min(view - 1, Math.floor(row * view / Math.max(view, total)))] = 'hit'
+  for (const row of hitRows) {
+    const cell = Math.min(view - 1, Math.floor(row * view / Math.max(view, total)))
+    if (size > 1 || cell !== start) cells[cell] = 'hit'
+  }
   return cells
 }
 

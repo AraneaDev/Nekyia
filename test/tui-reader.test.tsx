@@ -102,7 +102,9 @@ test('a prompt loses what the client wrote around it, and hits keep their place 
 
 test('the scrollbar shows the view and the hits, and always has a view', () => {
   expect(rail(4, 40, 0, [])).toEqual(['view', 'track', 'track', 'track'])
-  expect(rail(4, 40, 36, [0, 39])).toEqual(['hit', 'track', 'track', 'hit'])
+  expect(rail(8, 32, 24, [0, 29])).toEqual(['hit', 'track', 'track', 'track', 'track', 'track', 'view', 'hit'])
+  // A view of one row would disappear behind a hit.
+  expect(rail(4, 40, 0, [0, 39])).toEqual(['view', 'track', 'track', 'hit'])
   expect(rail(3, 2, 0, [])).toEqual(['view', 'view', 'view'])
   expect(rail(0, 5, 0, [1])).toEqual([])
 })
@@ -175,10 +177,22 @@ test('finding counts the hits per prompt', async () => {
   view.stdin.write('\u0006'); await tick()
   view.stdin.write('zebra'); await tick()
   expect(frame()).toContain('hit 1 of 3')
-  const listed = frame().split('\n').map(line => line.slice(0, 50))
+  const listed = frame().split('\n').map(line => line.slice(0, 49))
   expect(listed.find(line => line.includes('question 2'))).toMatch(/ 2\s*$/u)
   expect(listed.find(line => line.includes('a zebra'))).toMatch(/ 1\s*$/u)
   expect(listed.find(line => line.includes('question 1'))).toMatch(/budget\s*$/u)
+  view.unmount()
+})
+
+test('finding starts from where you are reading, and shows the whole prompt it is in', async () => {
+  const { view, position, frame } = open()
+  await tick()
+  for (let step = 0; step < 3; step++) view.stdin.write('\u001b[C')
+  await tick()
+  view.stdin.write('\u0006'); await tick()
+  view.stdin.write('question'); await tick()
+  expect(frame()).toContain('hit 4 of 6')
+  expect(position().anchor).toMatchObject({ ordinal: 6, offset: -1 })
   view.unmount()
 })
 

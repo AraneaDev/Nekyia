@@ -1037,7 +1037,7 @@ test('scrolling stops at the end of the history instead of running past it', asy
   await tick()
   // A history shorter than the pane cannot be scrolled off the top.
   expect(view.lastFrame()!).toContain('only one prompt')
-  expect(view.lastFrame()!).not.toContain('─')
+  expect(view.lastFrame()!).not.toMatch(/[━┃]/u)
   view.unmount()
 })
 

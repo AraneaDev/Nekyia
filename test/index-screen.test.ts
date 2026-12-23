@@ -5,7 +5,7 @@ const ENTER = '\x1b[?1049h\x1b[2J\x1b[H'
 const LEAVE = '\x1b[?25h\x1b[?1049l'
 
 let log: string[]
-let listeners: Map<string, () => void>
+let listeners: Map<string, (detail?: unknown) => void>
 let runtime: ScreenRuntime
 const print = (message: string) => { log.push(message) }
 
@@ -18,6 +18,7 @@ beforeEach(() => {
     on: (event, listener) => { listeners.set(event, listener) },
     off: (event, listener) => { if (listeners.get(event) === listener) listeners.delete(event) },
     kill: signal => { log.push(`kill ${signal}`) },
+    exit: code => { log.push(`exit ${code}`) },
   }
 })
 
@@ -61,3 +62,22 @@ for (const [name, change] of [
     expect(listeners.size).toBe(0)
   })
 }
+
+for (const event of ['uncaughtException', 'unhandledRejection']) {
+  test(`an error that nothing caught is printed on the normal screen (${event})`, () => {
+    openIndexScreen(print, runtime).error('held')
+    const error = new Error('broken')
+    error.stack = 'Error: broken\n    at somewhere'
+    listeners.get(event)!(error)
+    expect(log).toEqual([ENTER, LEAVE, 'held', error.stack, 'exit 1'])
+  })
+}
+
+test('suspending gives the shell its own screen back, and continuing takes it again', () => {
+  const screen = openIndexScreen(print, runtime)
+  listeners.get('SIGTSTP')!()
+  listeners.get('SIGCONT')!()
+  screen.leave()
+  expect(log).toEqual([ENTER, LEAVE, 'kill SIGSTOP', ENTER, LEAVE])
+  expect(listeners.size).toBe(0)
+})

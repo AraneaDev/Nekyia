@@ -1,4 +1,4 @@
-import { searchableText, startsWithHarnessText, withoutMarkers } from './passages'
+import { HOUSEKEEPING, searchableText, startsWithHarnessText, withoutMarkers } from './passages'
 
 /**
  * Titles are bounded here only to keep one runaway line out of the index. The
@@ -21,11 +21,12 @@ const LONE_TAG = /^<\/?[a-z][\w-]*(?:\s[^<>]*)?>$/iu
  *
  * Text a client injected is passed over, and so is a tag wrapped around the
  * user's own text: neither tells one session from another.
+ * A command that only changes the client, such as /clear, says as little.
  */
 export function titleFromPrompts(prompts: readonly string[]): string | null {
   for (const prompt of prompts) {
     const text = withoutMarkers(searchableText(prompt))
-    if (startsWithHarnessText(text)) continue
+    if (startsWithHarnessText(text) || HOUSEKEEPING.test(text.trim())) continue
     for (const line of text.split(/\r?\n/)) {
       if (line.trim() && !LONE_TAG.test(line.trim())) return firstLine(line)
     }

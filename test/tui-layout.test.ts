@@ -34,6 +34,13 @@ test('a list shorter than its half leaves the rest to the cards', () => {
   expect(long.listRows).toBe(Math.floor((long.bodyRows - 1) / 2))
 })
 
+test('a list of a few sessions leaves no empty rows below it', () => {
+  expect(at(150, 40, {}, 5).listRows).toBe(5)
+  expect(at(318, 96, {}, 5).listRows).toBe(7)
+  // Without any session the message about it needs room.
+  expect(at(150, 40, {}, 1).listRows).toBe(7)
+})
+
 test('list, cards and widths always add up', () => {
   for (let columns = 20; columns <= 330; columns += 7) for (let rows = 5; rows <= 100; rows++) for (const listShare of [null, 0, 0.5, 1]) {
     const { bodyRows, listRows, previewRows, mainWidth, sidebarWidth, cards, gap, margin } = at(columns, rows, { listShare }, 40, 25)

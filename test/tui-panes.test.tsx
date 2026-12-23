@@ -201,15 +201,35 @@ test('a refresh keeps the layout', async () => {
   again.close()
 })
 
-test('a layout that cannot be saved still applies, and says so once', async () => {
+test('a layout that cannot be saved still applies, and says so each time', async () => {
   const picker = await open({ layoutStore: { load: () => DEFAULT_LAYOUT, save: async () => { throw new Error('read-only') } } })
   await picker.type(CTRL_S)
   expect(picker.text()).not.toContain('FILES EDITED')
   expect(picker.text()).toContain('Could not save the layout')
   await picker.type(CTRL_S)
-  expect(picker.text()).not.toContain('Could not save the layout')
+  expect(picker.text()).toContain('Could not save the layout')
   expect(picker.text()).toContain('FILES EDITED')
   picker.close()
+})
+
+test('shift moves the line too, for terminals that keep ctrl with the arrows', async () => {
+  const picker = await open()
+  const before = picker.rule()
+  await picker.type('\u001b[1;2B')
+  expect(picker.rule()).toBeGreaterThan(before)
+  picker.close()
+})
+
+test('every step to another project counts while a search is still waiting', async () => {
+  const picker = await open({ searchSettleMs: 10_000 })
+  await picker.type('needle')
+  const start = picker.chosen()
+  await picker.type(RIGHT + RIGHT, LEFT)
+  const back = await open({ searchSettleMs: 10_000 })
+  await back.type(RIGHT)
+  expect(picker.chosen()).not.toBe(start)
+  expect(picker.chosen()).toBe(back.chosen())
+  picker.close(); back.close()
 })
 
 test('dialogs keep the arrow keys to themselves', async () => {

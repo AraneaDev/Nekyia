@@ -1,4 +1,4 @@
-import { withoutMarkers } from './core/passages'
+import { HOUSEKEEPING, withoutMarkers } from './core/passages'
 import type { Row } from './core/query'
 import type { TrackedFiles } from './core/git'
 import type { TimelineSession } from './core/timeline'
@@ -100,8 +100,6 @@ export function userPromptText(text: string): string {
 
 /** A command typed after `!`, which a client stores between tags and may store its output behind. */
 const SHELL_INPUT = /^\s*<bash-input>([\s\S]*?)<\/bash-input>/u
-/** Commands that change the client and ask nothing of the session. */
-const HOUSEKEEPING = /^\/(?:exit|quit|clear|sandbox|add-dir|agents|rewind|rename|export|copy|feedback|release-notes|compact|reload-plugins|plugins?|login|logout|model|fast|effort|config|settings|status|usage|cost|context|mcp|hooks|permissions|memory|resume|help|doctor|theme|statusline|terminal-setup|ide|vim|upgrade)$/u
 /** How messages start that a client writes into the transcript in the user's name. */
 const NOT_TYPED = [
   /^<bash-std(?:out|err)>/u, /^(?:Tool loaded\.\s+)?Base directory for this skill: /u,

@@ -73,7 +73,7 @@ test('resume returns the exit code of the client', async () => {
 })
 
 test('the start of a uid is enough, with or without the client', async () => {
-  for (const uid of ['claude:1f1c', '1f1c', '1f1cc60b-f1ca', FIRST]) {
+  for (const uid of ['claude:1f1c', '1f1c', '1F1C', 'Claude:1F1C', '1f1cc60b-f1ca', FIRST]) {
     const { code, started } = await resume(uid)
     expect([uid, code, started.length]).toEqual([uid, 0, 1])
   }

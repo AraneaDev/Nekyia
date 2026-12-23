@@ -39,3 +39,9 @@ test('a title is what was typed, not the marker or sentence around it', () => {
   expect(titleFromPrompts(['Another Claude session sent a message: what does that mean?'])).toBe('Another Claude session sent a message: what does that mean?')
   expect(titleFromPrompts(['Another Claude session sent a message:\nreview this', 'mine'])).toBe('mine')
 })
+
+test('a command that only changes the client is no title', () => {
+  expect(titleFromPrompts(['/clear', '/model', 'fix the budget'])).toBe('fix the budget')
+  expect(titleFromPrompts(['/exit'])).toBeNull()
+  expect(titleFromPrompts(['/review the budget change'])).toBe('/review the budget change')
+})

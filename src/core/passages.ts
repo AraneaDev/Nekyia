@@ -1,6 +1,9 @@
 import type Database from 'bun:sqlite'
 import type { DialogueTurn } from '../types'
 
+/** Commands that change the client and ask nothing of the session. */
+export const HOUSEKEEPING = /^\/(?:exit|quit|clear|sandbox|add-dir|agents|rewind|rename|export|copy|feedback|release-notes|compact|reload-plugins|plugins?|login|logout|model|fast|effort|config|settings|status|usage|cost|context|mcp|hooks|permissions|memory|resume|help|doctor|theme|statusline|terminal-setup|ide|vim|upgrade)$/u
+
 const PASSAGE_CHARS = 4096
 const OVERLAP_CHARS = 256
 const ENVELOPES = ['environment_context', 'skills_instructions', 'apps_instructions',
