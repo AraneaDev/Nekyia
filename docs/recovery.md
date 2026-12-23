@@ -18,7 +18,7 @@ nek blame src/gateway/retry-budget.ts
 
 ## 2. Check where work stopped
 
-Press **Ctrl+O** and **End** to read the last retained turns. Open **Ctrl+K → Session details** from the results to check for missing or incomplete data and copy down the UID. If a transcript has disappeared, an earlier indexed copy may still be readable. Keep that copy until you have recovered the context. Avoid `nek prune --missing` and `nek forget` during recovery.
+Press **Ctrl+O** and **End** to read the last retained turns. Open **Ctrl+K → Session details** from the results to check for missing or incomplete data and copy down the UID. `nek list` shows the start of it as well, which is enough for `nek show`. If a transcript has disappeared, an earlier indexed copy may still be readable. Keep that copy until you have recovered the context. Avoid `nek prune --missing` and `nek forget` during recovery.
 
 Check the actual working tree before repeating a command. An interrupted agent may have edited files before it could report back.
 
@@ -41,10 +41,10 @@ Reopen `nek`, select the conversation and press **Ctrl+T** to choose a fresh tar
 
 > The last session crashed. Check the current diff and tests, then tell me what remains before making changes.
 
-Review the brief before confirming. To read it without launching anything, replace the example UID below with the one from Session details.
+Review the brief before confirming. To read it without launching anything, replace the example below with the UID from Session details or the ID from `nek list`.
 
 ```bash
-nek show claude:session-id
+nek show 1f1cc60b
 ```
 
 The brief can recover saved prompts, replies, branch context and touched paths. It cannot restore unsaved text, file contents, a running process or live tool state. If neither a transcript nor an indexed copy survived, check Git and your editor’s local history.

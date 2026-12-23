@@ -21,6 +21,10 @@ Before first use, add any exclusions to the configuration file. Merge these keys
 }
 ```
 
+## Agents that search your sessions
+
+Nekyia itself sends nothing. If you give an agent [the skill](./agent-integration.md#teach-your-agent), or ask it to run `nek`, the text it reads goes to its model provider, also when the session was with another provider. Exclude what no agent should see. Nekyia never installs the skill by itself; remove its directory to take it away again.
+
 ## Remove indexed data
 
 Nekyia makes no network requests. There is no network service, no API key, and no telemetry.

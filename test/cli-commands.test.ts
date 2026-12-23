@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { planCli, USAGE } from '../src/cli'
 import { COMMANDS, commandHelp, OPTIONS, type CommandName, type OptionName } from '../src/cli-help'
 import { completionScript, SHELLS } from '../src/completion'
+import { shortIds } from '../src/commands/find-session'
 import { scopeReport, statsText } from '../src/commands/stats'
 import { IndexDb } from '../src/core/db'
 
@@ -54,6 +55,20 @@ test('list shows the sessions here, newest first, with an id that resume accepts
   expect(lines[1]).toContain('  bbbbbbbb-1  ')
 })
 
+test('a shown id is one that resume and show can find the session by', () => {
+  /** Sessions with these uids. */
+  const sessions = (...uids: string[]) => uids.map(uid => ({ uid, nativeId: uid.slice(uid.indexOf(':') + 1) }))
+  /** What is shown for the first of these. */
+  const first = (...uids: string[]) => shortIds(sessions(uids[0]!), sessions(...uids))[0]
+  expect(first('claude:abcdefgh-1111', 'codex:zzzzzzzz-1111')).toBe('abcdefgh')
+  expect(first('claude:abcdefgh-1111', 'codex:ABCDEFGH-1222')).toBe('abcdefgh-11')
+  expect(first('claude:abcdefgh', 'codex:abcdefgh-1')).toBe('abcdefgh')
+  expect(first('claude:abcdefgh-1111', 'codex:abcdefgh-1111')).toBe('claude:abcdefgh-1111')
+  expect(first('codex:abcdefgh-1111', 'claude:abcdefgh-1111')).toBe('codex:abcdefgh-1111')
+  expect(first('kilo:ab')).toBe('kilo:ab')
+  expect(first('kilo:task:12345678')).toBe('kilo:task:12345678')
+})
+
 test('list takes a directory, everything, a client, a time and a number', () => {
   expect(run(['list', '--dir', '../web', '--ids']).stdout).toBe('codex:bbbbbbbb-2222\nclaude:cccccccc-1111\n')
   expect(run(['list', '--all', '--ids', '--client', 'codex', '--limit', '1']).stdout).toBe('codex:bbbbbbbb-1111\n')
@@ -86,6 +101,17 @@ test('an empty answer here says how many sessions there are elsewhere', () => {
   const oldest = new Date(NOW - 90 * DAY).toISOString().slice(0, 10)
   expect(run(['search', 'nothing-has-this']).stderr).toBe(`no sessions matched; searched 4 sessions, the oldest from ${oldest}\n`)
   expect(run(['search', 'nothing-has-this', '--all', '--client', 'codex']).stderr).toContain('searched 2 sessions')
+  const db = IndexDb.open(join(root, 'data/nekyia/index.db'))
+  db.upsertHydrated({
+    ref: { uid: 'kilo:undated-1', client: 'kilo', nativeId: 'undated-1', cwd: root, gitBranch: null, title: 'x', startedAt: 0, endedAt: 0, turns: 1, parentNativeId: null, tier: 'search', origin: 'manifest', sourcePaths: [], fingerprint: 'x' },
+    prompts: ['x'], prose: [], files: [], truncated: false,
+  })
+  try {
+    expect(run(['search', 'nothing-has-this', '--all', '--client', 'kilo']).stderr).toBe('no sessions matched; searched 1 session\n')
+  } finally {
+    db.deleteSession('kilo:undated-1')
+    db.close()
+  }
   expect(run(['list', '--all', '--client', 'goose']).stderr).toBe('no sessions matched\n')
   expect(run(['list'], join(root, 'work/none')).stderr).toContain('--all finds 4 elsewhere')
   // Machine-readable output stays what it was.
@@ -101,6 +127,9 @@ test('show takes the start of an id, and says when it fits more sessions', () =>
   expect(JSON.parse(run(['show', 'bbbbbbbb', '--json']).stdout)).toMatchObject({ error: { code: 'session-ambiguous' } })
   expect(JSON.parse(run(['show', 'zzzzzzzz', '--json']).stdout)).toMatchObject({ error: { code: 'session-not-found' } })
   expect(run(['show', 'aaa']).exitCode).toBe(2)
+  const short = run(['show', 'claude:ab', '--json'])
+  expect(short.exitCode).toBe(1)
+  expect(JSON.parse(short.stdout)).toMatchObject({ error: { code: 'session-not-found' } })
 })
 
 test('stats adds up this directory, or everything', () => {
@@ -184,6 +213,11 @@ test('bash completes commands, options and values', () => {
   expect(bash(['nek', 'search', '--sort', 're'])).toEqual(['recent', 'relevance'])
   expect(bash(['nek', 'completion', ''])).toEqual([...SHELLS])
   expect(bash(['nek', 'help', 'ti'])).toEqual(['timeline'])
+  // As in the bash of macOS: a space belongs to the name.
+  writeFileSync(join(root, 'two words.jsonl'), '')
+  mkdirSync(join(root, 'two dirs'))
+  expect(bash(['nek', 'repair', 'two w'])).toEqual(['two\\ words.jsonl'])
+  expect(bash(['nek', 'list', '--dir', 'two'])).toEqual(['two\\ dirs'])
 })
 
 test('every shell gets a script it can read, without ids that are not plain names', () => {

@@ -11,10 +11,16 @@
 <text x="41.2" y="34.0" fill="#74808a" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">type to search</text>
 <text x="24.4" y="52.0" fill="#3bff9e" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">14</text>
 <text x="49.6" y="52.0" fill="#74808a" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">this week</text>
-<rect x="142.0" y="54.75" width="75.6" height="2.25" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="142.0" y="52.50" width="8.4" height="4.50" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="150.4" y="54.75" width="8.4" height="2.25" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="158.8" y="52.50" width="8.4" height="4.50" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="167.2" y="54.75" width="8.4" height="2.25" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="175.6" y="52.50" width="16.8" height="4.50" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="192.4" y="54.75" width="8.4" height="2.25" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="200.8" y="52.50" width="16.8" height="4.50" fill="#3bff9e" shape-rendering="crispEdges"/>
 <rect x="217.6" y="50.25" width="25.2" height="6.75" fill="#3bff9e" shape-rendering="crispEdges"/>
 <rect x="242.8" y="39.00" width="8.4" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
-<rect x="251.2" y="54.75" width="8.4" height="2.25" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="251.2" y="52.50" width="8.4" height="4.50" fill="#3bff9e" shape-rendering="crispEdges"/>
 <text x="276.4" y="52.0" fill="#d68cff" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude 73%</text>
 <text x="377.2" y="52.0" fill="#4fc3d9" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">codex 27%</text>
 <text x="469.6" y="52.0" fill="#74808a" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">33 prompts</text>

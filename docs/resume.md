@@ -16,12 +16,12 @@ From the shell, `nek resume <uid>` does the same for one session, in the directo
 
 Select a session and press **Ctrl+T**. Choose a target client. Press **r** to request a review or **n** to write a note. Review the command, working directory and context before confirming. Escape backs out.
 
-To inspect the same transfer from the shell, replace the example ID with a result from the first command.
+To inspect the same transfer from the shell, replace the example ID with the one in a row of the first command.
 
 ```bash
-nek search "tenant retry" --ids
-nek show claude:session-id
-nek handoff claude:session-id --to codex --dry-run
+nek search "tenant retry"
+nek show 1f1cc60b
+nek handoff 1f1cc60b --to codex --dry-run
 ```
 
 Remove `--dry-run` only when ready to launch. The brief includes indexed prompts, branch information, file paths and bounded assistant prose. The new session starts without the original tool state or file snapshots. Check the current branch and working tree.

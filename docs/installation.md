@@ -23,6 +23,10 @@ Scanning finds new and changed sessions. Once the queue is known, the progress b
 
 The estimate starts after at least two seconds and five completed sessions. It can rise as larger sessions come through. After ten seconds without a progress report, elapsed time replaces the estimate until work advances. A quick refresh can finish before any estimate appears.
 
+## Set up your shell and your agent
+
+`nek completion` completes commands and options in [bash, zsh and fish](./commands.md#complete-commands-in-your-shell). `nek skill` prints a skill with which [a coding agent can search your sessions](./agent-integration.md#teach-your-agent). Both are optional.
+
 ## Refresh later
 
 The picker opens right away on the index you have. When that index is at least an hour old, Nekyia looks for changes in the background while you browse, search or resume. The header shows how far it is. The list then changes at once: new sessions get a green dot and your cursor stays on the same session. If you have the history or a menu open, the new list waits until you close it.

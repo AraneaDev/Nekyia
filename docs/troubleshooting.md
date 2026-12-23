@@ -4,6 +4,8 @@ If the client crashed, start with [Recover a crashed session](./recovery.md) bef
 
 ## A client or session is missing
 
+`nek search` and `nek list` look in the current directory and below. Add `--all` to look everywhere. Every word has to occur in the session, so try one distinctive word first.
+
 Run `nek doctor` to see which roots and manifests Nekyia found. Check the configured size limits and unreadable stores. Use **Tab** in the picker to widen project scope. Clear filters with **Ctrl+G**, then refresh with **Ctrl+R**.
 
 ## A session has no title

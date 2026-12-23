@@ -57,6 +57,12 @@ export async function runShow(opts: ShowOptions): Promise<number> {
   const db = IndexDb.openReadonly(path)
   try {
     const found = findSession(db, opts.uid, Date.now())
+    // A whole uid can be this short; that it is not there says more than that it is no start of one.
+    if ('failure' in found && found.reason === 'too-short' && opts.uid.includes(':')) {
+      if (opts.json) emitAgentError('session-not-found', `no session with uid ${opts.uid}`)
+      else console.error(`no session with uid ${opts.uid}`)
+      return 1
+    }
     if ('failure' in found) {
       if (opts.json) emitAgentError(FAILURES[found.reason], found.failure.split('\n')[0]!)
       else console.error(found.failure)
