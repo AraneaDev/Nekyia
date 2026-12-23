@@ -13,13 +13,13 @@
  *
  * Needs tmux, rsvg-convert and ffmpeg.
  */
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { prepareSandbox, shellSetup, workDirectory } from './demo-sandbox'
+import { prepareSandbox, privateWork, shellSetup, workDirectory } from './demo-sandbox'
 
 const root = join(import.meta.dir, '..')
 const out = join(root, 'docs', 'media', 'demo.gif')
-const work = '/tmp/nekyia-gif'
+const work = privateWork()
 const SESSION = 'nekyia-gif'
 const COLUMNS = 224
 const ROWS = 58
@@ -109,7 +109,6 @@ for (const tool of ['tmux', 'rsvg-convert', 'ffmpeg']) {
   }
 }
 
-rmSync(work, { recursive: true, force: true })
 console.log('indexing the demo fixture')
 const sandbox = prepareSandbox(join(work, 'sandbox'))
 mkdirSync(join(work, 'frames'), { recursive: true })
