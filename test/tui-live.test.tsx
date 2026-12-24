@@ -186,13 +186,14 @@ test('a list for today takes in what happened after the picker opened', async ()
 
 test('the new list waits for as long as something is open', async () => {
   const picker = await open()
-  await picker.type(CTRL_R, F1)
+  await picker.type(CTRL_R)
+  picker.press(F1)
+  await picker.see('Help — browse shortcuts')
   add('new1', 0.1)
   await picker.tell(done)
   expect(picker.closed()).toBe(0)
   await picker.type(ESC)
-  await pause(150)
-  expect(picker.text()).toContain('session new1')
+  await picker.see('session new1')
   picker.close()
 })
 
