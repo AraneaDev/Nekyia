@@ -56,11 +56,18 @@ Type a phrase you remember. Read the transcript before launching a client. Searc
 
 `nek list` shows your latest sessions, `nek search` finds them and `nek stats` adds them up, each with `--json` for scripts. `nek <command> --help` explains one command, and `nek completion` completes them in bash, zsh and fish.
 
-`nek skill` prints a skill that teaches coding agents to search your earlier sessions. For Claude Code:
+A skill teaches coding agents to search your earlier sessions with `nek`. For Claude Code it is a plugin:
+
+<!-- aranea-install:start -->
+Install from the Aranea marketplace:
 
 ```sh
-mkdir -p ~/.claude/skills/nekyia && nek skill > ~/.claude/skills/nekyia/SKILL.md
+claude plugin marketplace add https://github.com/AraneaDev/aranea-marketplace
+claude plugin install nekyia@aranea
 ```
+<!-- aranea-install:end -->
+
+For Codex and other agents, `nek skill` prints the same skill to save where they look for skills.
 
 [Commands](https://nekyia.aranea.dev/commands) · [Agent integration](https://nekyia.aranea.dev/agent-integration)
 
