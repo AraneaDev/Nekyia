@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.1](https://github.com/AraneaDev/Nekyia/compare/v1.7.0...v1.7.1) (2026-12-24)
+
+
+### Fixes
+
+* keep the list still when a refresh ends just as something opens ([720fd47](https://github.com/AraneaDev/Nekyia/commit/720fd476ecb1920d0c7d8d3660330de90dcdd723))
+
 ## [1.7.0](https://github.com/AraneaDev/Nekyia/compare/v1.6.1...v1.7.0) (2026-12-24)
 
 
