@@ -1,7 +1,7 @@
 import { fitKeys } from './keys'
 export { fitKeys }
 import { accent, quiet, warning } from './theme'
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Box, Text, useApp, useInput, useStdin, type Key } from 'ink'
 import { configDir, saveLauncherChoice, type Config } from '../config'
 import { canBrief, type Adapter } from '../core/adapter'
@@ -638,7 +638,8 @@ export function App({
   useEffect(()=>{if(refresh.note)announce(refresh.note)},[refresh.note,refresh.phase])
   useEffect(()=>{if(sessions.lost)announce('the selected session is gone')},[sessions.lost])
   const busy=Boolean(mode||helpOpen||confirm||handoff||launcherAsk)
-  useEffect(()=>{onBusy?.(busy)},[busy,onBusy])
+  // Known as soon as it is drawn: a refresh that ends right then must wait too.
+  useLayoutEffect(()=>{onBusy?.(busy)},[busy,onBusy])
 
   /**
    * Displays a temporary notification in the footer.
