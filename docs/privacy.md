@@ -23,7 +23,7 @@ Before first use, add any exclusions to the configuration file. Merge these keys
 
 ## Agents that search your sessions
 
-Nekyia itself sends nothing. If you give an agent [the skill](./agent-integration.md#teach-your-agent), or ask it to run `nek`, the text it reads goes to its model provider, also when the session was with another provider. Exclude what no agent should see. Nekyia never installs the skill by itself; remove its directory to take it away again.
+Nekyia itself sends nothing. If you give an agent [the skill](./agent-integration.md#teach-your-agent), or ask it to run `nek`, the text it reads goes to its model provider, also when the session was with another provider. Exclude what no agent should see. Nekyia never installs the skill by itself; to take it away again, uninstall the plugin and remove every directory in which you saved the skill.
 
 ## Remove indexed data
 

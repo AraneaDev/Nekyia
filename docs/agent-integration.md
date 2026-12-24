@@ -8,14 +8,22 @@ see the [resume guide](./resume.md).
 
 ## Teach your agent
 
-`nek skill` prints a skill: instructions that tell a coding agent when and how to search your earlier sessions. Save it where your agent looks for skills. Claude Code reads the first directory, Codex and several others the second:
+Nekyia has a skill: instructions that tell a coding agent when and how to search your earlier sessions. Install Nekyia itself first, because the skill runs `nek`. In Claude Code the skill is a plugin:
 
 ```bash
-mkdir -p ~/.claude/skills/nekyia && nek skill > ~/.claude/skills/nekyia/SKILL.md
+claude plugin marketplace add https://github.com/AraneaDev/aranea-marketplace
+claude plugin install nekyia@aranea
+```
+
+`nek skill` prints the same skill for other agents. Codex and several others read this directory:
+
+```bash
 mkdir -p ~/.agents/skills/nekyia && nek skill > ~/.agents/skills/nekyia/SKILL.md
 ```
 
-Then ask for earlier work as you would ask a colleague: "what did we decide about the retry budget last month?" Run the same line again after an update of Nekyia to get the new version.
+Use one of the two in Claude Code. If you saved the skill in `~/.claude/skills/nekyia` before, remove that directory when you install the plugin.
+
+Then ask for earlier work as you would ask a colleague: "what did we decide about the retry budget last month?" After an update of Nekyia, run the `nek skill` line again, or `claude plugin update nekyia@aranea` for the plugin.
 
 The agent reads parts of your old sessions, and what it reads goes to its model provider like the rest of your conversation. That can include sessions you had with another provider. [Exclude directories](./privacy.md) that no agent should see.
 
