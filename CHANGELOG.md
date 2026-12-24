@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.0](https://github.com/AraneaDev/Nekyia/compare/v1.6.1...v1.7.0) (2026-12-24)
+
+
+### Features
+
+* list and add up sessions from the shell, and teach agents to search them ([cab13f3](https://github.com/AraneaDev/Nekyia/commit/cab13f3c5159ee6d75c0ac34cc5c79cbe2edc1d0))
+
+
+### Fixes
+
+* show ids that always find their session, and finish the pages about the new commands ([7a46e65](https://github.com/AraneaDev/Nekyia/commit/7a46e652cae65e5043f6911ea4c43d503ebd1f44))
+
 ## [1.6.1](https://github.com/AraneaDev/Nekyia/compare/v1.6.0...v1.6.1) (2026-12-23)
 
 
