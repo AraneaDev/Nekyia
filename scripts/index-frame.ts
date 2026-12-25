@@ -2,7 +2,7 @@
 import { IndexProgress } from '../src/commands/index-progress'
 
 let elapsed = 0
-const progress = new IndexProgress({ picker: true, now: () => elapsed })
+const progress = new IndexProgress({ picker: true, screen: true, now: () => elapsed })
 progress.scan()
 progress.start(648)
 elapsed = 26_000

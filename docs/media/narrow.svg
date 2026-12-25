@@ -6,7 +6,7 @@
 <text x="108.4" y="16.0" fill="#8b96a6" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">· everywhere ·</text>
 <text x="234.4" y="16.0" fill="#edf3f6" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">22 sessions</text>
 <text x="335.2" y="16.0" fill="#8b96a6" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">·</text>
-<text x="352.0" y="16.0" fill="#98c379" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">index just refreshed</text>
+<text x="352.0" y="16.0" fill="#3bff9e" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">index just refreshed</text>
 <text x="24.4" y="34.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▸</text>
 <text x="41.2" y="34.0" fill="#8b96a6" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">type to search</text>
 <text x="24.4" y="52.0" fill="#3bff9e" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">14</text>
@@ -19,12 +19,12 @@
 <rect x="192.4" y="54.75" width="8.4" height="2.25" fill="#3bff9e" shape-rendering="crispEdges"/>
 <rect x="200.8" y="52.50" width="25.2" height="4.50" fill="#3bff9e" shape-rendering="crispEdges"/>
 <rect x="226.0" y="48.00" width="16.8" height="9.00" fill="#3bff9e" shape-rendering="crispEdges"/>
-<rect x="242.8" y="39.00" width="8.4" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
-<rect x="251.2" y="43.50" width="8.4" height="13.50" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="242.8" y="43.50" width="8.4" height="13.50" fill="#3bff9e" shape-rendering="crispEdges"/>
+<rect x="251.2" y="39.00" width="8.4" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
 <text x="276.4" y="52.0" fill="#d68cff" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude 73%</text>
 <text x="377.2" y="52.0" fill="#4fc3d9" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">codex 27%</text>
 <text x="469.6" y="52.0" fill="#8b96a6" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">33 prompts</text>
-<rect x="32.8" y="57.0" width="67.2" height="18" fill="#16352d"/>
+<rect x="32.8" y="57.0" width="67.2" height="18" fill="#16352d" shape-rendering="crispEdges"/>
 <text x="41.2" y="70.0" fill="#3bff9e" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">all 22</text>
 <text x="108.4" y="70.0" fill="#edf3f6" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">api-gateway 5</text>
 <text x="234.4" y="70.0" fill="#edf3f6" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">billing-svc 4</text>
@@ -35,32 +35,32 @@
 <text x="74.8" y="106.0" fill="#b8a8ff" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">CLIENT</text>
 <text x="158.8" y="106.0" fill="#b8a8ff" font-weight="600" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">PROJECT</text>
 <text x="284.8" y="106.0" fill="#b8a8ff" font-weight="600" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">SESSION</text>
-<rect x="16.0" y="111.0" width="8.4" height="18" fill="#16352d"/>
+<rect x="16.0" y="111.0" width="8.4" height="18" fill="#16352d" shape-rendering="crispEdges"/>
 <rect x="16.0" y="111.00" width="4.2" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
-<rect x="24.4" y="111.0" width="33.6" height="18" fill="#16352d"/>
+<rect x="24.4" y="111.0" width="33.6" height="18" fill="#16352d" shape-rendering="crispEdges"/>
 <text x="32.8" y="124.0" fill="#edf3f6" font-weight="600" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">22m</text>
-<rect x="58.0" y="111.0" width="16.8" height="18" fill="#16352d"/>
-<rect x="74.8" y="111.0" width="75.6" height="18" fill="#16352d"/>
+<rect x="58.0" y="111.0" width="16.8" height="18" fill="#16352d" shape-rendering="crispEdges"/>
+<rect x="74.8" y="111.0" width="75.6" height="18" fill="#16352d" shape-rendering="crispEdges"/>
 <text x="74.8" y="124.0" fill="#d68cff" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude</text>
-<rect x="150.4" y="111.0" width="8.4" height="18" fill="#16352d"/>
-<rect x="158.8" y="111.0" width="117.6" height="18" fill="#16352d"/>
+<rect x="150.4" y="111.0" width="8.4" height="18" fill="#16352d" shape-rendering="crispEdges"/>
+<rect x="158.8" y="111.0" width="117.6" height="18" fill="#16352d" shape-rendering="crispEdges"/>
 <text x="158.8" y="124.0" fill="#b8a8ff" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">api-gateway</text>
-<rect x="276.4" y="111.0" width="8.4" height="18" fill="#16352d"/>
-<rect x="284.8" y="111.0" width="386.4" height="18" fill="#16352d"/>
+<rect x="276.4" y="111.0" width="8.4" height="18" fill="#16352d" shape-rendering="crispEdges"/>
+<rect x="284.8" y="111.0" width="386.4" height="18" fill="#16352d" shape-rendering="crispEdges"/>
 <text x="284.8" y="124.0" fill="#edf3f6" font-weight="600" textLength="386.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">the retry budget is shared across tenants, it…</text>
-<rect x="671.2" y="111.0" width="16.8" height="18" fill="#16352d"/>
-<rect x="16.0" y="129.0" width="8.4" height="18" fill="#15181d"/>
+<rect x="671.2" y="111.0" width="16.8" height="18" fill="#16352d" shape-rendering="crispEdges"/>
+<rect x="16.0" y="129.0" width="8.4" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <line x1="20.2" y1="129.0" x2="20.2" y2="138.0" stroke="#8b96a6" stroke-width="3" shape-rendering="crispEdges"/>
 <line x1="20.2" y1="138.0" x2="20.2" y2="147.0" stroke="#8b96a6" stroke-width="3" shape-rendering="crispEdges"/>
-<rect x="24.4" y="129.0" width="33.6" height="18" fill="#15181d"/>
+<rect x="24.4" y="129.0" width="33.6" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="41.2" y="142.0" fill="#edf3f6" font-weight="600" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">3h</text>
-<rect x="58.0" y="129.0" width="16.8" height="18" fill="#15181d"/>
-<rect x="74.8" y="129.0" width="75.6" height="18" fill="#15181d"/>
+<rect x="58.0" y="129.0" width="16.8" height="18" fill="#15181d" shape-rendering="crispEdges"/>
+<rect x="74.8" y="129.0" width="75.6" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="74.8" y="142.0" fill="#d68cff" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude</text>
-<rect x="150.4" y="129.0" width="8.4" height="18" fill="#15181d"/>
-<rect x="158.8" y="129.0" width="117.6" height="18" fill="#15181d"/>
+<rect x="150.4" y="129.0" width="8.4" height="18" fill="#15181d" shape-rendering="crispEdges"/>
+<rect x="158.8" y="129.0" width="117.6" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="158.8" y="142.0" fill="#b8a8ff" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">billing-svc</text>
-<rect x="276.4" y="129.0" width="411.6" height="18" fill="#15181d"/>
+<rect x="276.4" y="129.0" width="411.6" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="284.8" y="142.0" fill="#edf3f6" textLength="386.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">a retried charge can double bill when the web…</text>
 <line x1="20.2" y1="147.0" x2="20.2" y2="156.0" stroke="#8b96a6" stroke-width="3" shape-rendering="crispEdges"/>
 <line x1="20.2" y1="156.0" x2="20.2" y2="165.0" stroke="#8b96a6" stroke-width="3" shape-rendering="crispEdges"/>
@@ -68,18 +68,18 @@
 <text x="74.8" y="160.0" fill="#4fc3d9" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">codex</text>
 <text x="158.8" y="160.0" fill="#b8a8ff" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">api-gateway</text>
 <text x="284.8" y="160.0" fill="#edf3f6" textLength="386.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">add structured logging around the upstream ti…</text>
-<rect x="16.0" y="165.0" width="8.4" height="18" fill="#15181d"/>
+<rect x="16.0" y="165.0" width="8.4" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <line x1="20.2" y1="165.0" x2="20.2" y2="174.0" stroke="#8b96a6" stroke-width="3" shape-rendering="crispEdges"/>
 <line x1="20.2" y1="174.0" x2="20.2" y2="183.0" stroke="#8b96a6" stroke-width="3" shape-rendering="crispEdges"/>
-<rect x="24.4" y="165.0" width="33.6" height="18" fill="#15181d"/>
+<rect x="24.4" y="165.0" width="33.6" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="41.2" y="178.0" fill="#edf3f6" font-weight="600" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">9h</text>
-<rect x="58.0" y="165.0" width="16.8" height="18" fill="#15181d"/>
-<rect x="74.8" y="165.0" width="75.6" height="18" fill="#15181d"/>
+<rect x="58.0" y="165.0" width="16.8" height="18" fill="#15181d" shape-rendering="crispEdges"/>
+<rect x="74.8" y="165.0" width="75.6" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="74.8" y="178.0" fill="#d68cff" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude</text>
-<rect x="150.4" y="165.0" width="8.4" height="18" fill="#15181d"/>
-<rect x="158.8" y="165.0" width="117.6" height="18" fill="#15181d"/>
+<rect x="150.4" y="165.0" width="8.4" height="18" fill="#15181d" shape-rendering="crispEdges"/>
+<rect x="158.8" y="165.0" width="117.6" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="158.8" y="178.0" fill="#b8a8ff" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">web-console</text>
-<rect x="276.4" y="165.0" width="411.6" height="18" fill="#15181d"/>
+<rect x="276.4" y="165.0" width="411.6" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="284.8" y="178.0" fill="#edf3f6" textLength="386.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">the saved filter chips lose their order after…</text>
 <line x1="20.2" y1="183.0" x2="20.2" y2="192.0" stroke="#8b96a6" stroke-width="3" shape-rendering="crispEdges"/>
 <line x1="20.2" y1="192.0" x2="20.2" y2="201.0" stroke="#8b96a6" stroke-width="3" shape-rendering="crispEdges"/>
@@ -87,147 +87,142 @@
 <text x="74.8" y="196.0" fill="#4fc3d9" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">codex</text>
 <text x="158.8" y="196.0" fill="#b8a8ff" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">billing-svc</text>
 <text x="284.8" y="196.0" fill="#edf3f6" textLength="386.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">port the invoice numbering to the new sequenc…</text>
-<rect x="16.0" y="201.0" width="8.4" height="18" fill="#15181d"/>
+<rect x="16.0" y="201.0" width="8.4" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <line x1="20.2" y1="201.0" x2="20.2" y2="210.0" stroke="#8b96a6" stroke-width="3" shape-rendering="crispEdges"/>
 <line x1="20.2" y1="210.0" x2="20.2" y2="219.0" stroke="#8b96a6" stroke-width="3" shape-rendering="crispEdges"/>
-<rect x="24.4" y="201.0" width="50.4" height="18" fill="#15181d"/>
+<rect x="24.4" y="201.0" width="50.4" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="41.2" y="214.0" fill="#edf3f6" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">1d</text>
-<rect x="74.8" y="201.0" width="75.6" height="18" fill="#15181d"/>
+<rect x="74.8" y="201.0" width="75.6" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="74.8" y="214.0" fill="#d68cff" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude</text>
-<rect x="150.4" y="201.0" width="8.4" height="18" fill="#15181d"/>
-<rect x="158.8" y="201.0" width="117.6" height="18" fill="#15181d"/>
+<rect x="150.4" y="201.0" width="8.4" height="18" fill="#15181d" shape-rendering="crispEdges"/>
+<rect x="158.8" y="201.0" width="117.6" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="158.8" y="214.0" fill="#b8a8ff" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">infra</text>
-<rect x="276.4" y="201.0" width="411.6" height="18" fill="#15181d"/>
+<rect x="276.4" y="201.0" width="411.6" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="284.8" y="214.0" fill="#edf3f6" textLength="386.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">the nightly restore drill fails whenever the …</text>
 <text x="41.2" y="232.0" fill="#edf3f6" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">1d</text>
 <text x="74.8" y="232.0" fill="#d68cff" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude</text>
 <text x="158.8" y="232.0" fill="#b8a8ff" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">search-svc</text>
 <text x="284.8" y="232.0" fill="#edf3f6" textLength="386.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">stemming is applied twice for german, so plur…</text>
-<rect x="16.0" y="237.0" width="8.4" height="18" fill="#15181d"/>
-<rect x="24.4" y="237.0" width="50.4" height="18" fill="#15181d"/>
+<rect x="16.0" y="237.0" width="8.4" height="18" fill="#15181d" shape-rendering="crispEdges"/>
+<rect x="24.4" y="237.0" width="50.4" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="41.2" y="250.0" fill="#edf3f6" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">2d</text>
-<rect x="74.8" y="237.0" width="75.6" height="18" fill="#15181d"/>
+<rect x="74.8" y="237.0" width="75.6" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="74.8" y="250.0" fill="#d68cff" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude</text>
-<rect x="150.4" y="237.0" width="8.4" height="18" fill="#15181d"/>
-<rect x="158.8" y="237.0" width="117.6" height="18" fill="#15181d"/>
+<rect x="150.4" y="237.0" width="8.4" height="18" fill="#15181d" shape-rendering="crispEdges"/>
+<rect x="158.8" y="237.0" width="117.6" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="158.8" y="250.0" fill="#b8a8ff" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">web-console</text>
-<rect x="276.4" y="237.0" width="411.6" height="18" fill="#15181d"/>
+<rect x="276.4" y="237.0" width="411.6" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="284.8" y="250.0" fill="#edf3f6" textLength="386.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">make the empty state say what to do next inst…</text>
 <text x="41.2" y="268.0" fill="#edf3f6" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">2d</text>
 <text x="74.8" y="268.0" fill="#4fc3d9" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">codex</text>
 <text x="158.8" y="268.0" fill="#b8a8ff" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">search-svc</text>
 <text x="284.8" y="268.0" fill="#edf3f6" textLength="386.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">sketch a relevance scoring change and argue a…</text>
-<rect x="16.0" y="273.0" width="8.4" height="18" fill="#15181d"/>
-<rect x="24.4" y="273.0" width="50.4" height="18" fill="#15181d"/>
+<rect x="16.0" y="273.0" width="8.4" height="18" fill="#15181d" shape-rendering="crispEdges"/>
+<rect x="24.4" y="273.0" width="50.4" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="41.2" y="286.0" fill="#edf3f6" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">3d</text>
-<rect x="74.8" y="273.0" width="75.6" height="18" fill="#15181d"/>
+<rect x="74.8" y="273.0" width="75.6" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="74.8" y="286.0" fill="#d68cff" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude</text>
-<rect x="150.4" y="273.0" width="8.4" height="18" fill="#15181d"/>
-<rect x="158.8" y="273.0" width="117.6" height="18" fill="#15181d"/>
+<rect x="150.4" y="273.0" width="8.4" height="18" fill="#15181d" shape-rendering="crispEdges"/>
+<rect x="158.8" y="273.0" width="117.6" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="158.8" y="286.0" fill="#b8a8ff" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">api-gateway</text>
-<rect x="276.4" y="273.0" width="411.6" height="18" fill="#15181d"/>
+<rect x="276.4" y="273.0" width="411.6" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="284.8" y="286.0" fill="#edf3f6" textLength="386.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">hedged requests are firing even when the firs…</text>
 <text x="41.2" y="304.0" fill="#edf3f6" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">3d</text>
 <text x="74.8" y="304.0" fill="#d68cff" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude</text>
 <text x="158.8" y="304.0" fill="#b8a8ff" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">infra</text>
 <text x="284.8" y="304.0" fill="#edf3f6" textLength="386.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">draft the incident review for the certificate…</text>
-<rect x="16.0" y="309.0" width="8.4" height="18" fill="#15181d"/>
-<rect x="24.4" y="309.0" width="50.4" height="18" fill="#15181d"/>
+<rect x="16.0" y="309.0" width="8.4" height="18" fill="#15181d" shape-rendering="crispEdges"/>
+<rect x="24.4" y="309.0" width="50.4" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="41.2" y="322.0" fill="#edf3f6" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">4d</text>
-<rect x="74.8" y="309.0" width="75.6" height="18" fill="#15181d"/>
+<rect x="74.8" y="309.0" width="75.6" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="74.8" y="322.0" fill="#d68cff" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude</text>
-<rect x="150.4" y="309.0" width="8.4" height="18" fill="#15181d"/>
-<rect x="158.8" y="309.0" width="117.6" height="18" fill="#15181d"/>
+<rect x="150.4" y="309.0" width="8.4" height="18" fill="#15181d" shape-rendering="crispEdges"/>
+<rect x="158.8" y="309.0" width="117.6" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="158.8" y="322.0" fill="#b8a8ff" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">billing-svc</text>
-<rect x="276.4" y="309.0" width="411.6" height="18" fill="#15181d"/>
+<rect x="276.4" y="309.0" width="411.6" height="18" fill="#15181d" shape-rendering="crispEdges"/>
 <text x="284.8" y="322.0" fill="#edf3f6" textLength="386.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">refunds past ninety days should fail loudly, …</text>
-<rect x="16.0" y="345.0" width="16.8" height="18" fill="#191d26"/>
-<rect x="32.8" y="345.0" width="352.8" height="18" fill="#191d26"/>
+<rect x="16.0" y="345.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="32.8" y="345.0" width="352.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
 <text x="32.8" y="358.0" fill="#edf3f6" font-weight="600" textLength="352.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">the retry budget is shared across tenants,</text>
-<rect x="385.6" y="345.0" width="25.2" height="18" fill="#191d26"/>
-<rect x="419.2" y="345.0" width="16.8" height="18" fill="#191d26"/>
-<rect x="436.0" y="345.0" width="42.0" height="18" fill="#191d26"/>
+<rect x="385.6" y="345.0" width="25.2" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="419.2" y="345.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="436.0" y="345.0" width="42.0" height="18" fill="#191d26" shape-rendering="crispEdges"/>
 <text x="436.0" y="358.0" fill="#b8a8ff" font-weight="600" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">FILES</text>
-<rect x="478.0" y="345.0" width="84.0" height="18" fill="#191d26"/>
+<rect x="478.0" y="345.0" width="84.0" height="18" fill="#191d26" shape-rendering="crispEdges"/>
 <text x="494.8" y="358.0" fill="#8b96a6" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">5 edited</text>
-<rect x="562.0" y="345.0" width="126.0" height="18" fill="#191d26"/>
-<rect x="16.0" y="363.0" width="16.8" height="18" fill="#191d26"/>
-<rect x="32.8" y="363.0" width="193.2" height="18" fill="#191d26"/>
+<rect x="562.0" y="345.0" width="126.0" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="16.0" y="363.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="32.8" y="363.0" width="193.2" height="18" fill="#191d26" shape-rendering="crispEdges"/>
 <text x="32.8" y="376.0" fill="#edf3f6" font-weight="600" textLength="193.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">it should be per tenant</text>
-<rect x="226.0" y="363.0" width="184.8" height="18" fill="#191d26"/>
-<rect x="419.2" y="363.0" width="16.8" height="18" fill="#191d26"/>
-<rect x="436.0" y="363.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="226.0" y="363.0" width="184.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="419.2" y="363.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="436.0" y="363.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
 <text x="436.0" y="376.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">●</text>
-<rect x="452.8" y="363.0" width="235.2" height="18" fill="#191d26"/>
+<rect x="452.8" y="363.0" width="235.2" height="18" fill="#191d26" shape-rendering="crispEdges"/>
 <text x="452.8" y="376.0" fill="#edf3f6" textLength="159.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">docs/rate-limits.md</text>
-<rect x="16.0" y="381.0" width="16.8" height="18" fill="#191d26"/>
-<rect x="32.8" y="381.0" width="50.4" height="18" fill="#191d26"/>
+<rect x="16.0" y="381.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="32.8" y="381.0" width="50.4" height="18" fill="#191d26" shape-rendering="crispEdges"/>
 <text x="32.8" y="394.0" fill="#d68cff" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude</text>
-<rect x="83.2" y="381.0" width="226.8" height="18" fill="#191d26"/>
+<rect x="83.2" y="381.0" width="226.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
 <text x="91.6" y="394.0" fill="#8b96a6" textLength="218.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">· api-gateway · main · 22m</text>
-<rect x="310.0" y="381.0" width="100.8" height="18" fill="#191d26"/>
-<rect x="419.2" y="381.0" width="16.8" height="18" fill="#191d26"/>
-<rect x="436.0" y="381.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="310.0" y="381.0" width="100.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="419.2" y="381.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="436.0" y="381.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
 <text x="436.0" y="394.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">●</text>
-<rect x="452.8" y="381.0" width="235.2" height="18" fill="#191d26"/>
+<rect x="452.8" y="381.0" width="235.2" height="18" fill="#191d26" shape-rendering="crispEdges"/>
 <text x="452.8" y="394.0" fill="#edf3f6" textLength="226.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">src/gateway/retry-budget.ts</text>
-<rect x="16.0" y="399.0" width="394.8" height="18" fill="#191d26"/>
-<rect x="419.2" y="399.0" width="16.8" height="18" fill="#191d26"/>
-<rect x="436.0" y="399.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="16.0" y="399.0" width="394.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="419.2" y="399.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="436.0" y="399.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
 <text x="436.0" y="412.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">●</text>
-<rect x="452.8" y="399.0" width="235.2" height="18" fill="#191d26"/>
+<rect x="452.8" y="399.0" width="235.2" height="18" fill="#191d26" shape-rendering="crispEdges"/>
 <text x="452.8" y="412.0" fill="#edf3f6" textLength="176.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">src/gateway/router.ts</text>
-<rect x="16.0" y="417.0" width="16.8" height="18" fill="#191d26"/>
-<rect x="32.8" y="417.0" width="294.0" height="18" fill="#191d26"/>
+<rect x="16.0" y="417.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="32.8" y="417.0" width="294.0" height="18" fill="#191d26" shape-rendering="crispEdges"/>
 <text x="32.8" y="430.0" fill="#8b96a6" textLength="294.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">… earlier, ctrl+o opens the history</text>
-<rect x="326.8" y="417.0" width="84.0" height="18" fill="#191d26"/>
-<rect x="419.2" y="417.0" width="16.8" height="18" fill="#191d26"/>
-<rect x="436.0" y="417.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="326.8" y="417.0" width="84.0" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="419.2" y="417.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="436.0" y="417.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
 <text x="436.0" y="430.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">●</text>
-<rect x="452.8" y="417.0" width="235.2" height="18" fill="#191d26"/>
+<rect x="452.8" y="417.0" width="235.2" height="18" fill="#191d26" shape-rendering="crispEdges"/>
 <text x="452.8" y="430.0" fill="#edf3f6" textLength="176.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">src/gateway/tenant.ts</text>
-<rect x="16.0" y="435.0" width="16.8" height="18" fill="#191d26"/>
-<rect x="32.8" y="435.0" width="42.0" height="18" fill="#191d26"/>
+<rect x="16.0" y="435.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="32.8" y="435.0" width="42.0" height="18" fill="#191d26" shape-rendering="crispEdges"/>
 <rect x="32.8" y="435.00" width="2.1" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
 <text x="49.6" y="448.0" fill="#3bff9e" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">you</text>
-<rect x="74.8" y="435.0" width="336.0" height="18" fill="#191d26"/>
-<rect x="419.2" y="435.0" width="16.8" height="18" fill="#191d26"/>
-<rect x="436.0" y="435.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="74.8" y="435.0" width="336.0" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="419.2" y="435.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="436.0" y="435.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
 <text x="436.0" y="448.0" fill="#3bff9e" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">●</text>
-<rect x="452.8" y="435.0" width="235.2" height="18" fill="#191d26"/>
+<rect x="452.8" y="435.0" width="235.2" height="18" fill="#191d26" shape-rendering="crispEdges"/>
 <text x="452.8" y="448.0" fill="#edf3f6" textLength="210.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">test/retry-budget.test.ts</text>
-<rect x="16.0" y="453.0" width="16.8" height="18" fill="#191d26"/>
-<rect x="32.8" y="453.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="16.0" y="453.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="32.8" y="453.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
 <rect x="32.8" y="453.00" width="2.1" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
-<rect x="49.6" y="453.0" width="361.2" height="18" fill="#191d26"/>
-<text x="49.6" y="466.0" fill="#edf3f6" textLength="319.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">update the rate-limits doc to describe</text>
-<rect x="419.2" y="453.0" width="268.8" height="18" fill="#191d26"/>
-<rect x="16.0" y="471.0" width="16.8" height="18" fill="#191d26"/>
-<rect x="32.8" y="471.0" width="16.8" height="18" fill="#191d26"/>
-<rect x="32.8" y="471.00" width="2.1" height="18.00" fill="#3bff9e" shape-rendering="crispEdges"/>
-<rect x="49.6" y="471.0" width="361.2" height="18" fill="#191d26"/>
-<text x="49.6" y="484.0" fill="#edf3f6" textLength="151.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">per-tenant budgets</text>
-<rect x="419.2" y="471.0" width="268.8" height="18" fill="#191d26"/>
-<rect x="16.0" y="489.0" width="394.8" height="18" fill="#191d26"/>
-<rect x="419.2" y="489.0" width="268.8" height="18" fill="#191d26"/>
-<rect x="16.0" y="507.0" width="16.8" height="18" fill="#191d26"/>
-<rect x="32.8" y="507.0" width="67.2" height="18" fill="#191d26"/>
+<rect x="49.6" y="453.0" width="336.0" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<text x="49.6" y="466.0" fill="#8b96a6" textLength="336.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">… 2 more lines, ctrl+o opens the history</text>
+<rect x="385.6" y="453.0" width="25.2" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="419.2" y="453.0" width="268.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="16.0" y="471.0" width="394.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="419.2" y="471.0" width="268.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="16.0" y="489.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="32.8" y="489.0" width="67.2" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="32.8" y="489.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
+<text x="49.6" y="502.0" fill="#b8a8ff" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude</text>
+<rect x="100.0" y="489.0" width="310.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="419.2" y="489.0" width="268.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="16.0" y="507.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="32.8" y="507.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
 <rect x="32.8" y="507.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
-<text x="49.6" y="520.0" fill="#b8a8ff" font-weight="600" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">claude</text>
-<rect x="100.0" y="507.0" width="310.8" height="18" fill="#191d26"/>
-<rect x="419.2" y="507.0" width="268.8" height="18" fill="#191d26"/>
-<rect x="16.0" y="525.0" width="16.8" height="18" fill="#191d26"/>
-<rect x="32.8" y="525.0" width="16.8" height="18" fill="#191d26"/>
+<rect x="49.6" y="507.0" width="361.2" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<text x="49.6" y="520.0" fill="#edf3f6" textLength="336.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">All of it is in, and the suite is green.</text>
+<rect x="419.2" y="507.0" width="268.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="16.0" y="525.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<rect x="32.8" y="525.0" width="16.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
 <rect x="32.8" y="525.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
-<rect x="49.6" y="525.0" width="361.2" height="18" fill="#191d26"/>
-<text x="49.6" y="538.0" fill="#edf3f6" textLength="336.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">All of it is in, and the suite is green.</text>
-<rect x="419.2" y="525.0" width="268.8" height="18" fill="#191d26"/>
-<rect x="16.0" y="543.0" width="16.8" height="18" fill="#191d26"/>
-<rect x="32.8" y="543.0" width="16.8" height="18" fill="#191d26"/>
-<rect x="32.8" y="543.00" width="2.1" height="18.00" fill="#b8a8ff" shape-rendering="crispEdges"/>
-<rect x="49.6" y="543.0" width="361.2" height="18" fill="#191d26"/>
-<text x="49.6" y="556.0" fill="#edf3f6" textLength="235.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Shall I open a pull request?</text>
-<rect x="419.2" y="543.0" width="268.8" height="18" fill="#191d26"/>
+<rect x="49.6" y="525.0" width="361.2" height="18" fill="#191d26" shape-rendering="crispEdges"/>
+<text x="49.6" y="538.0" fill="#edf3f6" textLength="235.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Shall I open a pull request?</text>
+<rect x="419.2" y="525.0" width="268.8" height="18" fill="#191d26" shape-rendering="crispEdges"/>
 <text x="24.4" y="574.0" fill="#8b96a6" textLength="201.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Resume session available</text>
 <text x="24.4" y="610.0" fill="#3bff9e" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">enter</text>
 <text x="74.8" y="610.0" fill="#edf3f6" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Resume</text>
