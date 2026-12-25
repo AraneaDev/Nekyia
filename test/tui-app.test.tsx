@@ -11,6 +11,7 @@ import {
   App, fitKeys, indexAgeSeverity, safeCommandForClipboard,
   SEVERITY_COLOR, type CommandCopyWork,
 } from '../src/tui/App'
+import { good, warning, wrong } from '../src/tui/theme'
 import {
   createHostClipboard, releaseTerminal, writeTtySequence, type ClipboardRuntime,
 } from '../src/tui/clipboard'
@@ -1053,9 +1054,8 @@ test('indexAgeSeverity classifies age into the tiers the status line colors', ()
 })
 
 test('each severity has its own status-line color, escalating with age', () => {
-  expect(SEVERITY_COLOR.fresh).toBe('green')
-  expect(SEVERITY_COLOR.stale).toBe('yellow')
-  expect(SEVERITY_COLOR['very-stale']).toBe('red')
+  expect(SEVERITY_COLOR).toEqual({ fresh: good, stale: warning, 'very-stale': wrong })
+  expect(new Set(Object.values(SEVERITY_COLOR)).size).toBe(3)
 })
 
 test('the picker says how old the index is when it has gone stale', async () => {

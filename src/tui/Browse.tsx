@@ -91,8 +91,9 @@ export function Browse(props: BrowseProps) {
   const { layout, columns, rows, now, sessions, detail, launch, evidence } = props
   const { cards: widths, listRows, previewRows, mainWidth, bodyRows, airy, roomy, margin, gap } = layout
   const row = sessions[props.selected]
-  // The launch line keeps its place at the bottom, and tall cards keep a row clear above their text.
-  const textRows = Math.max(0, previewRows - 1)
+  // The launch line keeps its place at the bottom, with a row between it and the cards where there is height to spare.
+  const launchRows = airy ? 2 : 1
+  const textRows = Math.max(0, previewRows - launchRows)
   const cards: Cards = useMemo(() => {
     const [talk, prompts, files] = [widths.talk, widths.prompts, widths.files].map(width =>
       ({ columns: width ? Math.min(TEXT_COLUMNS, width - cardPadding(roomy)) : 0, rows: Math.max(0, textRows - (roomy ? 2 : 0)), spaced: roomy }))
@@ -108,7 +109,7 @@ export function Browse(props: BrowseProps) {
     {layout.figures === 'band' && <><FigureBand figures={props.figures} columns={columns} roomy={roomy}/><Between columns={columns}/></>}
     <Box height={bodyRows} flexShrink={0} overflow="hidden" paddingX={margin}>
       {layout.projects === 'sidebar' && <>
-        <ProjectSidebar projects={props.projects} selected={props.projectIndex} rows={bodyRows - (roomy && previewRows ? 1 : 0)} columns={layout.sidebarWidth} folded={props.folded} roomy={roomy}/>
+        <ProjectSidebar projects={props.projects} selected={props.projectIndex} rows={bodyRows - (roomy && previewRows ? launchRows : 0)} columns={layout.sidebarWidth} folded={props.folded} roomy={roomy}/>
         <Gap rows={bodyRows} columns={gap}/>
       </>}
       {sessions.length ? <Box width={mainWidth} flexShrink={0} flexDirection="column">
@@ -122,10 +123,11 @@ export function Browse(props: BrowseProps) {
           <Box height={textRows} flexShrink={0}>
             {shown.map(([lines, width], at) => <React.Fragment key={at}>{at > 0 && <Gap rows={textRows} columns={gap}/>}<Card lines={lines} columns={width} rows={textRows} roomy={roomy}/></React.Fragment>)}
           </Box>
+          {airy && <Text> </Text>}
           {/* Below the cards, because a reason cut in half does not explain anything. */}
-          <Text {...(launch.problem ? { color: warning } : quiet)} wrap="truncate-end">{' '.repeat(roomy ? 2 : 1)}{ellipsizedDisplayText(launch.text, mainWidth - 3)}</Text>
+          <Text {...(launch.problem ? { color: warning } : quiet)} wrap="truncate-end">{' '.repeat(roomy ? 0 : 1)}{ellipsizedDisplayText(launch.text, mainWidth - 3)}</Text>
         </>}
-      </Box> : <Box width={mainWidth} flexShrink={0} flexDirection="column" overflow="hidden" paddingLeft={1}>{props.empty}</Box>}
+      </Box> : <Box width={mainWidth} flexShrink={0} flexDirection="column" overflow="hidden" paddingLeft={2} paddingTop={roomy ? 1 : 0}>{props.empty}</Box>}
     </Box>
     {airy && <Between columns={columns}/>}
     {props.footer}

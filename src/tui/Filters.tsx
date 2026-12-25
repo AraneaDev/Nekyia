@@ -1,4 +1,4 @@
-import { accent, quiet } from './theme'
+import { accent, quiet, wrong } from './theme'
 import React, { useState } from 'react'
 import { Box, Text, useApp, useInput } from 'ink'
 import { Menu } from './ActionMenu'
@@ -194,7 +194,7 @@ export function Filters({ value, now, clock, cwd, clients, branches, rows, colum
         return <Text key={field.id} wrap="truncate-end">
           <Text color={active ? accent : undefined} bold={active}>{head}</Text>
           <Text {...(field.changed ? { color: accent } : active ? {} : quiet)}>{value}</Text>
-          <Text {...(error?.field === field.id ? { color: 'red' } : quiet)}>{boundedDisplayText(note, Math.max(0, columns - Bun.stringWidth(head + value)))}</Text>
+          <Text {...(error?.field === field.id ? { color: wrong } : quiet)}>{boundedDisplayText(note, Math.max(0, columns - Bun.stringWidth(head + value)))}</Text>
         </Text>
       })}
     </Box>
