@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.2](https://github.com/AraneaDev/Nekyia/compare/v1.7.1...v1.7.2) (2026-12-25)
+
+
+### Fixes
+
+* take the colours from the shared AraneaDev UI kit ([#129](https://github.com/AraneaDev/Nekyia/issues/129)) ([7259cac](https://github.com/AraneaDev/Nekyia/commit/7259cac814644901d41e2678ccfc9ab1a5eddbec))
+
 ## [1.7.1](https://github.com/AraneaDev/Nekyia/compare/v1.7.0...v1.7.1) (2026-12-24)
 
 

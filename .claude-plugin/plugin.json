@@ -1,7 +1,7 @@
 {
   "name": "nekyia",
   "displayName": "Nekyia",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "description": "Lets the agent search your earlier sessions, from every agent CLI on this machine, with the nek command.",
   "author": {
     "name": "AraneaDev",
