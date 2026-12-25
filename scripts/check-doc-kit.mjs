@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-// Copied by aranea-marketplace with the doc-kit. Fails when a made part was changed here, or the README misses a section.
+// Copied by aranea-marketplace with the doc-kit. Fails when a made part was changed here, when the README misses a section, or when a text breaks a writing rule.
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { posix } from 'node:path'
 
 // Named here, because not every tool's linter knows the globals of Node.
 const { console, process } = globalThis
 const wrong = []
+const writing = []
 const sum = content => createHash('sha256').update(content).digest('hex')
 // Git may have checked a text file out with Windows line endings.
 const text = file => readFileSync(file, 'utf8').replaceAll('\r\n', '\n')
@@ -15,6 +17,51 @@ function part(readme, name) {
   const from = readme.indexOf(start)
   const to = readme.indexOf(end, from)
   return from < 0 || to < 0 ? undefined : { made: readme.slice(from + start.length, to), from, to: to + end.length }
+}
+
+// Only phrases that are wrong wherever they stand. A word that is sometimes right, such as "actually", is for the writer to judge.
+const PHRASES = [
+  /\b(?:we|We|we're|We're|we've|We've|our|Our|ours)\b/g,
+  /\bnot (?:just|merely|simply)\b[^.;:|]{1,80}?(?:,|—) ?(?:but|it's|it is)\b/gi,
+  /\b(?:it|this|that)(?:'s| is) not (?:just |merely |simply )?an? [^.;:|]{1,60}?[,.;—] ?(?:it's|it is|this is|that's)\b/gi,
+  /\b(?:it|this|that) isn't (?:just |merely |simply )?an? [^.;:|]{1,60}?[,.;—] ?(?:it's|it is|this is|that's)\b/gi,
+  /\b(?:to be (?:fair|honest)|let's be (?:clear|honest)|I want to be (?:fair|honest|clear))\b/gi,
+  /\bread (?:that|this|it|the list) again\b/gi,
+  /\b(?:worth noting|important to note)\b/gi,
+  /\bhere's the (?:thing|catch|kicker|trick)\b|\bthe (?:result|catch|kicker)\?/gi,
+  /\b(?:seamless(?:ly)?|effortless(?:ly)?|blazing(?:ly)?|game.chang(?:er|ing)|supercharg(?:e|es|ed|ing)|cutting.edge|leverag(?:e|es|ed|ing)|delv(?:e|es|ing)|empower(?:s|ed|ing)?|tapestry|testament to)\b/gi,
+  /[^\n|—]{0,25}[^\s|—] ?— ?[^\s|—][^\n|—]{0,25}/g,
+]
+
+/** The same text with everything that is not the writer's own sentence blanked, so that line numbers still count. */
+function prose(source) {
+  const blank = (by = ' ') => part => part.replace(/[^\n]/g, by)
+  return source
+    .replace(/^[ \t]*(```|~~~)[\s\S]*?^[ \t]*\1/gm, blank())
+    .replace(/<!--[\s\S]*?-->/g, blank())
+    .replace(/^[ \t]*>.*$/gm, blank())
+    .replace(/`[^`\n]+`/g, blank('x'))
+    .replace(/\]\([^)\n]*\)/g, blank())
+    .replace(/<[^>\n]+>|https?:\/\/\S+/g, blank())
+    .replace(/"(?:[^"\n]|\n(?!\s*\n))*"|“[^”]*”/g, blank('x'))
+}
+
+function readWriting(file) {
+  const source = prose(text(file))
+  for (const phrase of PHRASES) {
+    for (const { 0: found, index } of source.matchAll(phrase)) {
+      writing.push(`${file}:${source.slice(0, index).split('\n').length}: "${found.replace(/\s+/g, ' ')}"`)
+    }
+  }
+}
+
+/** The pages of the site: the index and every page that it lists. */
+function pages() {
+  const folder = existsSync('website/kit/site.json') ? JSON.parse(readFileSync('website/kit/site.json', 'utf8')).folder : 'docs'
+  const index = posix.join(folder, 'README.md')
+  if (!existsSync(index)) return []
+  const listed = [...text(index).matchAll(/\]\(([^)#:\s]+\.md)(?:#[^)]*)?\)/g)].map(([, page]) => posix.join(folder, page))
+  return [index, ...new Set(listed)].filter(page => page.startsWith(`${folder}/`) && existsSync(page))
 }
 
 try {
@@ -41,11 +88,15 @@ try {
     if (!sections.includes('Install')) wrong.push('README.md needs a section "## Install".')
     else if (sections.at(-1) === 'Install') wrong.push('README.md needs a section after Install that shows a first task.')
   }
+  for (const file of ['README.md', ...pages()]) readWriting(file)
 } catch (error) {
   wrong.push(`The doc-kit could not be read: ${error instanceof Error ? error.message : String(error)}`)
 }
 if (wrong.length > 0) {
   console.error(`${wrong.join('\n')}\nThe banner, the marked parts of README.md and website/kit are made in aranea-marketplace/doc-kit. Change them there and sync again.`)
-  process.exit(1)
 }
-console.log('The doc-kit files are unchanged and README.md has every section.')
+if (writing.length > 0) {
+  console.error(`${writing.join('\n')}\nWrite these sentences differently. The rules are at https://ui-kit.aranea.dev/writing.html`)
+}
+if (wrong.length + writing.length > 0) process.exit(1)
+console.log('The doc-kit files are unchanged, README.md has every section and the texts follow the writing rules.')

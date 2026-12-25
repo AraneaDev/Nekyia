@@ -50,7 +50,7 @@ const repositoryLinks = docs => md => {
       if (!local.startsWith('../')) continue
       const file = relative(root, target).replaceAll('\\', '/')
       if (file.startsWith('../')) throw new Error('Outside repository: ' + href)
-      token.attrSet('href', `${site.repository}/${statSync(target).isDirectory() ? 'tree' : 'blob'}/main/${file}${suffix}`)
+      token.attrSet('href', `${site.repository}/${statSync(target).isDirectory() ? 'tree' : 'blob'}/${site.branch ?? 'main'}/${file}${suffix}`)
     }
   })
 }
@@ -147,7 +147,7 @@ export function defineDocs({ exclude = [], nav = [], markdown, vite = {}, config
       sidebar,
       socialLinks: [{ icon: 'github', link: site.repository }],
       outline: { level: [2, 3] },
-      editLink: { pattern: `${site.repository}/edit/main/${site.folder}/:path`, text: 'Edit this page on GitHub' },
+      editLink: { pattern: `${site.repository}/edit/${site.branch ?? 'main'}/${site.folder}/:path`, text: 'Edit this page on GitHub' },
       lastUpdated: { text: 'Last updated', formatOptions: { dateStyle: 'medium' } },
       footer: {
         message: 'Built by <a href="https://tim-schipper.nl/en">Tim Schipper</a> and released as open source under <a href="https://aranea.dev">aranea.dev</a>.',
