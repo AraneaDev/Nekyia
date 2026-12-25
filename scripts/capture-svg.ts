@@ -190,7 +190,7 @@ lines.forEach((line, rowIndex) => {
     if (bg) {
       body.push(
         `<rect x="${x.toFixed(1)}" y="${(y - 13).toFixed(1)}" `
-        + `width="${(width_ * CELL_W).toFixed(1)}" height="${CELL_H}" fill="${bg}"/>`,
+        + `width="${(width_ * CELL_W).toFixed(1)}" height="${CELL_H}" fill="${bg}" shape-rendering="crispEdges"/>`,
       )
     }
     // Box drawing becomes vector segments; everything else stays selectable text.

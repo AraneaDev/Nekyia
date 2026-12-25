@@ -1,6 +1,6 @@
 import { fitKeys } from './keys'
 export { fitKeys }
-import { accent, quiet, warning } from './theme'
+import { accent, good, quiet, warning, wrong } from './theme'
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Box, Text, useApp, useInput, useStdin, type Key } from 'ink'
 import { configDir, saveLauncherChoice, type Config } from '../config'
@@ -105,9 +105,9 @@ function freshlyIndexed(indexedAt: number, now: number): string {
 
 /** The status-line color for each age severity, escalating from confirmation to warning. */
 export const SEVERITY_COLOR: Record<IndexAgeSeverity, string> = {
-  fresh: 'green',
-  stale: 'yellow',
-  'very-stale': 'red',
+  fresh: good,
+  stale: warning,
+  'very-stale': wrong,
 }
 
 /**
@@ -201,7 +201,7 @@ function BriefConfirmation({ details, rows, columns }: {
     <Box flexDirection="column" paddingX={1} width={columns} height={visible + footer.length} overflow="hidden">
       {lines.slice(offset, offset + visible).map((line, index) => (
         <Box key={offset + index} height={1} flexShrink={0}>
-          <Text bold={offset + index === 0} color={offset + index === 0 ? 'yellow' : undefined} wrap="truncate-end">
+          <Text bold={offset + index === 0} color={offset + index === 0 ? warning : undefined} wrap="truncate-end">
             {line}
           </Text>
         </Box>
@@ -1282,12 +1282,12 @@ export function App({
   // Without a preview to carry it, a launch problem still has to be seen before enter is pressed.
   const previewLess=layout.previewRows===0
   const status:HeaderPart[]=[
-    {text:refresh.phase==='idle'?refreshWarning:'',color:'yellow',rank:0},
-    ...(sessions.searchError?[{text:sessions.searchError,color:'red',rank:0}]:[]),
-    ...(previewLess&&selectedRow&&availabilityProblem?[{text:availabilityText,color:'yellow',rank:0}]:[]),
-    {text:note,color:'yellow',rank:1},
+    {text:refresh.phase==='idle'?refreshWarning:'',color:warning,rank:0},
+    ...(sessions.searchError?[{text:sessions.searchError,color:wrong,rank:0}]:[]),
+    ...(previewLess&&selectedRow&&availabilityProblem?[{text:availabilityText,color:warning,rank:0}]:[]),
+    {text:note,color:warning,rank:1},
     {text:filterLabel,color:accent,rank:3},
-    ...(previewLess&&badge?[{text:badge,color:'yellow',rank:3}]:[]),
+    ...(previewLess&&badge?[{text:badge,color:warning,rank:3}]:[]),
     {text:sessions.scope?sessions.projects[sessions.projectIndex]!.label:'everywhere',dim:!sessions.scope,rank:2},
     ...(sessions.client?[{text:sessions.client,color:clientColor(sessions.client),rank:3}]:[]),
     ...(sessions.pending?[{text:'Searching…',dim:true,rank:3}]:[]),
@@ -1295,7 +1295,7 @@ export function App({
     ...indexParts,
   ].map(part=>({...part,text:boundedDisplayText(part.text,terminalWidth)}))
   const empty=<>
-    {sessions.pending?<Text {...quiet}>Searching…</Text>:sessions.searchError?<Text color="red">Search unavailable; restart the picker.</Text>:<EmptyState indexedEmpty={sessions.snapshot.length===0} searching={Boolean(sessions.text)} narrowed={sessions.scope!==null} timeFiltered={timeFiltered}/>}
+    {sessions.pending?<Text {...quiet}>Searching…</Text>:sessions.searchError?<Text color={wrong}>Search unavailable; restart the picker.</Text>:<EmptyState indexedEmpty={sessions.snapshot.length===0} searching={Boolean(sessions.text)} narrowed={sessions.scope!==null} timeFiltered={timeFiltered}/>}
     {suggestions.map((item,index)=><Text key={item.label} wrap="truncate-end">{`${index+1}. ${item.label} (Actions)`}</Text>)}
     <Text {...quiet} wrap="truncate-end">Ctrl+K Actions · Ctrl+G edit/reset filters · Ctrl+R refresh</Text>
   </>

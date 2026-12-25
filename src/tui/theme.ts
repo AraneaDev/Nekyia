@@ -21,7 +21,9 @@ export const panel = own(kit.panel)
 export const raised = own(kit.raised)
 export const sunken = own(kit.sunken)
 export const zebra = own(kit.stripe)
+export const good = kit.good ?? 'greenBright'
 export const warning = kit.look ?? 'yellow'
+export const wrong = kit.wrong ?? 'redBright'
 export const inlineCode = rich ? '#9fd6c0' : 'cyan'
 /** Props for text that is there to be found, not to be read first. A terminal's own dim is often too dark for that. */
 export const quiet: { color?: string; dimColor?: boolean } = rich ? { color: own(kit.quiet) } : { dimColor: true }

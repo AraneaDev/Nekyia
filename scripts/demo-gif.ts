@@ -29,6 +29,8 @@ const CELL_W = 8.4
 const CELL_H = 18
 const PAD = 16
 const BG = '#08090b'
+/** rsvg-convert ignores textLength, so the glyphs have to be as wide as a cell: 0.602 of the font size. */
+const FONT_SIZE = (CELL_W / 0.602).toFixed(2)
 const WIDTH = Math.ceil(COLUMNS * CELL_W + PAD * 2)
 const HEIGHT = Math.ceil(ROWS * CELL_H + PAD * 2)
 
@@ -94,7 +96,8 @@ function frame(seconds: number): void {
     .replace(/<svg [^>]*>/u, (tag) => tag
       .replace(/width="[^"]*"/u, `width="${WIDTH}"`)
       .replace(/height="[^"]*"/u, `height="${HEIGHT}"`)
-      .replace(/viewBox="[^"]*"/u, `viewBox="0 0 ${WIDTH} ${HEIGHT}"`))
+      .replace(/viewBox="[^"]*"/u, `viewBox="0 0 ${WIDTH} ${HEIGHT}"`)
+      .replace(/font-size="[^"]*"/u, `font-size="${FONT_SIZE}"`))
     .replace(/<rect width="[^"]*" height="[^"]*"/u, `<rect width="${WIDTH}" height="${HEIGHT}"`)
   writeFileSync(svg, fixed)
   const png = join(work, 'frames', `${index}.png`)
