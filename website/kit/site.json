@@ -1,0 +1,65 @@
+{
+  "name": "Nekyia",
+  "promise": "Find the conversation you almost remember.",
+  "docs": "https://nekyia.aranea.dev",
+  "page": "https://aranea.dev/tools/nekyia",
+  "repository": "https://github.com/AraneaDev/Nekyia",
+  "folder": "docs",
+  "others": [
+    {
+      "name": "Argos",
+      "promise": "Manage database access for your agents.",
+      "page": "https://aranea.dev/tools/argos"
+    },
+    {
+      "name": "Ariadne",
+      "promise": "Which MCP servers do you actually use?",
+      "page": "https://aranea.dev/tools/ariadne"
+    },
+    {
+      "name": "Cassandra",
+      "promise": "See why a Claude Code tool call failed.",
+      "page": "https://aranea.dev/tools/cassandra"
+    },
+    {
+      "name": "Chaos-MCP",
+      "promise": "Would your tests catch a double booking?",
+      "page": "https://aranea.dev/tools/chaos-mcp"
+    },
+    {
+      "name": "Daedalus",
+      "promise": "A workspace for each Git branch.",
+      "page": "https://aranea.dev/tools/daedalus"
+    },
+    {
+      "name": "Kanon",
+      "promise": "Where did Claude get that instruction?",
+      "page": "https://aranea.dev/tools/kanon"
+    },
+    {
+      "name": "Knossos",
+      "promise": "Know what depends on your code.",
+      "page": "https://aranea.dev/tools/knossos"
+    },
+    {
+      "name": "Minos",
+      "promise": "See the edits that disappeared from the diff.",
+      "page": "https://aranea.dev/tools/minos"
+    },
+    {
+      "name": "Phrourion",
+      "promise": "Which repository needs you first?",
+      "page": "https://aranea.dev/tools/phrourion"
+    },
+    {
+      "name": "Theseus",
+      "promise": "What survives a failed upgrade?",
+      "page": "https://aranea.dev/tools/theseus"
+    },
+    {
+      "name": "Timestamps",
+      "promise": "Find the command that kept you waiting.",
+      "page": "https://aranea.dev/tools/timestamps"
+    }
+  ]
+}

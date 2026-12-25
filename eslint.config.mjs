@@ -12,8 +12,8 @@ const ALL_DECLARATIONS = [
 ]
 
 export default tseslint.config(
-  // The UI kit is a copy from aranea-marketplace; scripts/check-ui-kit.mjs, which comes with it, keeps it unchanged.
-  { ignores: ['src/tui/kit/**', 'scripts/check-ui-kit.mjs', 'node_modules/**', 'dist/**', 'coverage/**', 'docs/**', 'website/.vitepress/dist/**', 'website/.vitepress/cache/**'] },
+  // The UI kit and the doc-kit are copies from aranea-marketplace; the checks that come with them keep them unchanged.
+  { ignores: ['src/tui/kit/**', 'scripts/check-ui-kit.mjs', 'website/kit/**', 'scripts/check-doc-kit.mjs', 'node_modules/**', 'dist/**', 'coverage/**', 'docs/**', 'website/.vitepress/dist/**', 'website/.vitepress/cache/**'] },
 
   js.configs.recommended,
   ...tseslint.configs.recommended,

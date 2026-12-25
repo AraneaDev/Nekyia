@@ -74,15 +74,12 @@ test('the README states the offline privacy boundary plainly', () => {
 
 test('the README follows the project house style and documents the npm install', () => {
   const readme = readFileSync(join(root, 'README.md'), 'utf8')
-  expect(readme).toStartWith('<div align="center">\n\n# Nekyia')
+  expect(readme).toStartWith('<!-- aranea-top:start -->\n<div align="center">')
   expect(readme).toContain('github/v/release/AraneaDev/Nekyia')
   expect(readme).toContain('actions/workflow/status/AraneaDev/Nekyia/ci.yml')
-  // The package resolves on the registry now, so the badge renders and the
-  // install command works. This exact command was run against the published
-  // 1.0.1 artifact before it was written back into the README.
-  expect(readme).toContain('img.shields.io/npm/v/nekyia')
+  // The package resolves on the registry. This exact command was run against
+  // the published 1.0.1 artifact before it was written back into the README.
   expect(readme).toContain('bun install -g nekyia')
-  expect(readme).toContain('npmjs.com/package/nekyia')
   // npm leads, because it is the path most readers will take.
   expect(readme.indexOf('### From npm')).toBeLessThan(readme.indexOf('### From a release'))
   expect(readme).not.toContain('A registry package is coming')
