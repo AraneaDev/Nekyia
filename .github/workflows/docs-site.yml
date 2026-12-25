@@ -10,7 +10,7 @@ on:
     paths:
       - "docs/**"
       - "website/**"
-      - "package.json"
+      - ".release-please-manifest.json"
       - ".github/actions/docs-site/**"
       - ".github/workflows/docs-site.yml"
   workflow_dispatch:
@@ -34,9 +34,10 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
+          # The date below each page comes from its last commit.
+          fetch-depth: 0
       - uses: ./.github/actions/docs-site
         with:
-          docs-ref: ${{ inputs.ref || 'main' }}
           upload: ${{ github.event_name == 'workflow_dispatch' && 'true' || 'false' }}
       - name: Say that the documentation was not published
         if: ${{ failure() && github.event_name == 'workflow_dispatch' }}

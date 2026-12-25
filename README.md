@@ -1,26 +1,20 @@
+<!-- aranea-top:start -->
 <div align="center">
 
-# Nekyia
+<h1><picture>
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/AraneaDev/Nekyia/main/docs/media/banner-light.svg">
+  <img src="https://raw.githubusercontent.com/AraneaDev/Nekyia/main/docs/media/banner.svg" alt="Nekyia: Find the conversation you almost remember." width="100%">
+</picture></h1>
 
-<img src="https://raw.githubusercontent.com/AraneaDev/Nekyia/main/docs/media/nekyia.svg" width="56" alt="">
+[Install](#install) · [Documentation](https://nekyia.aranea.dev) · [Tool page](https://aranea.dev/tools/nekyia)
 
-**Find the conversation you almost remember.**
-
-[Install](#install) · [Documentation](https://nekyia.aranea.dev/) · [Tool page](https://aranea.dev/tools/nekyia)
-
-[![Release](https://img.shields.io/github/v/release/AraneaDev/Nekyia?label=release)](https://github.com/AraneaDev/Nekyia/releases)
-[![Tool page](https://img.shields.io/badge/tool%20page-aranea.dev-0b7285)](https://aranea.dev/tools/nekyia)
-[![CI](https://img.shields.io/github/actions/workflow/status/AraneaDev/Nekyia/ci.yml?label=CI)](https://github.com/AraneaDev/Nekyia/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-1395%20passing-2b8a3e)](test/)
-[![License](https://img.shields.io/github/license/AraneaDev/Nekyia?label=license&color=yellow)](./LICENSE)
-[![Language](https://img.shields.io/github/languages/top/AraneaDev/Nekyia)](https://github.com/AraneaDev/Nekyia)
-[![Last commit](https://img.shields.io/github/last-commit/AraneaDev/Nekyia?label=last%20commit)](https://github.com/AraneaDev/Nekyia/commits/main)
-[![Platform](https://img.shields.io/badge/tested%20on-Linux%20%7C%20macOS-364fc7)](https://github.com/AraneaDev/Nekyia/actions/workflows/ci.yml)
-[![Conventional Commits](https://img.shields.io/badge/commits-conventional-fe5196?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org/)
-[![npm](https://img.shields.io/npm/v/nekyia?label=npm&color=cb3837)](https://www.npmjs.com/package/nekyia)
-[![Status](https://img.shields.io/badge/status-released-2b8a3e)](#install)
+[![Release](https://img.shields.io/github/v/release/AraneaDev/Nekyia?label=release&labelColor=191d26&color=00744a)](https://github.com/AraneaDev/Nekyia/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/AraneaDev/Nekyia/ci.yml?branch=main&label=CI&labelColor=191d26)](https://github.com/AraneaDev/Nekyia/actions/workflows/ci.yml)
+[![Tested on Linux, macOS](https://img.shields.io/badge/tested%20on-Linux%20%7C%20macOS-5b3fe0?labelColor=191d26)](https://github.com/AraneaDev/Nekyia/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/AraneaDev/Nekyia?label=license&labelColor=191d26&color=5b3fe0)](LICENSE)
 
 </div>
+<!-- aranea-top:end -->
 
 Search coding sessions across clients, read a transcript and reopen the conversation or hand it to another agent. Local indexing needs no network, no API key and sends no telemetry.
 
@@ -107,4 +101,12 @@ macOS on x64 and arm64. Those do not exist yet, so Bun is required for now.
 
 > **Nekyia** is the rite in the Odyssey through which Odysseus calls up the dead.
 
-[License](LICENSE) · [Changelog](CHANGELOG.md)
+<!-- aranea-end:start -->
+
+---
+
+[Documentation](https://nekyia.aranea.dev) · [Changelog](CHANGELOG.md) · [License](LICENSE)
+
+See the other [Aranea tools](https://aranea.dev/tools).
+
+<!-- aranea-end:end -->
