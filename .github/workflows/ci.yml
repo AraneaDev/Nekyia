@@ -55,6 +55,9 @@ jobs:
           echo "docs_only=true" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/docs-site
         if: steps.classify.outputs.docs_only == 'true'
+      - name: Check the made parts of the README and the site
+        if: steps.classify.outputs.docs_only == 'true'
+        run: node scripts/check-doc-kit.mjs
 
   test:
     needs: docs-scope
@@ -91,6 +94,10 @@ jobs:
       - name: Check that the UI kit is an unchanged copy
         if: needs.docs-scope.outputs.docs_only != 'true'
         run: bun scripts/check-ui-kit.mjs src/tui/kit
+
+      - name: Check the made parts of the README and the site
+        if: needs.docs-scope.outputs.docs_only != 'true'
+        run: node scripts/check-doc-kit.mjs
 
       - name: Typecheck
         if: needs.docs-scope.outputs.docs_only != 'true'

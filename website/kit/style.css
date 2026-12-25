@@ -1,11 +1,4 @@
-/*
- * The site dressed as the web pane (web/public/style.css): obsidian chrome,
- * thin slate edges, the mint accent with the violet second, monospace for
- * everything that labels or navigates. Body text stays in the system's sans
- * face so a long page reads comfortably. No web fonts: every face here is one
- * the reader's system already has.
- */
-
+/* The look of every AraneaDev documentation site. A site adds its own rules in site.css. */
 :root {
     --kn-mono:
         ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", Menlo, Consolas,
@@ -14,7 +7,7 @@
         ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
         "Helvetica Neue", Arial, sans-serif;
 
-    /* The pane's frame tokens. */
+    /* Frame tokens. */
     --kn-chrome: #08090b;
     --kn-edge: #33424b;
     --kn-muted: #8b96a6;
@@ -417,7 +410,7 @@ html:has(.shot-viewer[open]) {
     margin-top: 56px;
 }
 
-/* The web pane's terminal frame: a gradient edge, two clipped corners and the
+/* Screenshot frame: a gradient edge, two clipped corners and the
  * accent bar at the top left. */
 .kn-frame {
     position: relative;
@@ -484,6 +477,124 @@ html:has(.shot-viewer[open]) {
     color: var(--vp-c-brand-1);
 }
 
+@media (prefers-reduced-motion: reduce) {
+    .VPButton,
+    .VPNavBarMenuLink {
+        transition: none;
+    }
+}
+
+/* The outline's fade is a solid block over the pane's grid ground; drop it. */
+.dark .VPDoc .aside-curtain {
+    display: none;
+}
+
+/* Keep the project mark alongside the introduction at wide widths. */
+.VPHome .VPHero .container {
+    position: relative;
+    align-items: flex-start;
+}
+.VPHome .VPHero .main {
+    width: 100%;
+    min-width: 0;
+}
+.VPHome .VPHero .name {
+    font: 750 15px/1.4 var(--kn-mono);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+}
+.VPHome .VPHero .text {
+    margin-top: 12px;
+    max-width: 22ch;
+    font: 700 clamp(1.75rem, 4.2vw, 3.65rem)/1.12 var(--kn-mono);
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+.VPHome .VPHero .tagline {
+    max-width: 57ch;
+    font: 400 clamp(1rem, 1.4vw, 1.2rem)/1.6 var(--kn-sans);
+    text-wrap: pretty;
+}
+.VPHome .VPHero .actions {
+    padding-top: 24px;
+}
+.VPHome .VPHero .VPButton {
+    min-height: 44px;
+    line-height: 42px;
+}
+.VPHome .vp-doc > div > :is(p, ul, ol) {
+    max-width: 74ch;
+}
+.VPHome .vp-doc > div > p {
+    text-wrap: pretty;
+}
+.VPHome .vp-doc h2 {
+    margin-top: 42px;
+}
+@media (max-width: 959px) {
+    .VPNavBar .title {
+        font-size: 13px;
+        letter-spacing: 0.08em;
+    }
+    .VPNavBar .logo {
+        height: 24px;
+        margin-right: 6px;
+    }
+    .VPNavBar .VPNavBarSearchButton {
+        padding: 0;
+    }
+}
+@media (max-width: 420px) {
+    .VPHome .VPHero {
+        padding-top: calc(var(--vp-nav-height) + 32px);
+        padding-bottom: 32px;
+    }
+    .VPHome .VPHero .VPButton {
+        padding: 0 12px;
+        font-size: 13px;
+    }
+    .VPHome .VPHero .actions {
+        row-gap: 4px;
+    }
+}
+.vp-doc img[role="button"]:focus-visible {
+    outline: 3px solid var(--vp-c-brand-1);
+    outline-offset: -5px;
+}
+@media (pointer: coarse) {
+    .kn-caption a,
+    .kn-more {
+        display: inline-flex;
+        min-height: 44px;
+        align-items: center;
+    }
+}
+
+@media (min-width: 768px) and (max-width: 1100px) {
+    .VPNavBar .VPNavBarMenuLink,
+    .VPNavBar .VPNavBarMenuGroup .button {
+        padding-inline: 7px;
+    }
+    .VPNavBar .DocSearch-Button-Keys,
+    .VPNavBar .DocSearch-Button-Placeholder {
+        display: none;
+    }
+    .VPNavBar .VPNavBarSearch {
+        padding-left: 12px;
+    }
+}
+
+.VPHome .kn-frame img { height: auto; }
+.VPHome .kn-caption { color: var(--vp-c-text-2); }
+.VPHome .vp-doc > div > h2 + ol { padding-left: 1.5rem; }
+.VPHome .vp-doc > div > ol > li { padding: .3rem 0 .3rem .6rem; }
+.VPHome .vp-doc > div > ol > li::marker {
+    font: 700 14px var(--kn-mono);
+    color: var(--vp-c-brand-1);
+}
+
+/* Pictures side by side, each with a title and a line of text. */
 .kn-tiles {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -558,157 +669,56 @@ html:has(.shot-viewer[open]) {
     font-size: 13px;
 }
 
+.vp-doc h3.kn-tile-title::before { content: none; }
 @media (max-width: 640px) {
-    .kn-tiles {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .VPHero .tagline {
-        font-size: 15px;
-    }
-
-    .vp-doc h2 {
-        font-size: 19px;
-    }
+    .kn-tiles { grid-template-columns: minmax(0, 1fr); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .VPButton,
-    .VPNavBarMenuLink {
-        transition: none;
-    }
-}
+/* Art that exists for both appearances. */
+.dark .on-light,
+html:not(.dark) .on-dark { display: none; }
 
-/* The outline's fade is a solid block over the pane's grid ground; drop it. */
-.dark .VPDoc .aside-curtain {
-    display: none;
-}
-
-/* Keep the project mark alongside the introduction at wide widths. */
-.VPHome .VPHero .container {
-    position: relative;
-    align-items: flex-start;
-}
-.VPHome .VPHero .main {
-    width: 100%;
-    min-width: 0;
-}
-.VPHome .VPHero .name {
-    font: 750 15px/1.4 var(--kn-mono);
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-}
-.VPHome .VPHero .text {
-    margin-top: 12px;
-    max-width: 22ch;
-    font: 700 clamp(1.75rem, 4.2vw, 3.65rem)/1.12 var(--kn-mono);
-    letter-spacing: -0.045em;
-    text-wrap: balance;
-    overflow-wrap: anywhere;
-}
-.VPHome .VPHero .tagline {
-    max-width: 57ch;
-    font: 400 clamp(1rem, 1.4vw, 1.2rem)/1.6 var(--kn-sans);
-    text-wrap: pretty;
-}
-.VPHome .VPHero .actions {
-    padding-top: 24px;
-}
-.VPHome .VPHero .VPButton {
-    min-height: 44px;
-    line-height: 42px;
-}
-.VPHome .vp-doc > div > :is(p, ul, ol) {
-    max-width: 74ch;
-}
-.VPHome .vp-doc > div > p {
-    text-wrap: pretty;
-}
-.VPHome .vp-doc h2 {
-    margin-top: 42px;
+/* The mark in its web beside the title of the home page. */
+.VPHome .VPHero .hero-art { position: static; transform: none; width: 100%; max-width: none; max-height: none; }
+.VPHome .VPHero .image-bg { display: none; }
+.VPHome .VPHero .image-container { transform: none; }
+@media (max-width: 767px) {
+    .VPHome .VPHero .image { margin: -40px auto 0; }
+    .VPHome .VPHero .image-container { width: 260px; height: 228px; }
 }
 @media (min-width: 768px) {
-    .VPHome .VPHero .main {
-        width: 68%;
-    }
-    .VPHome .VPHero .container::after {
-        content: "";
-        position: absolute;
-        width: 24%;
-        aspect-ratio: 1;
-        right: 3%;
-        top: 50%;
-        transform: translateY(-50%);
-        background:
-            var(--project-mark) center / 68% no-repeat,
-            linear-gradient(var(--kn-accent), var(--kn-accent)) left top / 18%
-                2px no-repeat,
-            linear-gradient(var(--kn-violet), var(--kn-violet)) right bottom /
-                18% 2px no-repeat,
-            linear-gradient(#edf3f609 1px, transparent 1px) center / 12.5% 12.5%,
-            linear-gradient(90deg, #edf3f609 1px, transparent 1px) center /
-                12.5% 12.5%,
-            var(--kn-chrome);
-        border: 1px solid var(--kn-edge);
-        border-radius: 6px;
-        box-shadow: 0 16px 48px #08090b14;
-    }
-}
-@media (max-width: 959px) {
-    .VPNavBar .title {
-        font-size: 13px;
-        letter-spacing: 0.08em;
-    }
-    .VPNavBar .logo {
-        height: 24px;
-        margin-right: 6px;
-    }
-    .VPNavBar .VPNavBarSearchButton {
-        padding: 0;
-    }
-}
-@media (max-width: 420px) {
-    .VPHome .VPHero {
-        padding-top: calc(var(--vp-nav-height) + 32px);
-        padding-bottom: 32px;
-    }
-    .VPHome .VPHero .VPButton {
-        padding: 0 12px;
-        font-size: 13px;
-    }
-    .VPHome .VPHero .actions {
-        row-gap: 4px;
-    }
-}
-.vp-doc img[role="button"]:focus-visible {
-    outline: 3px solid var(--vp-c-brand-1);
-    outline-offset: -5px;
-}
-@media (pointer: coarse) {
-    .kn-caption a,
-    .kn-more {
-        display: inline-flex;
-        min-height: 44px;
-        align-items: center;
-    }
+    .VPHome .VPHero .container { display: flex; flex-direction: row; align-items: center; text-align: left; }
+    .VPHome .VPHero .main { order: 1; width: 60%; max-width: none; flex: none; }
+    .VPHome .VPHero .heading { align-items: flex-start; }
+    .VPHome .VPHero .tagline, .VPHome .VPHero .text { margin-inline: 0; }
+    .VPHome .VPHero .actions { justify-content: flex-start; }
+    .VPHome .VPHero .image { order: 2; flex: none; width: 40%; margin: 0; }
+    .VPHome .VPHero .image-container { width: 100%; height: auto; }
 }
 
-:root {
-    --project-mark: url("../../../docs/media/nekyia.svg");
+/* Take the page along as Markdown. */
+.take-along { display: flex; justify-content: flex-end; gap: 14px; margin: 0 0 12px; font: 12px/1.6 var(--kn-mono); color: var(--vp-c-text-2); }
+.take-along :is(a, button) { font: inherit; color: inherit; text-decoration: underline; text-decoration-color: var(--vp-c-border); text-underline-offset: 3px; }
+.take-along :is(a, button):hover { color: var(--vp-c-brand-1); text-decoration-color: currentColor; }
+@media (pointer: coarse) {
+    .take-along :is(a, button) { min-height: 44px; display: inline-flex; align-items: center; }
 }
-.vp-doc h3.kn-tile-title::before {
-    content: none;
+
+/* The other tools. */
+.other-tools { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--vp-c-divider); font: 13px/1.6 var(--kn-mono); }
+.other-tools h2 { font: inherit; color: var(--vp-c-text-2); }
+.other-tools ul { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; padding: 0; list-style: none; }
+.other-tools a { color: var(--vp-c-text-1); }
+.other-tools a:hover { color: var(--vp-c-brand-1); text-decoration: underline; text-underline-offset: 3px; }
+.Layout > .other-tools { box-sizing: border-box; width: 100%; max-width: 1200px; margin: 24px auto 0; padding: 20px 24px 32px; }
+@media (pointer: coarse) {
+    .other-tools a { display: inline-flex; min-height: 44px; align-items: center; }
 }
-@media (min-width: 768px) and (max-width: 1100px) {
-    .VPNavBar .VPNavBarMenuLink,
-    .VPNavBar .VPNavBarMenuGroup .button {
-        padding-inline: 7px;
-    }
-    .VPNavBar .DocSearch-Button-Keys,
-    .VPNavBar .DocSearch-Button-Placeholder {
-        display: none;
-    }
-    .VPNavBar .VPNavBarSearch {
-        padding-left: 12px;
-    }
-}
+
+/* The page that does not exist. */
+.lost { padding: 32px 24px 96px; text-align: center; }
+.lost .lost-art { width: min(960px, 100%); margin: 0 auto 16px; mask-image: radial-gradient(closest-side, #000 50%, transparent); }
+.lost .on-light, .lost .on-dark { margin-inline: auto; }
+.lost h1 { font: 700 24px/1.3 var(--kn-mono); }
+.lost p { margin-top: 10px; color: var(--vp-c-text-2); }
+.lost a { color: var(--vp-c-brand-1); text-decoration: underline; text-underline-offset: 3px; }

@@ -5,12 +5,6 @@ description: >-
   checks the repository out first. Deploying is the caller's job, because it
   needs permissions this action must not hold.
 inputs:
-  docs-ref:
-    description: >-
-      The ref the site documents (a release tag, or main). Links from a page to
-      a file outside docs/ point at the repository at this ref.
-    required: false
-    default: main
   upload:
     description: "'true' to upload the build as the Pages artifact; a pull request only builds."
     required: false
@@ -31,13 +25,9 @@ runs:
     # docs/README.md does not list.
     - name: Build the site
       shell: bash
-      env:
-        NEKYIA_DOCS_REF: ${{ inputs.docs-ref }}
       run: npm --prefix website run build
     - name: Check the built site
       shell: bash
-      env:
-        NEKYIA_DOCS_REF: ${{ inputs.docs-ref }}
       run: npm --prefix website run check
     - name: Upload the site as the Pages artifact
       if: ${{ inputs.upload == 'true' }}

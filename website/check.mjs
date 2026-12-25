@@ -3,7 +3,6 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { URL, fileURLToPath } from 'node:url'
 import { strict as assert } from 'node:assert'
-import { allPages, routeOf } from './.vitepress/navigation.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const dist = resolve(root, 'website/.vitepress/dist')
@@ -11,11 +10,15 @@ const docs = resolve(root, 'docs')
 const base = '/'
 const site = 'https://nekyia.aranea.dev' + base
 const sitemap = readFileSync(resolve(dist, 'sitemap.xml'), 'utf8')
-const pages = allPages(docs).map(page => page === 'README.md' ? 'all-pages.md' : page)
+/** Notes that are never published. */
+const notes = ['superpowers/', 'audits/']
+const pages = readdirSync(docs, { recursive: true }).map(page => page.replaceAll('\\', '/'))
+  .filter(page => page.endsWith('.md') && !notes.some(folder => page.startsWith(folder)))
+  .map(page => page === 'README.md' ? 'all-pages.md' : page)
 for (const page of pages) {
   const name = page.replace(/\.md$/, '.html')
   const html = readFileSync(resolve(dist, name), 'utf8')
-  const url = site + routeOf(page).slice(1)
+  const url = site + page.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
   assert(html.includes('rel="canonical" href="' + url + '"'), 'Canonical URL for ' + page)
   assert(sitemap.includes('<loc>' + url + '</loc>'), 'Sitemap entry for ' + page)
   for (const [, path] of html.matchAll(/(?:href|src)="(\/[^"]*)"/g)) {
@@ -30,7 +33,7 @@ const media = resolve(docs, 'media')
 const recording = readFileSync(resolve(media, 'demo.gif'))
 const frame = [recording.readUInt16LE(6), recording.readUInt16LE(8)]
 assert.deepEqual(frame, [1914, 1076], 'Unexpected demo dimensions')
-for (const name of readdirSync(media).filter(name => name.endsWith('.svg') && name !== 'nekyia.svg')) {
+for (const name of readdirSync(media).filter(name => name.endsWith('.svg') && name !== 'nekyia.svg' && !name.startsWith('banner'))) {
   const shot = readFileSync(resolve(media, name), 'utf8')
   // One capture shows the picker in a small window on purpose.
   const size = name === 'narrow.svg' ? [704, 644] : frame
