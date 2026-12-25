@@ -250,17 +250,19 @@ for (const [columns, rows] of [[224, 58], [80, 34]] as const) {
       prompts: [], prose: [], files: Array.from({ length: 80 }, (_, i) => `/w/api/src/part-${i}.ts`), truncated: false,
     })
     const picker = await open({}, columns, rows)
-    const at = picker.screen().findLastIndex(line => /Choose launcher|Resume session|No adapter|available/u.test(line))
+    // With sixteen colors the parts are set apart by lines instead of backgrounds.
+    const screen = picker.screen().map(line => line.replace(/[│─]/gu, ' '))
+    const at = screen.findLastIndex(line => /Choose launcher|Resume session|No adapter|available/u.test(line))
     expect(at).toBeGreaterThan(0)
-    const above = picker.screen().slice(0, at).findLastIndex(line => line.trim())
+    const above = screen.slice(0, at).findLastIndex(line => line.trim())
     // A spacious card has an empty row of its own at the bottom.
     expect(at - above - 1).toBe(columns === 224 ? 2 : 1)
-    expect(picker.screen()[at + 1]!.trim()).toBe('')
-    const line = picker.screen()[at]!
+    expect(screen[at + 1]!.trim()).toBe('')
+    const line = screen[at]!
     const start = line.length - line.trimStart().length
-    const keys = picker.screen().at(-1)!
+    const keys = screen.at(-1)!
     // Beside the sidebar the cards begin where the list's edge is; otherwise the keys show the edge.
-    const edge = columns === 224 ? picker.screen().find(row => row.includes('AGE'))!.indexOf('AGE') - 2 : keys.length - keys.trimStart().length
+    const edge = columns === 224 ? screen.find(row => row.includes('AGE'))!.indexOf('AGE') - 2 : keys.length - keys.trimStart().length
     expect(start).toBe(edge)
     picker.close()
   })
