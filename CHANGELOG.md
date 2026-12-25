@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.3](https://github.com/AraneaDev/Nekyia/compare/v1.7.2...v1.7.3) (2026-12-25)
+
+
+### Fixes
+
+* line up the launch line, the empty list and the status colours in the picker ([#131](https://github.com/AraneaDev/Nekyia/issues/131)) ([0820cb7](https://github.com/AraneaDev/Nekyia/commit/0820cb7f1aa5cc9e8f1b0b62d18668b810c6b34e))
+
 ## [1.7.2](https://github.com/AraneaDev/Nekyia/compare/v1.7.1...v1.7.2) (2026-12-25)
 
 
