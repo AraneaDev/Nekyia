@@ -34,7 +34,7 @@ export function describePage(source) {
  * @param page Its path below the pages, such as `guides/start.md`.
  * @param site What `site.json` says, with `folder` for where the pages are in the repository.
  */
-export function markdownOf(source, page, { docs, repository, folder }) {
+export function markdownOf(source, page, { docs, repository, folder, branch = 'main' }) {
   const { settings, body } = parted(source)
   const title = /^layout:\s*home/m.test(settings)
     ? ['# ' + setting(settings, 'name'), setting(settings, 'text'), setting(settings, 'tagline')].filter(Boolean).join('\n\n') + '\n\n'
@@ -44,8 +44,8 @@ export function markdownOf(source, page, { docs, repository, folder }) {
     const [, file, rest] = /^([^?#]*)(.*)$/.exec(path)
     const target = file.startsWith('/') ? file.slice(1) : posix.join(posix.dirname(page), file)
     const inRepository = posix.join(folder, target)
-    if (isImage) return `${repository.replace('github.com', 'raw.githubusercontent.com')}/main/${inRepository}${rest}`
-    if (target.startsWith('../') && !/README\.md$/.test(target)) return `${repository}/blob/main/${inRepository}${rest}`
+    if (isImage) return `${repository.replace('github.com', 'raw.githubusercontent.com')}/${branch}/${inRepository}${rest}`
+    if (target.startsWith('../') && !/README\.md$/.test(target)) return `${repository}/blob/${branch}/${inRepository}${rest}`
     return `${docs}/${target.replace(/^(?:\.\.\/)+/, '')}${rest}`
   }
   const text = body.split(/(^(?:```|~~~)[\s\S]*?^(?:```|~~~)[^\n]*$)/m)
