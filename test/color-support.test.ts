@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { join, resolve } from 'node:path'
-import { colorDepth } from '../src/tui/color-support'
+import { colorDepth } from '../src/tui/kit/colours'
 
 const root = resolve(import.meta.dir, '..')
 

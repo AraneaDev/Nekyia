@@ -88,6 +88,10 @@ jobs:
         if: needs.docs-scope.outputs.docs_only != 'true'
         run: bun run lint
 
+      - name: Check that the UI kit is an unchanged copy
+        if: needs.docs-scope.outputs.docs_only != 'true'
+        run: bun scripts/check-ui-kit.mjs src/tui/kit
+
       - name: Typecheck
         if: needs.docs-scope.outputs.docs_only != 'true'
         run: bun run typecheck

@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module'
-import { colorDepth } from './color-support'
+import { colorDepth } from './kit/colours'
 
 /** Sets variables and returns the function that puts back what was there. */
 function borrowed(values: Record<string, string>): () => void {
@@ -22,7 +22,8 @@ function borrowed(values: Record<string, string>): () => void {
  * makes tools such as npm leave out development dependencies.
  */
 export async function withPickerRuntime<T>(load: () => Promise<T>): Promise<T> {
-  const restore = borrowed({ NODE_ENV: 'production', ...(colorDepth(process.env) === 'full' ? { COLORTERM: 'truecolor' } : {}) })
+  const { COLORTERM, TERM, WT_SESSION } = process.env
+  const restore = borrowed({ NODE_ENV: 'production', ...(colorDepth({ COLORTERM, TERM, WT_SESSION }) === 'full' ? { COLORTERM: 'truecolor' } : {}) })
   try {
     const require = createRequire(import.meta.url)
     const { jsx } = require('react/jsx-runtime') as { jsx: (type: unknown, props: unknown, key?: unknown) => unknown }
