@@ -32,6 +32,7 @@ test('Windows Terminal gets the designed palette, and the sessions it starts kee
   expect(chosen({ TERM: 'xterm' })).toEqual(['greenBright', null, null])
 })
 
-test('the stripe for 256 colors is a grey, which the nearest match keeps out of the blues', () => {
-  expect(COLOURS.dark256.stripe).toMatch(/^#([0-9a-f]{2})\1\1$/u)
+test('the grounds for 256 colors are greys, which the nearest match keeps out of the blues and teals', () => {
+  const { panel, selected, raised, sunken, stripe } = COLOURS.dark256
+  for (const ground of [panel, selected, raised, sunken, stripe]) expect(ground).toMatch(/^#([0-9a-f]{2})\1\1$/u)
 })
