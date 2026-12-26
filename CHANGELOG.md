@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.7.4](https://github.com/AraneaDev/Nekyia/compare/v1.7.3...v1.7.4) (2026-12-26)
+
+
+### Fixes
+
+* keep every ground grey in 256 colors ([#137](https://github.com/AraneaDev/Nekyia/issues/137)) ([08ea4bf](https://github.com/AraneaDev/Nekyia/commit/08ea4bf363a54bf5d5035006b487c29c5cdfd9cc))
+* stripe rows in grey where a terminal has 256 colors ([#135](https://github.com/AraneaDev/Nekyia/issues/135)) ([53dc5f7](https://github.com/AraneaDev/Nekyia/commit/53dc5f7fc2948a428fc6a94783509e02b5828186))
+
 ## [1.7.3](https://github.com/AraneaDev/Nekyia/compare/v1.7.2...v1.7.3) (2026-12-25)
 
 
