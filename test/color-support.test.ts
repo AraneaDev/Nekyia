@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { join, resolve } from 'node:path'
-import { colorDepth } from '../src/tui/kit/colours'
+import { COLOURS, colorDepth } from '../src/tui/kit/colours'
 
 const root = resolve(import.meta.dir, '..')
 
@@ -30,4 +30,8 @@ function chosen(env: Record<string, string>): unknown {
 test('Windows Terminal gets the designed palette, and the sessions it starts keep their environment', () => {
   expect(chosen({ TERM: 'xterm-256color', WT_SESSION: 'a' })).toEqual(['#3bff9e', '#16352d', null])
   expect(chosen({ TERM: 'xterm' })).toEqual(['greenBright', null, null])
+})
+
+test('the stripe for 256 colors is a grey, which the nearest match keeps out of the blues', () => {
+  expect(COLOURS.dark256.stripe).toMatch(/^#([0-9a-f]{2})\1\1$/u)
 })
