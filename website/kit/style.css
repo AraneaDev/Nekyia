@@ -704,15 +704,48 @@ html:not(.dark) .on-dark { display: none; }
     .take-along :is(a, button) { min-height: 44px; display: inline-flex; align-items: center; }
 }
 
-/* The other tools. */
-.other-tools { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--vp-c-divider); font: 13px/1.6 var(--kn-mono); }
-.other-tools h2 { font: inherit; color: var(--vp-c-text-2); }
-.other-tools ul { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; padding: 0; list-style: none; }
-.other-tools a { color: var(--vp-c-text-1); }
-.other-tools a:hover { color: var(--vp-c-brand-1); text-decoration: underline; text-underline-offset: 3px; }
-.Layout > .other-tools { box-sizing: border-box; width: 100%; max-width: 1200px; margin: 24px auto 0; padding: 20px 24px 32px; }
-@media (pointer: coarse) {
-    .other-tools a { display: inline-flex; min-height: 44px; align-items: center; }
+/* The mark, and the name that opens the menu with all Aranea tools. */
+.VPNavBarTitle { display: flex; align-items: center; height: var(--vp-nav-height); }
+.VPNavBar .home-mark { flex: none; }
+.VPNavBarTitle .logo { display: block; }
+.dark .VPNavBarTitle .logo.light, html:not(.dark) .VPNavBarTitle .logo.dark { display: none; }
+.tools-menu summary { display: flex; align-items: center; height: 44px; list-style: none; cursor: pointer; font-size: 14px; letter-spacing: 0.06em; }
+.tools-menu summary::-webkit-details-marker { display: none; }
+.tools-family { font-weight: 400; color: var(--vp-c-text-3); transition: color 0.2s; white-space: pre; }
+.tools-family i { margin-right: 8px; font-style: normal; color: var(--vp-c-border); }
+.tools-menu summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: -4px 4px 0 10px; border: solid var(--vp-c-text-2); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.tools-menu summary:hover::after, .tools-menu[open] summary::after { border-color: var(--vp-c-brand-1); }
+.tools-menu summary:hover .tools-family, .tools-menu[open] .tools-family { color: var(--vp-c-brand-1); }
+.tools-menu[open] summary::after { margin-top: 4px; transform: rotate(225deg); }
+.tools-panel { position: absolute; z-index: 10; top: calc(var(--vp-nav-height) - 6px); left: max(24px, calc((100vw - 1440px) / 2 + 24px)); box-sizing: border-box; width: min(1060px, calc(100vw - 48px)); max-height: calc(100dvh - var(--vp-nav-height) - 12px); padding: 12px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--vp-c-divider); border-radius: 12px; background: var(--vp-c-bg-elv); box-shadow: var(--vp-shadow-3); font-weight: 400; letter-spacing: normal; text-transform: none; white-space: normal; }
+.tools-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; gap: 14px 12px; font-family: var(--kn-mono); }
+.tools-groups section:nth-child(1) { grid-area: 1 / 1; }
+.tools-groups section:nth-child(2) { grid-area: 2 / 1 / 4 / 1; }
+.tools-groups section:nth-child(3) { grid-area: 1 / 2 / 4 / 2; }
+.tools-groups section:nth-child(4) { grid-area: 1 / 3 / 3 / 3; }
+.tools-moment { margin: 2px 8px 4px; font-size: 12px; font-weight: 700; color: var(--vp-c-text-3); }
+.tools-menu ul { margin: 0; padding: 0; list-style: none; }
+.tools-menu li a { display: flex; gap: 12px; align-items: center; min-height: 44px; padding: 7px 8px; border-radius: 8px; color: var(--vp-c-text-1); }
+.tools-menu li a:hover, .tools-menu li a:focus-visible { background: var(--vp-c-brand-soft); }
+.tools-menu li img { flex: none; width: 32px; height: 32px; border-radius: 4px; background: #08090b; }
+.tools-menu li b { display: block; font-size: 13px; line-height: 1.4; }
+.tools-menu li small { display: block; font: 12.5px/1.4 var(--kn-sans); color: var(--vp-c-text-2); }
+.tools-menu li a[aria-current] { background: var(--vp-c-bg-soft); }
+.tools-menu li a[aria-current] b { color: var(--vp-c-brand-1); }
+.tools-all { display: flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 0 8px; border-top: 1px solid var(--vp-c-divider); font: 13px var(--kn-mono); color: var(--vp-c-brand-1); }
+.tools-all:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* A bar with many entries still fits on a small tablet. */
+@media (min-width: 768px) and (max-width: 1099px) {
+    .VPNavBarMenuLink.VPNavBarMenuLink, .VPNavBarMenu .VPFlyout > .button { padding: 0 4px; font-size: 12px; }
+    .VPNavBarMenu .VPFlyout .text { font-size: 12px; }
+    .VPNavBar .VPNavBarMenu .VPNavBarMenuLink.VPNavBarMenuLink::after { display: none; }
+    .VPNavBarMenuLink[href$="/releases"], .VPNavBarMenuLink[href*="/releases/tag/"] { display: none; }
+}
+@media (max-width: 767px) {
+    .tools-family { display: none; }
+    .tools-panel { left: 12px; width: calc(100vw - 24px); }
+    .tools-groups { display: block; }
+    .tools-groups section { margin-bottom: 14px; }
 }
 
 /* The page that does not exist. */

@@ -2,7 +2,6 @@
 import { h, ref } from "vue";
 import { useData, withBase } from "vitepress";
 import DefaultTheme from "vitepress/theme-without-fonts";
-import site from "./site.json";
 import heroDark from "./hero.svg?url";
 import heroLight from "./hero-light.svg?url";
 import lostDark from "./lost.svg?url";
@@ -174,13 +173,6 @@ const Markdown = {
     },
 };
 
-/** The other tools, below every page. */
-const others = () =>
-    h("nav", { class: "other-tools", "aria-label": "Other Aranea tools" }, [
-        h("h2", "Other Aranea tools"),
-        h("ul", site.others.map(({ name, promise, page }) => h("li", [h("a", { href: page, title: promise }, name)]))),
-    ]);
-
 const Lost = () =>
     h("div", { class: "lost" }, [
         ...art("lost-art", "404: a web with torn threads", lostDark, lostLight),
@@ -191,13 +183,10 @@ const Lost = () =>
 
 const Layout = {
     setup() {
-        const { frontmatter } = useData();
         return () =>
             h(DefaultTheme.Layout, null, {
                 "home-hero-image": () => art("hero-art", "", heroDark, heroLight),
                 "doc-before": () => h(Markdown),
-                "doc-after": others,
-                "layout-bottom": () => (frontmatter.value.layout === "home" ? others() : null),
                 "not-found": Lost,
             });
     },

@@ -10,6 +10,9 @@ const root = fileURLToPath(new URL('../../', import.meta.url))
 const read = file => readFileSync(file, 'utf8')
 const site = JSON.parse(read(new URL('site.json', import.meta.url)))
 
+/** Puts the menu of the Aranea tools in the place of VitePress' own title. For `vite.resolve.alias`. */
+export const toolsTitle = { find: /^.*\/VPNavBarTitle\.vue$/, replacement: fileURLToPath(new URL('title.mjs', import.meta.url)) }
+
 /** The version that was released last. A repository without releases has none. */
 function version() {
   const manifest = resolve(root, '.release-please-manifest.json')
@@ -129,6 +132,7 @@ export function defineDocs({ exclude = [], nav = [], markdown, vite = {}, config
     markdown: { ...config.markdown, config: md => { repositoryLinks(docs)(md); markdown?.(md) } },
     vite: {
       ...vite,
+      resolve: { ...vite.resolve, alias: [toolsTitle, ...vite.resolve?.alias ?? []] },
       // A repository can have another version of this package in its own node_modules, which the build would take.
       ssr: { ...vite.ssr, noExternal: ['estree-walker', ...vite.ssr?.noExternal ?? []] },
       plugins: [{
@@ -157,7 +161,8 @@ export function defineDocs({ exclude = [], nav = [], markdown, vite = {}, config
       nav: [
         ...nav,
         { text: 'All pages', link: '/all-pages' },
-        { text: site.page.endsWith('/tools') ? 'Tools on Aranea' : 'Tool page', link: site.page },
+        // The menu itself links to the page with all tools.
+        ...(site.page.endsWith('/tools') ? [] : [{ text: 'Tool page', link: site.page }]),
         ...(released ? [{ text: 'v' + released, link: `${site.repository}/releases` }] : []),
       ],
     },
