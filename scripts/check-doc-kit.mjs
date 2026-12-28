@@ -48,7 +48,7 @@ function prose(source) {
 function readWriting(file) {
   const lines = prose(text(file))
   // A sentence may go on at the next line. Only a new paragraph, item, heading or table row starts another one.
-  const source = lines.replace(/(?<=\S[ \t]*)\n(?=[ \t]*[^\s|#])(?![ \t]*(?:[-*+]|\d+\.) )/g, ' ')
+  const source = lines.replace(/(?<=^(?![ \t]*#{1,6}[ \t]).*\S[ \t]*)\n(?=[ \t]*[^\s|#])(?![ \t]*(?:[-*+]|\d+\.) )/gm, ' ')
   for (const phrase of PHRASES) {
     for (const { 0: found, index } of source.matchAll(phrase)) {
       writing.push(`${file}:${lines.slice(0, index + found.search(/\S/)).split('\n').length}: "${found.replace(/\s+/g, ' ')}"`)

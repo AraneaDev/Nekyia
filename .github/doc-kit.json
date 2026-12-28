@@ -3,16 +3,17 @@
     "docs/media/banner.svg": "d4de8e02b99c8e2637e468d3ce7edf63283feea86c8f54d564a77db8f4ce88d6",
     "docs/media/banner-light.svg": "4d1c8d33d2f3f47b10cfa233b9d5a6a27c39065b0a2f36dc871b3452aa0618d9",
     "docs/public/og-image.png": "f2cc0d96d8b9cfb4768bb609870b69670305cfa33b5473c438d1f3288bfe7c0c",
-    "website/kit/define-docs.mjs": "f1afd265291feae8da371fe523be9b5cfc858b5629211eb5527ec909b26f86e2",
+    "website/kit/define-docs.mjs": "21bd072e136a5831c0c3e42ee5d137291e17a6f193e35dd165abd1bc1a98d9ea",
     "website/kit/pages.mjs": "a59ef31af5acb42e503d2151461606b46cfe964dd559ad1e260fbe639ac7fd53",
-    "website/kit/style.css": "e187b2753f1aa9d780425edca279cda383591d653cf18120fb49c550bbba1483",
-    "website/kit/theme.mjs": "22a1c39ec8272ad973e551c0c0f5afa6dc26457681cfd1b39ef91d756d8b55aa",
+    "website/kit/style.css": "be798b83dfb22a705e25ca1ee127366f906176e0eae344813885687e5c3486fd",
+    "website/kit/theme.mjs": "017318d334602c18ff8f580b26767563822abdce7ef560758964e74d2d5a2cc5",
+    "website/kit/title.mjs": "85cca1d4548afb04b9a2a00bd41674bdc81da350dc67510fd1e11da7bd32323d",
     "website/kit/mark.svg": "678c97ca7c928653a7a78b4e13c5ca3a77f0b528343b10e269f6fa771f2bf7de",
     "website/kit/hero.svg": "2a190c60994ee6be323a52a3b9bbb0c618e61285a213fe6ade622a3220bc3dd8",
     "website/kit/hero-light.svg": "383a059fe108d4484567dd20c15afeaf331247eccf15e6a47d7caf3b86c961ec",
     "website/kit/lost.svg": "d93d9cdd212be84f41a4a25f4ef07f7e7aa7d0013acf9ef45ebbdee84f3e683b",
     "website/kit/lost-light.svg": "5016f649a2556e19d3b6889f50c90a9b235c4cd25fbef28c9edeec5da1712109",
-    "website/kit/site.json": "f29ffc16fc338cb79167236003ab3e8b51bf3fd018789b53c05de459baf3aa5e"
+    "website/kit/site.json": "9f6fa0171b1f0d458eae3d1a03220c5e5fed4254fbf66fc34869dc49c50b97f9"
   },
   "readme": {
     "top": "888e6990a28956510298bf2cd2442b768c67d2ac364e07136897112168a2c164",

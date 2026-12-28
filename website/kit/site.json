@@ -5,61 +5,109 @@
   "page": "https://aranea.dev/tools/nekyia",
   "repository": "https://github.com/AraneaDev/Nekyia",
   "folder": "docs",
-  "others": [
+  "menu": [
     {
-      "name": "Argos",
-      "promise": "Manage database access for your agents.",
-      "page": "https://aranea.dev/tools/argos"
+      "title": "Before you install",
+      "tools": [
+        {
+          "name": "MCP Observatory",
+          "promise": "Check an MCP server before you install it.",
+          "href": "https://aranea.dev/tools/mcp-observatory",
+          "mark": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%0A%20%20%3Ctitle%3EMCP%20Observatory%20%C2%B7%20%E8%A6%8B%3C%2Ftitle%3E%0A%20%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%228%22%20fill%3D%22%2308090b%22%2F%3E%0A%20%20%3Cg%20fill%3D%22none%22%20stroke%3D%22%233bff9e%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22miter%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M15%2039V7H47V39ZM15%2018H47M15%2028H47%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M24%2039Q24%2054%205%2058M37%2039V52Q37%2056%2042%2056H53Q58%2056%2058%2051V46%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%20%20%3Ccircle%20cx%3D%2256%22%20cy%3D%228%22%20r%3D%223%22%20fill%3D%22%23957aff%22%2F%3E%0A%3C%2Fsvg%3E"
+        }
+      ]
     },
     {
-      "name": "Ariadne",
-      "promise": "Which MCP servers do you actually use?",
-      "page": "https://aranea.dev/tools/ariadne"
+      "title": "Before the agent starts",
+      "tools": [
+        {
+          "name": "Kanon",
+          "promise": "Where did Claude get that instruction?",
+          "href": "https://kanon.aranea.dev",
+          "mark": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%0A%20%20%3Ctitle%3EKanon%20%C2%B7%20%E8%A6%8F%3C%2Ftitle%3E%0A%20%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%228%22%20fill%3D%22%2308090b%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M6%2016H26M4%2030H27M16%205V29Q16%2049%204%2057M16%2034L27%2047M31%208H49V39H31ZM31%2018H49M31%2028H49M37%2039Q36%2054%2024%2059M45%2039V54Q45%2058%2051%2058H56L59%2049%22%20fill%3D%22none%22%20stroke%3D%22%233bff9e%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22miter%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%2256%22%20cy%3D%228%22%20r%3D%223%22%20fill%3D%22%23957aff%22%2F%3E%0A%3C%2Fsvg%3E"
+        },
+        {
+          "name": "Nekyia",
+          "promise": "Find the conversation you almost remember.",
+          "href": "https://nekyia.aranea.dev",
+          "mark": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20width%3D%2264%22%20height%3D%2264%22%3E%0A%20%20%3Ctitle%3ENekyia%20%C2%B7%20%E6%86%B6%3C%2Ftitle%3E%0A%20%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%226%22%20fill%3D%22%2308090b%22%2F%3E%0A%20%20%3Cg%20fill%3D%22none%22%20stroke%3D%22%233bff9e%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22miter%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M7%2017%205%2031M13%205V59M18%2016%2021%2024M24%2011H57M30%2012%2033%2020M51%2012%2048%2020M22%2020H60%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M28%2026H54V40H28ZM28%2033H54M26%2046%2022%2056M33%2045V56H49L50%2051M40%2043%2044%2049M54%2045%2060%2054%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%20%20%3Cpath%20fill%3D%22%237a5cff%22%20d%3D%22M38%203H44V9H38Z%22%2F%3E%0A%3C%2Fsvg%3E"
+        },
+        {
+          "name": "Phrourion",
+          "promise": "Which repository needs you first?",
+          "href": "https://phrourion.aranea.dev",
+          "mark": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%0A%20%20%3Ctitle%3EPhrourion%20%C2%B7%20%E5%AE%88%3C%2Ftitle%3E%0A%20%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%228%22%20fill%3D%22%2308090b%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M29%204L34%2012M7%2026V16H57V26M5%2032H59M42%2022V57H32M16%2037L26%2049%22%20fill%3D%22none%22%20stroke%3D%22%233bff9e%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22miter%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%2256%22%20cy%3D%228%22%20r%3D%223%22%20fill%3D%22%23957aff%22%2F%3E%0A%3C%2Fsvg%3E"
+        }
+      ]
     },
     {
-      "name": "Cassandra",
-      "promise": "See why a Claude Code tool call failed.",
-      "page": "https://aranea.dev/tools/cassandra"
+      "title": "While it builds",
+      "tools": [
+        {
+          "name": "Argos",
+          "promise": "Manage database access for your agents.",
+          "href": "https://argos.aranea.dev",
+          "mark": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%0A%20%20%3Ctitle%3EArgos%20%C2%B7%20%E7%9C%BC%3C%2Ftitle%3E%0A%20%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%228%22%20fill%3D%22%2308090b%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M6%2056V10H21V54H6M6%2024H21M6%2039H21M30%2056V8H49V30H30M30%2019H49M26%2058L43%2052M39%2031Q44%2048%2060%2056M45%2042L57%2032%22%20fill%3D%22none%22%20stroke%3D%22%233bff9e%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22miter%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%2256%22%20cy%3D%228%22%20r%3D%223%22%20fill%3D%22%23957aff%22%2F%3E%0A%3C%2Fsvg%3E"
+        },
+        {
+          "name": "Ariadne",
+          "promise": "Which MCP servers do you actually use?",
+          "href": "https://ariadne.aranea.dev",
+          "mark": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%0A%20%20%3Ctitle%3EAriadne%20%C2%B7%20%E6%B8%AC%3C%2Ftitle%3E%0A%20%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%228%22%20fill%3D%22%2308090b%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M6%209L14%2015M4%2024L12%2030M7%2056L15%2039M20%208H36V43H20ZM20%2019H36M20%2031H36M25%2047L16%2058M31%2047L39%2057M45%2014V45M56%2014V57H47%22%20fill%3D%22none%22%20stroke%3D%22%233bff9e%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22miter%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%2256%22%20cy%3D%228%22%20r%3D%223%22%20fill%3D%22%23957aff%22%2F%3E%0A%3C%2Fsvg%3E"
+        },
+        {
+          "name": "Cassandra",
+          "promise": "See why a Claude Code tool call failed.",
+          "href": "https://cassandra.aranea.dev",
+          "mark": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%0A%20%20%3Ctitle%3ECassandra%20%C2%B7%20%E8%AD%A6%3C%2Ftitle%3E%0A%20%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%228%22%20fill%3D%22%2308090b%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M5%2010H33M12%205V15M25%205V15M12%2016L5%2027M11%2019H30L28%2032H24M11%2025H20V31H11ZM43%205L35%2020M40%2014H59M53%2015Q50%2028%2034%2032M39%2017Q45%2028%2060%2032M21%2036H42M5%2041H59M15%2046H49M15%2051H49M16%2056H48V61H16Z%22%20fill%3D%22none%22%20stroke%3D%22%233bff9e%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22miter%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%2256%22%20cy%3D%228%22%20r%3D%223%22%20fill%3D%22%23957aff%22%2F%3E%0A%3C%2Fsvg%3E"
+        },
+        {
+          "name": "Daedalus",
+          "promise": "A workspace for each Git branch.",
+          "href": "https://daedalus.aranea.dev",
+          "mark": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%0A%20%20%3Ctitle%3EDaedalus%20%C2%B7%20%E5%B7%A7%3C%2Ftitle%3E%0A%20%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%228%22%20fill%3D%22%2308090b%22%2F%3E%0A%20%20%3Cg%20fill%3D%22none%22%20stroke%3D%22%233bff9e%22%20stroke-width%3D%225.8%22%20stroke-linecap%3D%22square%22%20stroke-linejoin%3D%22round%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M12%2022H24%22%20%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M18%2022V42%22%20%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M11%2045L25%2040%22%20%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M30%2014H52%22%20%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M37.75%2015L34%2030H50L48%2044C47%2049%2044%2051%2038%2050%22%20%2F%3E%0A%20%20%3C%2Fg%3E%0A%20%20%3Ccircle%20cx%3D%2256%22%20cy%3D%228%22%20r%3D%223%22%20fill%3D%22%23957aff%22%2F%3E%0A%3C%2Fsvg%3E"
+        },
+        {
+          "name": "Knossos",
+          "promise": "Know what depends on your code.",
+          "href": "https://knossos.aranea.dev",
+          "mark": "data:image/svg+xml,%3Csvg%0A%20%20%20%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%0A%20%20%20%20width%3D%2264%22%0A%20%20%20%20height%3D%2264%22%0A%20%20%20%20viewBox%3D%22100%20220%20400%20400%22%0A%20%20%20%20fill%3D%22none%22%0A%3E%0A%20%20%20%20%3Ctitle%3EKnossos%20sigil%3C%2Ftitle%3E%0A%20%20%20%20%3Cstyle%3E%0A%20%20%20%20%20%20%20%20%40media%20(prefers-color-scheme%3A%20light)%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20.backplate%20%7B%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20fill%3A%20%2308090b%3B%0A%20%20%20%20%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%20%20%20%20%7D%0A%20%20%20%20%3C%2Fstyle%3E%0A%20%20%20%20%3Crect%0A%20%20%20%20%20%20%20%20class%3D%22backplate%22%0A%20%20%20%20%20%20%20%20x%3D%22100%22%0A%20%20%20%20%20%20%20%20y%3D%22220%22%0A%20%20%20%20%20%20%20%20width%3D%22400%22%0A%20%20%20%20%20%20%20%20height%3D%22400%22%0A%20%20%20%20%20%20%20%20rx%3D%2232%22%0A%20%20%20%20%20%20%20%20fill%3D%22none%22%0A%20%20%20%20%2F%3E%0A%20%20%20%20%3Cpath%0A%20%20%20%20%20%20%20%20d%3D%22M124%20272Q199%20288%20274%20287V240H320V287Q395%20288%20470%20272V322Q444%20326%20418%20326V384L470%20405V454L418%20433V560H456V601H376V494L310%20458L267%20487V601H230V468L310%20413L376%20451V327H318V392L230%20454V413L274%20379V327H218V601H138V560H176V433L124%20454V405L176%20384V326Q150%20326%20124%20322Z%22%0A%20%20%20%20%20%20%20%20fill%3D%22%233bff9e%22%0A%20%20%20%20%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M333%20351H362V380H333Z%22%20fill%3D%22%237a5cff%22%20%2F%3E%0A%3C%2Fsvg%3E"
+        },
+        {
+          "name": "Timestamps",
+          "promise": "Find the command that kept you waiting.",
+          "href": "https://timestamps.aranea.dev",
+          "mark": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%0A%20%20%3Ctitle%3ETimestamps%20%C2%B7%20%E6%99%82%3C%2Ftitle%3E%0A%20%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%228%22%20fill%3D%22%2308090b%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M5%2012H20V51H5ZM5%2031H20M28%2015H53M40%205V26M23%2026H60M24%2037H60M48%2027V57H39M29%2042L37%2051%22%20fill%3D%22none%22%20stroke%3D%22%233bff9e%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22miter%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%2256%22%20cy%3D%228%22%20r%3D%223%22%20fill%3D%22%23957aff%22%2F%3E%0A%3C%2Fsvg%3E"
+        }
+      ]
     },
     {
-      "name": "Chaos-MCP",
-      "promise": "Would your tests catch a double booking?",
-      "page": "https://aranea.dev/tools/chaos-mcp"
+      "title": "Before you merge",
+      "tools": [
+        {
+          "name": "Minos",
+          "promise": "See the edits that disappeared from the diff.",
+          "href": "https://minos.aranea.dev",
+          "mark": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%0A%20%20%3Ctitle%3EMinos%20%C2%B7%20%E8%A8%98%3C%2Ftitle%3E%0A%20%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%228%22%20fill%3D%22%2308090b%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M10%208H24M4%2017H30M9%2025H25M9%2033H25M10%2041H25V55H10ZM33%2010H50V31H35V51Q35%2056%2041%2056H54Q58%2056%2058%2047%22%20fill%3D%22none%22%20stroke%3D%22%233bff9e%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22miter%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%2256%22%20cy%3D%228%22%20r%3D%223%22%20fill%3D%22%23957aff%22%2F%3E%0A%3C%2Fsvg%3E"
+        },
+        {
+          "name": "Theseus",
+          "promise": "What survives a failed upgrade?",
+          "href": "https://theseus.aranea.dev",
+          "mark": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%0A%20%20%3Ctitle%3ETheseus%20%C2%B7%20%E8%A9%A6%3C%2Ftitle%3E%0A%20%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%228%22%20fill%3D%22%2308090b%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M10%207H21M5%2015H26M9%2023H22M9%2031H22M10%2057V39H22V54H10M27%2017H59M26%2029H42M34%2029V49M25%2052L44%2046M45%205Q44%2043%2054%2055L59%2046%22%20fill%3D%22none%22%20stroke%3D%22%233bff9e%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22miter%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%2256%22%20cy%3D%228%22%20r%3D%223%22%20fill%3D%22%23957aff%22%2F%3E%0A%3C%2Fsvg%3E"
+        }
+      ]
     },
     {
-      "name": "Daedalus",
-      "promise": "A workspace for each Git branch.",
-      "page": "https://aranea.dev/tools/daedalus"
-    },
-    {
-      "name": "Kanon",
-      "promise": "Where did Claude get that instruction?",
-      "page": "https://aranea.dev/tools/kanon"
-    },
-    {
-      "name": "Knossos",
-      "promise": "Know what depends on your code.",
-      "page": "https://aranea.dev/tools/knossos"
-    },
-    {
-      "name": "Minos",
-      "promise": "See the edits that disappeared from the diff.",
-      "page": "https://aranea.dev/tools/minos"
-    },
-    {
-      "name": "Phrourion",
-      "promise": "Which repository needs you first?",
-      "page": "https://aranea.dev/tools/phrourion"
-    },
-    {
-      "name": "Theseus",
-      "promise": "What survives a failed upgrade?",
-      "page": "https://aranea.dev/tools/theseus"
-    },
-    {
-      "name": "Timestamps",
-      "promise": "Find the command that kept you waiting.",
-      "page": "https://aranea.dev/tools/timestamps"
+      "title": "Once it is live",
+      "tools": [
+        {
+          "name": "Theoros",
+          "promise": "See what visitors do, without following them.",
+          "href": "https://theoros.aranea.dev",
+          "mark": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%0A%20%20%3Ctitle%3ETheoros%20%C2%B7%20%E8%A6%B3%3C%2Ftitle%3E%0A%20%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%228%22%20fill%3D%22%2308090b%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M12%205L5%2015M10%2010H31M13%2016L4%2029M10%2023V59M10%2024H31M20%2024V56M10%2034.5H30M10%2045H30M10%2056H32M38%2014H57V41H38ZM38%2023H57M38%2032H57M43%2041V46Q43%2053%2034%2058M51%2041V53Q51%2057%2055%2057H60V49%22%20fill%3D%22none%22%20stroke%3D%22%233bff9e%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22miter%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%2257%22%20cy%3D%226%22%20r%3D%223%22%20fill%3D%22%23957aff%22%2F%3E%0A%3C%2Fsvg%3E"
+        }
+      ]
     }
   ]
 }
