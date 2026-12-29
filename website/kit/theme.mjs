@@ -1,6 +1,6 @@
 /* global document, Element, HTMLImageElement, MutationObserver, setTimeout, fetch, navigator, location */
 import { h, ref } from "vue";
-import { useData, withBase } from "vitepress";
+import { useData, useRoute, withBase } from "vitepress";
 import DefaultTheme from "vitepress/theme-without-fonts";
 import heroDark from "./hero.svg?url";
 import heroLight from "./hero-light.svg?url";
@@ -173,6 +173,21 @@ const Markdown = {
     },
 };
 
+/** The way back to the start page, in front of the search. The name in the bar opens the menu with all tools. */
+const Home = {
+    setup() {
+        const route = useRoute();
+        return () => {
+            const start = withBase("/");
+            return h("a", { class: "nav-home", href: start, title: "Home", "aria-label": "Home", "aria-current": route.path === start ? "page" : undefined }, [
+                h("svg", { viewBox: "0 0 24 24", width: 20, height: 20, "aria-hidden": "true" }, [
+                    h("path", { d: "M3 11.5L12 4L21 11.5M5.5 9.5V20H10V14H14V20H18.5V9.5" }),
+                ]),
+            ]);
+        };
+    },
+};
+
 const Lost = () =>
     h("div", { class: "lost" }, [
         ...art("lost-art", "404: a web with torn threads", lostDark, lostLight),
@@ -185,6 +200,7 @@ const Layout = {
     setup() {
         return () =>
             h(DefaultTheme.Layout, null, {
+                "nav-bar-content-before": () => h(Home),
                 "home-hero-image": () => art("hero-art", "", heroDark, heroLight),
                 "doc-before": () => h(Markdown),
                 "not-found": Lost,

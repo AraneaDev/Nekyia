@@ -704,6 +704,18 @@ html:not(.dark) .on-dark { display: none; }
     .take-along :is(a, button) { min-height: 44px; display: inline-flex; align-items: center; }
 }
 
+/* The start page, in front of the search. The icon stands where the search did. */
+.VPNavBar .nav-home { display: grid; place-items: center; flex: none; width: 44px; height: 44px; color: var(--vp-c-text-2); transition: color 0.2s; }
+.VPNavBar .nav-home svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linejoin: miter; }
+.VPNavBar .nav-home:hover, .VPNavBar .nav-home[aria-current] { color: var(--vp-c-brand-1); }
+@media (min-width: 768px) {
+    .VPNavBar .nav-home { margin-left: 20px; }
+    .VPNavBar .nav-home + .VPNavBarSearch { padding-left: 4px; }
+}
+@media (max-width: 767px) {
+    .VPNavBar .content-body { column-gap: 0; }
+}
+
 /* The mark, and the name that opens the menu with all Aranea tools. */
 .VPNavBarTitle { display: flex; align-items: center; height: var(--vp-nav-height); }
 .VPNavBar .home-mark { flex: none; }
